@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
@@ -36,7 +34,7 @@ import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
 import org.pingpimp.tweaks.TweakConfig
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
     val config by vm.config.collectAsState()
@@ -126,7 +124,6 @@ private fun LazyListScope.dnsRow(label: Int, host: String, onClick: () -> Unit) 
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DnsSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
     var query by remember { mutableStateOf("") }

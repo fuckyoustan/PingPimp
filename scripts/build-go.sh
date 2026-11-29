@@ -11,4 +11,3 @@ mkdir -p ../app/libs
 gomobile bind -v -trimpath -ldflags="-s -w" \
   -target="$targets" -androidapi 26 \
   -o ../app/libs/netmerge.aar ./netmerge
-  

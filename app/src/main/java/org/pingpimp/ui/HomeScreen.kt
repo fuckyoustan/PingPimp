@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
@@ -31,7 +30,6 @@ import org.pingpimp.RootState
 import org.pingpimp.merge.Engine
 import org.pingpimp.tweaks.Profile
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues) {
     val root by vm.root.collectAsState()
@@ -89,7 +87,6 @@ private fun Engine.Phase.label(): Int = when (this) {
     Engine.Phase.PAUSED -> R.string.merge_paused
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MergePowerButton(phase: Engine.Phase, onClick: () -> Unit) {
     val active = phase == Engine.Phase.ON || phase == Engine.Phase.PAUSED

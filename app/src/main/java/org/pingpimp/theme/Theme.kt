@@ -2,8 +2,7 @@ package org.pingpimp.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -28,7 +27,6 @@ private val Dark = darkColorScheme(
     tertiary = Color(0xFFD3BFE6), tertiaryContainer = Color(0xFF4F3F61), onTertiaryContainer = Color(0xFFEFDBFF),
 )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PingPimpTheme(mode: ThemeMode, dynamicColor: Boolean, content: @Composable () -> Unit) {
     val dark = when (mode) {
@@ -43,5 +41,5 @@ fun PingPimpTheme(mode: ThemeMode, dynamicColor: Boolean, content: @Composable (
         dark -> Dark
         else -> Light
     }
-    MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), content = content)
+    MaterialTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), content = content)
 }
