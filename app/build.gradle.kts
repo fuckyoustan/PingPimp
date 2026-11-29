@@ -8,14 +8,14 @@ plugins {
 
 android {
     namespace = "org.pingpimp"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "org.pingpimp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1200
-        versionName = "12.0.0"
+        versionCode = 1202
+        versionName = "12.0.2"
     }
 
     // Rilis ditandatangani lewat env CI; build lain memakai debug key.
