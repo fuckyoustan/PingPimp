@@ -1,0 +1,80 @@
+package org.pingpimp.tweaks
+
+import android.content.Context
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** User configuration plus a small key/value area for backups and caches that outlive the process. */
+class SettingsStore(context: Context) {
+    private val sp = context.applicationContext.getSharedPreferences("pingpimp", Context.MODE_PRIVATE)
+
+    private val _config = MutableStateFlow(read())
+    val config: StateFlow<TweakConfig> = _config.asStateFlow()
+
+    fun update(transform: (TweakConfig) -> TweakConfig) {
+        val next = transform(_config.value)
+        _config.value = next
+        write(next)
+    }
+
+    fun runtime(key: String): String? = sp.getString("rt_$key", null)
+
+    fun putRuntime(key: String, value: String?) {
+        sp.edit { if (value == null) remove("rt_$key") else putString("rt_$key", value) }
+    }
+
+    /** Drops every runtime key that starts with [prefix]. */
+    fun clearRuntime(prefix: String) {
+        sp.edit {
+            sp.all.keys.filter { it.startsWith("rt_$prefix") }.forEach { remove(it) }
+        }
+    }
+
+    /** True until the first boot-apply finished; the first boot waits longer for Wi-Fi and RIL. */
+    var firstRun: Boolean
+        get() = !sp.getBoolean("configured", false)
+        set(value) = sp.edit { putBoolean("configured", !value) }
+
+    private fun read(): TweakConfig {
+        val toggles = Toggle.entries.mapNotNull { t ->
+            if (sp.contains("t_${t.key}")) t to sp.getBoolean("t_${t.key}", false) else null
+        }.toMap()
+        return TweakConfig(
+            preset = Preset.fromId(sp.getString("preset", null)),
+            autoMode = sp.getBoolean("auto_mode", false),
+            tcpAlgo = sp.getString("tcp_algo", "").orEmpty(),
+            dnsManual = sp.getString("dns_manual", TweakConfig.DNS_DEFAULT).orEmpty(),
+            dnsWifi = sp.getString("dns_wifi", TweakConfig.DNS_DEFAULT).orEmpty(),
+            dnsMobile = sp.getString("dns_mobile", TweakConfig.DNS_DEFAULT).orEmpty(),
+            toggles = toggles,
+            isolated = sp.getStringSet("isolated", emptySet()).orEmpty().toSet(),
+            boosted = sp.getStringSet("boosted", emptySet()).orEmpty().toSet(),
+            runInBackground = sp.getBoolean("run_in_background", true),
+            theme = runCatching { ThemeMode.valueOf(sp.getString("theme", "SYSTEM").orEmpty()) }
+                .getOrDefault(ThemeMode.SYSTEM),
+            dynamicColor = sp.getBoolean("dynamic_color", true),
+        )
+    }
+
+    private fun write(c: TweakConfig) {
+        sp.edit {
+            putString("preset", c.preset.id)
+            putBoolean("auto_mode", c.autoMode)
+            putString("tcp_algo", c.tcpAlgo)
+            putString("dns_manual", c.dnsManual)
+            putString("dns_wifi", c.dnsWifi)
+            putString("dns_mobile", c.dnsMobile)
+            Toggle.entries.forEach { t ->
+                val v = c.toggles[t]
+                if (v == null) remove("t_${t.key}") else putBoolean("t_${t.key}", v)
+            }
+            putStringSet("isolated", c.isolated)
+            putStringSet("boosted", c.boosted)
+            putBoolean("run_in_background", c.runInBackground)
+            putString("theme", c.theme.name)
+            putBoolean("dynamic_color", c.dynamicColor)
+        }
+    }
+}

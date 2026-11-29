@@ -1,0 +1,211 @@
+package org.pingpimp.tweaks
+
+import org.pingpimp.root.Scripts
+import org.pingpimp.root.Shell
+
+/** Kernel-facing tweaks: sysctl presets, TCP, qdisc, offload, IRQ, conntrack, RPS/XPS and traffic control. */
+class KernelTuner(
+    private val shell: Shell,
+    private val scripts: Scripts,
+    private val store: SettingsStore,
+    private val log: TweakLog,
+) {
+    suspend fun applyPreset(preset: Preset) {
+        val keys = PresetTable.keys
+        val values = PresetTable.values.getValue(preset.tableKey)
+        val script = buildString {
+            keys.forEachIndexed { i, key ->
+                append("echo '").append(values[i]).append("' > ").append(key)
+                append(" 2>/dev/null || echo \"MISS ").append(key).append("\"\n")
+            }
+        }
+        val missed = shell.run(script).output.lineSequence().count { it.startsWith("MISS ") }
+        val total = keys.size
+        val name = "Network Preset: ${preset.id}"
+        when {
+            missed == 0 -> log.add(name)
+            missed < total -> log.add("$name (${total - missed}/$total applied)", LogStatus.INFO)
+            else -> log.add(name, LogStatus.FAILED)
+        }
+
+        val lowLatency = PresetTable.wifiLowLatency.getValue(preset.tableKey)
+        shell.run("cmd wifi force-low-latency-mode ${if (lowLatency) "enabled" else "disabled"} 2>/dev/null")
+        setDefaultQdisc()
+    }
+
+    private suspend fun setDefaultQdisc() {
+        val out = scripts.run("qdisc.sh").output
+        val q = out.substringAfter("QDISC ", "").trim()
+        when (q) {
+            "" , "none" -> Unit
+            "locked" -> log.add("Default qdisc locked by kernel, keeping current", LogStatus.SKIP)
+            else -> log.add("Default qdisc set to $q")
+        }
+    }
+
+    suspend fun availableTcp(): List<String> =
+        shell.run("cat /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null")
+            .output.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+
+    suspend fun currentTcp(): String =
+        shell.run("cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null").output.trim()
+
+    /** Sets the first algorithm in [candidates] that the kernel offers. */
+    suspend fun setTcp(vararg candidates: String): Boolean {
+        val available = availableTcp()
+        for (algo in candidates) {
+            if (algo in available && shell.run("echo '$algo' > /proc/sys/net/ipv4/tcp_congestion_control").ok) {
+                log.add("TCP congestion control: $algo")
+                return true
+            }
+        }
+        log.add("TCP congestion control: none of ${candidates.joinToString()} could be set", LogStatus.FAILED)
+        return false
+    }
+
+    suspend fun setNicOffloadOff(off: Boolean) {
+        val out = scripts.run("nic.sh", if (off) "off" else "on").output
+        val verb = if (off) "disabled" else "restored"
+        if (out.contains("UNSUPPORTED")) {
+            log.add("NIC Offloading: ethtool not available on this ROM", LogStatus.SKIP)
+            return
+        }
+        val parts = out.substringAfter("RESULT ", "0 0").trim().split(" ")
+        val ok = parts.getOrNull(0)?.toIntOrNull() ?: 0
+        val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        if (ok > 0) log.add("NIC Offloading: GRO/GSO $verb on $ok/$total interfaces")
+        else log.add("NIC Offloading: driver rejected changes", LogStatus.SKIP)
+    }
+
+    suspend fun setIrqAffinity(pinned: Boolean) {
+        val out = scripts.run("irq.sh", if (pinned) "pin" else "restore").output
+        val failed = out.substringAfter("RESULT ", "1").trim().startsWith("1")
+        val label = if (pinned) "Set IRQ affinity to big cores" else "Restored IRQ affinity to all cores"
+        log.add(label, if (failed) LogStatus.FAILED else LogStatus.SUCCESS)
+    }
+
+    suspend fun setKsoftBoost(boosted: Boolean) {
+        val out = scripts.run("ksoft.sh", if (boosted) "boost" else "restore").output
+        val failed = out.substringAfter("RESULT ", "1").trim() != "0"
+        val label = if (boosted) "Boosted ksoftirqd priority" else "Restored ksoftirqd priority"
+        log.add(label, if (failed) LogStatus.FAILED else LogStatus.SUCCESS)
+    }
+
+    /** [lowJitter] = Wi-Fi power save off. */
+    suspend fun setWifiLowJitter(lowJitter: Boolean) {
+        val out = scripts.run("wifips.sh", if (lowJitter) "off" else "on").output
+        val name = "Wi-Fi Low-Jitter"
+        when {
+            out.contains("UNSUPPORTED") -> log.add("$name: iw not available", LogStatus.SKIP)
+            out.startsWith("OK") -> log.add("$name: power_save ${if (lowJitter) "disabled" else "restored"}")
+            else -> log.add("$name: driver rejected", LogStatus.SKIP)
+        }
+    }
+
+    suspend fun setConntrack(optimized: Boolean) {
+        val dir = "/proc/sys/net/netfilter"
+        val files = linkedMapOf(
+            "max" to "nf_conntrack_max",
+            "tcp_est" to "nf_conntrack_tcp_timeout_established",
+            "tcp_tw" to "nf_conntrack_tcp_timeout_time_wait",
+            "udp" to "nf_conntrack_udp_timeout",
+            "udp_stream" to "nf_conntrack_udp_timeout_stream",
+        )
+        if (optimized) {
+            // Back up the kernel defaults once, so turning the tweak off restores them exactly.
+            if (files.keys.none { store.runtime("ct_$it") != null }) {
+                for ((k, f) in files) {
+                    val v = shell.run("cat $dir/$f 2>/dev/null").output.trim()
+                    if (v.isNotEmpty()) store.putRuntime("ct_$k", v)
+                }
+            }
+            val target = mapOf("max" to "32768", "tcp_est" to "600", "tcp_tw" to "30", "udp" to "15", "udp_stream" to "60")
+            val script = files.entries.joinToString("\n") { (k, f) -> "echo '${target.getValue(k)}' > $dir/$f 2>/dev/null" }
+            shell.run(script)
+            log.add("ConnTrack optimization applied")
+        } else {
+            if (files.keys.all { store.runtime("ct_$it") == null }) {
+                log.add("ConnTrack: no backup to restore", LogStatus.SKIP)
+                return
+            }
+            for ((k, f) in files) {
+                val v = store.runtime("ct_$k") ?: continue
+                shell.run("echo '$v' > $dir/$f 2>/dev/null")
+            }
+            log.add("ConnTrack: kernel defaults restored")
+        }
+    }
+
+    suspend fun setNetworkStateDisabled(disabled: Boolean) {
+        val script = if (disabled) {
+            "cmd settings put global netstats_enabled 0\n" +
+                "cmd wifi set-scan-always-available disabled\n" +
+                "cmd wifi set-verbose-logging disabled -l 0"
+        } else {
+            "cmd settings delete global netstats_enabled\n" +
+                "cmd wifi set-scan-always-available enabled\n" +
+                "cmd wifi set-verbose-logging enabled -l 1"
+        }
+        shell.run(script)
+        log.add(if (disabled) "Network State disabled" else "Network State enabled")
+    }
+
+    suspend fun setDataSaver(on: Boolean) {
+        val script = if (on) {
+            "cmd netpolicy set restrict-background true\n" +
+                "cmd settings put global ingress_rate_limit_bytes_per_second 1048576"
+        } else {
+            "cmd netpolicy set restrict-background false\n" +
+                "cmd settings delete global ingress_rate_limit_bytes_per_second"
+        }
+        shell.run(script)
+        log.add(if (on) "Data Saver enabled" else "Data Saver disabled")
+    }
+
+    /** [boot] skips the APN rewrite and airplane-mode cycle, which break Wi-Fi/RIL right after startup. */
+    suspend fun setIpv6Disabled(disabled: Boolean, boot: Boolean) {
+        scripts.run("ipv6.sh", if (disabled) "off" else "on", if (boot) "boot" else "live", timeoutMs = 40_000L)
+        log.add("IPv6 ${if (disabled) "disabled" else "enabled"}${if (boot) " (boot, sysctl only)" else ""}")
+    }
+
+    /** RPS/XPS masks on every queue, then DSCP/MARK rules for the boosted apps. */
+    suspend fun applyHwTweak(firewall: AppFirewall, boosted: Set<String>) {
+        val out = scripts.run("hwtweak.sh").output
+        val mask = out.lineSequence().firstOrNull { it.startsWith("MASK ") }?.removePrefix("MASK ").orEmpty()
+        log.add("RPS/XPS queues set to CPU mask $mask")
+        if (boosted.isNotEmpty()) {
+            val n = firewall.applyBoost(boosted)
+            if (n > 0) log.add("Prioritized traffic for $n boosted apps")
+        }
+    }
+
+    /** CAKE when the kernel has it, otherwise a three-band prio tree with fq_codel leaves. */
+    suspend fun initTrafficControl(activity: String, fqLimit: Int = 1000, fqFlows: Int = 1024) {
+        val out = scripts.run("tc.sh", activity, fqLimit.toString(), fqFlows.toString(), timeoutMs = 30_000L).output
+        val line = out.lineSequence().firstOrNull { it.startsWith("CAKE") || it.startsWith("FQCODEL") || it.startsWith("NOIFACE") }
+        when {
+            line == null -> log.add("Traffic control failed", LogStatus.FAILED)
+            line.startsWith("NOIFACE") -> log.add("No active interface for traffic control", LogStatus.FAILED)
+            line.startsWith("CAKE") -> log.add("Applied CAKE on ${line.removePrefix("CAKE ")} (mode: $activity)")
+            else -> log.add("Applied fq_codel on ${line.removePrefix("FQCODEL ")} (mode: $activity)")
+        }
+    }
+
+    suspend fun clearTrafficControl() {
+        shell.run(
+            "for p in /sys/class/net/*; do n=\"\${p##*/}\"; [ \"\$n\" = lo ] && continue; " +
+                "tc qdisc del dev \"\$n\" root 2>/dev/null; done",
+        )
+    }
+
+    suspend fun bootMisc() {
+        val out = scripts.run("boot_misc.sh").output
+        if (out.contains("WPA patched")) log.add("Patched wpa_supplicant.conf")
+        else log.add("wpa_supplicant.conf not present on this Android version, skipping", LogStatus.SKIP)
+        if (out.contains("WLANLOGS")) log.add("Stopped WLAN diag services and cleared logs")
+    }
+
+    suspend fun prioritizeRadioDaemons() {
+        scripts.run("rt_priority.sh")
+    }
+}

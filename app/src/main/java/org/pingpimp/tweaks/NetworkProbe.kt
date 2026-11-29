@@ -1,0 +1,148 @@
+package org.pingpimp.tweaks
+
+import kotlin.math.abs
+import org.pingpimp.root.Scripts
+import org.pingpimp.root.Shell
+
+data class LinkHealth(val rttMs: Int, val lossPct: Int, val jitterMs: Int) {
+    companion object {
+        val DEAD = LinkHealth(rttMs = 999, lossPct = 100, jitterMs = 0)
+    }
+}
+
+enum class WifiBand { NONE, UNKNOWN, GHZ_2_4, GHZ_5, GHZ_6 }
+
+data class WifiLink(val rssi: Int, val frequencyMhz: Int) {
+    val band: WifiBand
+        get() = when {
+            frequencyMhz >= 5925 -> WifiBand.GHZ_6
+            frequencyMhz >= 4900 -> WifiBand.GHZ_5
+            frequencyMhz >= 2400 -> WifiBand.GHZ_2_4
+            else -> WifiBand.UNKNOWN
+        }
+}
+
+/** What the daemon diffs between ticks to detect a network event. */
+data class NetSnapshot(val interfaces: String, val route: String, val vpn: String) {
+    companion object {
+        val EMPTY = NetSnapshot("", "", "")
+    }
+}
+
+/** Read-only measurements of the active network. */
+class NetworkProbe(private val shell: Shell, private val scripts: Scripts, private val store: SettingsStore) {
+    private var prevOutSegs = 0L
+    private var prevRetransSegs = 0L
+
+    /** Interface carrying the default route, or null when offline. */
+    suspend fun defaultInterface(): String? {
+        val out = shell.run("ip route get 1.1.1.1 2>/dev/null").output
+        val tokens = out.trim().split(Regex("\\s+"))
+        val at = tokens.indexOf("dev")
+        return tokens.getOrNull(at + 1)?.takeIf { at >= 0 && it.isNotEmpty() }
+    }
+
+    suspend fun networkKey(iface: String): String {
+        val out = shell.run("ip route get 1.1.1.1 2>/dev/null").output
+        val tokens = out.trim().split(Regex("\\s+"))
+        val at = tokens.indexOf("via")
+        val gw = tokens.getOrNull(at + 1)?.takeIf { at >= 0 } ?: "direct"
+        return iface + "_" + gw.replace('.', '_').replace(':', '_')
+    }
+
+    suspend fun health(): LinkHealth {
+        val out = shell.run("ping -c 4 -W 2 1.1.1.1 2>/dev/null", timeoutMs = 20_000L).output
+        val loss = Regex("(\\d+)% packet loss").find(out)?.groupValues?.get(1)?.toIntOrNull() ?: 100
+        val times = Regex("time=([0-9.]+)").findAll(out)
+            .mapNotNull { it.groupValues[1].substringBefore('.').toIntOrNull() }
+            .toList()
+        if (times.isEmpty()) return LinkHealth.DEAD
+        val avg = times.sum() / times.size
+        val jitter = if (times.size > 1) times.zipWithNext { a, b -> abs(b - a) }.sum() / (times.size - 1) else 0
+        return LinkHealth(avg, loss, jitter)
+    }
+
+    /** Share of TCP segments retransmitted since the previous call, in percent. */
+    suspend fun retransmitPercent(): Double {
+        val lines = shell.run("grep '^Tcp:' /proc/net/snmp 2>/dev/null").output.lines().filter { it.isNotBlank() }
+        if (lines.size < 2) return 0.0
+        val header = lines[0].trim().split(Regex("\\s+"))
+        val values = lines[1].trim().split(Regex("\\s+"))
+        val outIdx = header.indexOf("OutSegs")
+        val reIdx = header.indexOf("RetransSegs")
+        if (outIdx <= 0 || reIdx <= 0) return 0.0
+        val outNow = values.getOrNull(outIdx)?.toLongOrNull() ?: return 0.0
+        val reNow = values.getOrNull(reIdx)?.toLongOrNull() ?: return 0.0
+        val dOut = outNow - prevOutSegs
+        val dRe = reNow - prevRetransSegs
+        prevOutSegs = outNow
+        prevRetransSegs = reNow
+        if (dOut <= 0 || dRe < 0) return 0.0
+        return (dRe * 1000 / dOut) / 10.0
+    }
+
+    /** 0..100, weighting RTT, loss, jitter and retransmissions. */
+    fun score(h: LinkHealth, retransPercent: Double): Int {
+        val pRtt = (h.rttMs / 6).coerceAtMost(30)
+        val pLoss = (h.lossPct * 3).coerceAtMost(35)
+        val pJitter = h.jitterMs.coerceAtMost(15)
+        val pRetrans = (retransPercent.toInt() * 3).coerceAtMost(20)
+        return (100 - pRtt - pLoss - pJitter - pRetrans).coerceIn(0, 100)
+    }
+
+    suspend fun wifiLink(iface: String): WifiLink {
+        val link = shell.run("iw dev '$iface' link 2>/dev/null").output
+        var rssi = Regex("signal:\\s*(-?\\d+)").find(link)?.groupValues?.get(1)?.toIntOrNull()
+        var freq = Regex("freq:\\s*(\\d+)").find(link)?.groupValues?.get(1)?.toIntOrNull()
+        if (rssi == null || freq == null) {
+            val dump = shell.run("dumpsys wifi 2>/dev/null | grep -im1 mWifiInfo").output
+            rssi = Regex("RSSI:\\s*(-?\\d+)").find(dump)?.groupValues?.get(1)?.toIntOrNull()
+            freq = Regex("Frequency:\\s*(\\d+)").find(dump)?.groupValues?.get(1)?.toIntOrNull()
+        }
+        return WifiLink(rssi ?: 0, freq ?: 0)
+    }
+
+    suspend fun snapshot(): NetSnapshot {
+        val lines = scripts.run("snapshot.sh").output.lines()
+        fun field(prefix: String) = lines.firstOrNull { it.startsWith(prefix) }?.removePrefix(prefix)?.trim().orEmpty()
+        return NetSnapshot(field("IF"), field("ROUTE"), field("VPN"))
+    }
+
+    suspend fun foregroundPackage(): String = scripts.run("fg.sh").output.trim().lineSequence().firstOrNull().orEmpty()
+
+    suspend fun rxBytes(iface: String): Long =
+        shell.run("cat /sys/class/net/$iface/statistics/rx_bytes 2>/dev/null").output.trim().toLongOrNull() ?: 0L
+
+    suspend fun mtuOf(iface: String): Int =
+        shell.run("cat /sys/class/net/$iface/mtu 2>/dev/null").output.trim().toIntOrNull() ?: 1500
+
+    /**
+     * Largest MTU the path carries without fragmentation. A failed probe (network not validated yet,
+     * which is the normal state right after first boot) returns the current MTU and is never cached.
+     */
+    suspend fun probeMtu(iface: String): Int {
+        val cur = mtuOf(iface)
+        val key = "mtu_cache_" + networkKey(iface)
+        store.runtime(key)?.toIntOrNull()?.let { return it }
+
+        if (!shell.run("ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1").ok) return cur
+
+        var lo = 1000
+        var hi = 1472
+        var best = 0
+        while (lo <= hi) {
+            val mid = (lo + hi) / 2
+            if (shell.run("ping -M do -c 1 -W 1 -s $mid 1.1.1.1 >/dev/null 2>&1").ok) {
+                best = mid
+                lo = mid + 1
+            } else {
+                hi = mid - 1
+            }
+        }
+        if (best == 0) return cur
+        // An MTU above what the modem or driver is configured for makes packets vanish.
+        val mtu = (best + 28).coerceAtMost(cur)
+        store.putRuntime(key, mtu.toString())
+        return mtu
+    }
+}

@@ -1,0 +1,180 @@
+package org.pingpimp.tweaks
+
+import android.content.Context
+import android.os.PowerManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.pingpimp.root.Scripts
+import org.pingpimp.root.Shell
+
+/** Owns every tweak: applies saved configuration, handles user changes, and runs the background loop. */
+class TweakEngine(
+    private val context: Context,
+    private val shell: Shell,
+    private val scripts: Scripts,
+    val store: SettingsStore,
+    val log: TweakLog,
+) {
+    private val probe = NetworkProbe(shell, scripts, store)
+    private val kernel = KernelTuner(shell, scripts, store, log)
+    private val firewall = AppFirewall(context, shell, log)
+    private val dns = DnsController(shell, probe, log)
+    private val adaptive = AdaptiveEngine(context, shell, probe, kernel, firewall, log)
+    private val lock = Mutex()
+
+    val status = adaptive.status
+    val config get() = store.config.value
+
+    suspend fun availableTcp(): List<String> = kernel.availableTcp()
+    suspend fun currentTcp(): String = kernel.currentTcp()
+    suspend fun hasRoot(): Boolean = shell.isRoot()
+
+    /** Applies the saved configuration. [boot] switches IPv6 to its sysctl-only path. */
+    suspend fun applyConfig(boot: Boolean) = lock.withLock {
+        val c = config
+        kernel.applyPreset(c.preset)
+        if (c.isOn(Toggle.IPV6_OFF)) kernel.setIpv6Disabled(true, boot)
+        if (c.isOn(Toggle.NET_STATE)) kernel.setNetworkStateDisabled(true)
+        if (c.isOn(Toggle.DATA_SAVER)) kernel.setDataSaver(true)
+        if (c.isOn(Toggle.NIC_OFFLOAD_OFF)) kernel.setNicOffloadOff(true)
+        if (c.isOn(Toggle.IRQ_AFFINITY)) kernel.setIrqAffinity(true)
+        if (c.isOn(Toggle.KSOFT_BOOST)) kernel.setKsoftBoost(true)
+        if (c.isOn(Toggle.WIFI_LOW_JITTER)) kernel.setWifiLowJitter(true)
+        if (c.isOn(Toggle.CONNTRACK)) kernel.setConntrack(true)
+        if (c.tcpAlgo.isNotEmpty()) kernel.setTcp(c.tcpAlgo)
+        firewall.isolateAll(c.isolated)
+    }
+
+    /** Waits for netd and an interface so the first tweak pass does not race the radio stack. */
+    private suspend fun settle() {
+        val first = store.firstRun
+        val deadline = (if (first) 45 else 60) * 1000L
+        var waited = 0L
+        while (waited < deadline) {
+            val line = scripts.run("settle.sh").output.lineSequence().firstOrNull { it.startsWith("netd=") }.orEmpty()
+            val netd = line.contains("netd=running")
+            val iface = line.contains("iface=1")
+            val route = line.contains("route=1")
+            if (netd && iface && (!first || route)) break
+            delay(2000)
+            waited += 2000
+        }
+        if (first) delay(5000)
+    }
+
+    suspend fun boot() {
+        log.add("Boot: waiting for network stack", LogStatus.INFO)
+        settle()
+        applyConfig(boot = true)
+        lock.withLock { kernel.bootMisc() }
+        if (config.autoMode) dns.sync(config) else dns.apply(config.dnsManual)
+        store.firstRun = false
+        log.add("Boot sequence finished")
+    }
+
+    suspend fun setPreset(preset: Preset) {
+        store.update { it.copy(preset = preset) }
+        lock.withLock { kernel.applyPreset(preset) }
+    }
+
+    suspend fun setToggle(toggle: Toggle, on: Boolean) {
+        store.update { it.copy(toggles = it.toggles + (toggle to on)) }
+        lock.withLock {
+            when (toggle) {
+                Toggle.NET_STATE -> kernel.setNetworkStateDisabled(on)
+                Toggle.DATA_SAVER -> kernel.setDataSaver(on)
+                Toggle.IPV6_OFF -> kernel.setIpv6Disabled(on, boot = false)
+                Toggle.NIC_OFFLOAD_OFF -> kernel.setNicOffloadOff(on)
+                Toggle.IRQ_AFFINITY -> kernel.setIrqAffinity(on)
+                Toggle.KSOFT_BOOST -> kernel.setKsoftBoost(on)
+                Toggle.WIFI_LOW_JITTER -> kernel.setWifiLowJitter(on)
+                Toggle.CONNTRACK -> kernel.setConntrack(on)
+                Toggle.TRAFFIC_CONTROL -> if (on) kernel.initTrafficControl("default") else kernel.clearTrafficControl()
+            }
+        }
+    }
+
+    suspend fun setTcp(algo: String) {
+        store.update { it.copy(tcpAlgo = algo) }
+        if (algo.isNotEmpty()) lock.withLock { kernel.setTcp(algo) }
+    }
+
+    suspend fun setAutoMode(on: Boolean) {
+        store.update { it.copy(autoMode = on) }
+        if (!on && adaptive.activity != null) {
+            adaptive.reset()
+            applyConfig(boot = false)
+        }
+        dns.sync(config)
+    }
+
+    suspend fun setDns(manual: String? = null, wifi: String? = null, mobile: String? = null) {
+        store.update {
+            it.copy(
+                dnsManual = manual ?: it.dnsManual,
+                dnsWifi = wifi ?: it.dnsWifi,
+                dnsMobile = mobile ?: it.dnsMobile,
+            )
+        }
+        dns.sync(config)
+    }
+
+    suspend fun setAppRule(rule: AppRule, pkg: String, on: Boolean) {
+        store.update {
+            when (rule) {
+                AppRule.ISOLATE -> it.copy(isolated = if (on) it.isolated + pkg else it.isolated - pkg)
+                AppRule.BOOST -> it.copy(boosted = if (on) it.boosted + pkg else it.boosted - pkg)
+            }
+        }
+        lock.withLock {
+            when (rule) {
+                AppRule.ISOLATE -> if (on) firewall.isolate(pkg) else firewall.restore(pkg)
+                AppRule.BOOST -> if (on) firewall.applyBoost(setOf(pkg)) else firewall.removeBoost(pkg)
+            }
+        }
+    }
+
+    /** Runs until cancelled: a 10 s tick that reacts to network changes and runs the adaptive engine. */
+    suspend fun runDaemon() {
+        val power = context.getSystemService(PowerManager::class.java)
+        var last = NetSnapshot.EMPTY
+        var tick = 0
+        var changePending = false
+        log.add("Daemon started", LogStatus.INFO)
+        try {
+            while (true) {
+                val snap = probe.snapshot()
+                val interactive = power?.isInteractive != false
+                if (snap != last) {
+                    changePending = last != NetSnapshot.EMPTY
+                    last = snap
+                } else if (changePending) {
+                    changePending = false
+                    onNetworkChanged(snap)
+                }
+                tick++
+                if (interactive) {
+                    if (tick % 3 == 0) lock.withLock { adaptive.adapt(config, snap.vpn) }
+                    if (config.autoMode) lock.withLock { adaptive.detect() }
+                }
+                delay(TICK_MS)
+            }
+        } catch (e: CancellationException) {
+            log.add("Daemon stopped", LogStatus.INFO)
+            throw e
+        }
+    }
+
+    private suspend fun onNetworkChanged(snap: NetSnapshot) {
+        log.add("Network change: ${snap.interfaces.trim()}", LogStatus.INFO)
+        delay(3000)
+        dns.sync(config)
+        lock.withLock { adaptive.adapt(config, snap.vpn) }
+    }
+
+    private companion object {
+        const val TICK_MS = 10_000L
+    }
+}
