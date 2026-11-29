@@ -15,6 +15,11 @@
     <string name="nav_apps">Apps</string>
     <string name="nav_settings">Settings</string>
     <string name="home_status">Status</string>
+    <string name="home_stat_score">Score</string>
+    <string name="home_stat_rtt">RTT</string>
+    <string name="home_stat_loss">Loss</string>
+    <string name="home_stat_unit_ms">%1$d ms</string>
+    <string name="home_stat_loss_value">%1$d%%</string>
     <string name="home_root_checking">Checking root access…</string>
     <string name="home_root_ok">Root access granted</string>
     <string name="home_root_missing">Root not available. Tweaks cannot run.</string>

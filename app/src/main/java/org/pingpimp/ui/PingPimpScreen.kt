@@ -2,6 +2,14 @@ package org.pingpimp.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
@@ -54,12 +62,35 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
             }
         },
     ) { pad ->
-        when (dest) {
-            Dest.HOME -> HomeScreen(vm, onToggleMerge, pad)
-            Dest.TWEAKS -> TweaksScreen(vm, pad)
-            Dest.MERGE -> MergeScreen(vm, pad)
-            Dest.APPS -> AppsScreen(vm, pad)
-            Dest.SETTINGS -> SettingsScreen(vm, pad)
+        // Screens slide a fifth of the window height with the MD3 emphasized
+        // curves: decelerate for the arriving screen, accelerate for the one
+        // leaving, so the switch reads as one continuous movement.
+        AnimatedContent(
+            targetState = dest,
+            modifier = Modifier,
+            transitionSpec = {
+                val forward = initialState.ordinal < targetState.ordinal
+                val enter = fadeIn(
+                    animationSpec = tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate),
+                ) + slideInVertically(
+                    animationSpec = tween(Motion.DurationMedium3, easing = Motion.EmphasizedDecelerate),
+                ) { full -> if (forward) full / 20 else -full / 20 }
+                val exit = fadeOut(
+                    animationSpec = tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate),
+                ) + slideOutVertically(
+                    animationSpec = tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate),
+                ) { full -> if (forward) -full / 24 else full / 24 }
+                (enter togetherWith exit).using(SizeTransform(clip = false))
+            },
+            label = "screen",
+        ) { d ->
+            when (d) {
+                Dest.HOME -> HomeScreen(vm, onToggleMerge, pad)
+                Dest.TWEAKS -> TweaksScreen(vm, pad)
+                Dest.MERGE -> MergeScreen(vm, pad)
+                Dest.APPS -> AppsScreen(vm, pad)
+                Dest.SETTINGS -> SettingsScreen(vm, pad)
+            }
         }
     }
 }
