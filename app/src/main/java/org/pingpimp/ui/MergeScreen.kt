@@ -1,6 +1,7 @@
 package org.pingpimp.ui
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +47,7 @@ fun MergeScreen(vm: MainViewModel, pad: PaddingValues) {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = if (stats.isEmpty()) {
-                    listOf({ NetworkRow(name = null, status = null, rateIn = 0.0, rateOut = 0.0, limit = 0, onClick = null) })
+                    listOf({ NetworkRow(name = null, status = null, rateIn = 0.0, rateOut = 0.0, limit = 0.0, onClick = null) })
                 } else {
                     stats.map { s ->
                         {
@@ -116,7 +117,7 @@ private fun NetworkRow(
     status: String?,
     rateIn: Double,
     rateOut: Double,
-    limit: Int,
+    limit: Double,
     onClick: (() -> Unit)?,
 ) {
     if (name == null) {
@@ -131,7 +132,7 @@ private fun NetworkRow(
         },
         trailingContent = {
             Text(
-                text = if (limit > 0) "$limit Mbit/s" else stringResource(R.string.merge_no_limit),
+                text = if (limit > 0) Stats.limitText(limit) else stringResource(R.string.merge_no_limit),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
