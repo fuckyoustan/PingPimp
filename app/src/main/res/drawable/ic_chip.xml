@@ -4,7 +4,7 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24"
-    android:tint="?attr/colorControlNormal">
+    android:tint="#FFFFFFFF">
     <path
         android:fillColor="#FFFFFFFF"
         android:pathData="M8,7h8a1,1 0,0 1,1 1v8a1,1 0,0 1,-1 1L8,17a1,1 0,0 1,-1 -1L7,8a1,1 0,0 1,1 -1z" />
