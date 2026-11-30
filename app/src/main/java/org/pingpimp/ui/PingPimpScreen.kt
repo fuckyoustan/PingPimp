@@ -262,7 +262,7 @@ private fun FloatingNavItem(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
+            MaterialTheme.colorScheme.surfaceContainerLow
         },
         animationSpec = tween(320, easing = Motion.Emphasized),
         label = "navContainer",
