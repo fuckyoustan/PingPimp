@@ -24,9 +24,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +41,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import org.pingpimp.BuildConfig
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
 import org.pingpimp.tweaks.BannerStore
@@ -83,29 +79,26 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
     LazyColumn(contentPadding = contentPadding(pad)) {
         item { SectionHeader(R.string.settings_theme) }
         item {
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ScreenMargin),
-            ) {
-                ThemeMode.entries.forEachIndexed { index, m ->
-                    SegmentedButton(
-                        selected = config.theme == m,
-                        onClick = { vm.setTheme(m) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeMode.entries.size),
-                    ) {
-                        Text(
-                            stringResource(
+            GroupedCard(
+                modifier = Modifier.padding(horizontal = ScreenMargin),
+                rows = listOf {
+                    DropdownListRow(
+                        title = R.string.settings_theme,
+                        icon = R.drawable.ic_palette,
+                        current = config.theme,
+                        entries = ThemeMode.entries.map { m ->
+                            m to stringResource(
                                 when (m) {
                                     ThemeMode.SYSTEM -> R.string.theme_system
                                     ThemeMode.LIGHT -> R.string.theme_light
                                     ThemeMode.DARK -> R.string.theme_dark
                                 },
-                            ),
-                        )
-                    }
-                }
-            }
+                            )
+                        },
+                        onPick = { vm.setTheme(it) },
+                    )
+                },
+            )
         }
 
         item { SectionHeader(R.string.settings_appearance) }
@@ -212,25 +205,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                         )
                     },
                 ),
-            )
-        }
-
-        item { SectionHeader(R.string.settings_about) }
-        item {
-            GroupedCard(
-                modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = listOf {
-                    GroupedRow(
-                        leadingContent = {
-                            TonalIcon(
-                                R.drawable.ic_launcher_foreground,
-                                container = MaterialTheme.colorScheme.primaryContainer,
-                                content = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        },
-                        headlineContent = { Text(stringResource(R.string.about_text, BuildConfig.VERSION_NAME)) },
-                    )
-                },
             )
         }
     }

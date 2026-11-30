@@ -26,12 +26,14 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -53,7 +55,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -63,7 +64,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
 
@@ -182,12 +182,12 @@ private fun BottomNav(dest: Dest, onDest: (Dest) -> Unit) {
 }
 
 /**
- * The floating navigation bar, brought to the M3E spec: a 64dp stadium
- * container on `surfaceContainer` with level-1 elevation and 48dp touch
- * targets, whose active item is a pill in the secondary container color —
- * the same active-indicator treatment as the fixed [BottomNav], so the two
- * nav modes read as one component. It tucks below the window while the user
- * scrolls down and returns on the next upward scroll.
+ * The floating navigation bar, restyled after AZenith's floating bar: a
+ * stadium surface on `surfaceContainer` that hugs its own tabs instead of
+ * filling the window — icon-only pills at rest, the selected pill filling
+ * with the primary color and opening its label beside the icon — lifted by
+ * an 8dp shadow and kept clear of the gesture area. It still tucks away on
+ * a downward scroll and returns on the next upward one.
  */
 @Composable
 private fun FloatingNav(dest: Dest, hidden: Boolean, onDest: (Dest) -> Unit) {
@@ -199,23 +199,24 @@ private fun FloatingNav(dest: Dest, hidden: Boolean, onDest: (Dest) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .navigationBarsPadding()
             .graphicsLayer {
                 translationY = tuck * (size.height + 40.dp.toPx())
-            },
+            }
+            .padding(vertical = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
             shape = RoundedCornerShape(percent = 50),
             color = MaterialTheme.colorScheme.surfaceContainer,
-            shadowElevation = 3.dp,
+            shadowElevation = 8.dp,
             modifier = Modifier
-                .fillMaxWidth()
+                .wrapContentWidth()
                 .widthIn(max = 600.dp),
         ) {
             Row(
-                modifier = Modifier.padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Dest.entries.forEach { d ->
@@ -223,9 +224,6 @@ private fun FloatingNav(dest: Dest, hidden: Boolean, onDest: (Dest) -> Unit) {
                         d = d,
                         selected = d == dest,
                         onClick = { onDest(d) },
-                        // The active pill flexes into leftover space like the
-                        // WebUI flex-basis rule; inactive slots stay fixed.
-                        modifier = if (d == dest) Modifier.weight(1f, fill = false) else Modifier,
                     )
                 }
             }
@@ -234,13 +232,14 @@ private fun FloatingNav(dest: Dest, hidden: Boolean, onDest: (Dest) -> Unit) {
 }
 
 /**
- * One destination slot inside the floating bar. The M3E button vocabulary:
- * the pill is round at rest and morphs toward a square with a spring while
- * pressed, the active state crossfades into the secondary container, and
- * the label of the active destination opens up next to the icon.
+ * One AZenith-style nav pill: a 48dp stadium that fills with the primary
+ * color when selected and opens its label beside the icon. A press squishes
+ * it to 95% and the selection settles at 110%, both with the same
+ * medium-bouncy spring and without a ripple, so the shape's own motion is
+ * the whole feedback.
  */
 @Composable
-private fun RowScope.FloatingNavItem(
+private fun FloatingNavItem(
     d: Dest,
     selected: Boolean,
     onClick: () -> Unit,
@@ -249,39 +248,44 @@ private fun RowScope.FloatingNavItem(
     val label = stringResource(d.label)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val corner by animateFloatAsState(
-        targetValue = if (pressed) 36f else 50f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
-        label = "navCorner",
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "navPressScale",
     )
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.9f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "navItemScale",
+    val selectionScale by animateFloatAsState(
+        targetValue = if (selected) 1.1f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "navSelectionScale",
     )
     val container by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
+        },
+        animationSpec = tween(320, easing = Motion.Emphasized),
         label = "navContainer",
     )
     val content by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(320, easing = Motion.Emphasized),
         label = "navContent",
     )
     Row(
         modifier = modifier
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                scaleX = pressScale * selectionScale
+                scaleY = pressScale * selectionScale
             }
             .height(48.dp)
-            .clip(RoundedCornerShape(percent = corner.toInt()))
+            .defaultMinSize(minWidth = 48.dp)
+            .clip(RoundedCornerShape(24.dp))
             .background(container)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = if (selected) 16.dp else 12.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
     ) {
         Icon(
             painter = painterResource(d.icon),
@@ -292,18 +296,25 @@ private fun RowScope.FloatingNavItem(
         AnimatedVisibility(
             visible = selected,
             enter = fadeIn(tween(Motion.DurationShort4)) +
-                expandHorizontally(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)),
+                expandHorizontally(
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                    expandFrom = Alignment.Start,
+                ),
             exit = fadeOut(tween(Motion.DurationShort4)) +
-                shrinkHorizontally(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)),
+                shrinkHorizontally(
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                    shrinkTowards = Alignment.Start,
+                ),
         ) {
             Text(
                 text = label,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = content,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 108.dp),
+                modifier = Modifier.widthIn(max = 120.dp),
             )
         }
     }

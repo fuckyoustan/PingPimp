@@ -21,8 +21,6 @@
     <string name="home_stat_unit_ms">%1$d ms</string>
     <string name="home_stat_loss_value">%1$d%%</string>
     <string name="home_root_checking">Checking root access…</string>
-    <string name="home_root_ok">Root access granted</string>
-    <string name="home_root_missing">Root not available. Tweaks cannot run.</string>
     <string name="home_merge">Wi-Fi + mobile data</string>
     <string name="home_offline">Offline</string>
     <string name="home_link">Link</string>
@@ -106,8 +104,6 @@
     <string name="log_export">Export</string>
     <string name="log_clear">Clear</string>
     <string name="log_empty">No activity yet</string>
-    <string name="settings_about">About</string>
-    <string name="about_text">PingPimp %1$s. Network merging is based on net-merge (MIT License, see LICENSE-net-merge).</string>
 
     <!-- Home (WebUI v11 style) -->
     <string name="home_card_connection">Connection</string>
@@ -116,7 +112,6 @@
     <string name="home_card_root">Root access</string>
     <string name="home_card_root_ok">Granted</string>
     <string name="home_card_root_missing">Not available</string>
-    <string name="home_card_root_tap">Tap to check again</string>
     <string name="home_device_model">Device model</string>
     <string name="home_device_version">PingPimp version</string>
     <string name="home_device_android">Android version</string>
@@ -186,7 +181,6 @@
     <string name="language_id">Bahasa Indonesia</string>
 
     <!-- Reference-style stat cards -->
-    <string name="home_connection_online_detail">Online · %1$d ms · %2$d%% loss</string>
     <string name="home_root_value_ok">OK</string>
     <string name="home_root_value_missing">NO</string>
     <string name="home_root_value_checking">…</string>

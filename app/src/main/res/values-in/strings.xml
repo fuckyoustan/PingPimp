@@ -14,8 +14,6 @@
     <string name="nav_settings">Pengaturan</string>
     <string name="home_status">Status</string>
     <string name="home_root_checking">Memeriksa akses root…</string>
-    <string name="home_root_ok">Akses root aktif</string>
-    <string name="home_root_missing">Root tidak tersedia. Tweak tidak bisa jalan.</string>
     <string name="home_merge">Wi-Fi + data seluler</string>
     <string name="home_offline">Offline</string>
     <string name="home_link">Koneksi</string>
@@ -96,15 +94,15 @@
     <string name="log_export">Ekspor</string>
     <string name="log_clear">Hapus</string>
     <string name="log_empty">Belum ada aktivitas</string>
-    <string name="settings_about">Tentang</string>
-    <string name="about_text">PingPimp 12. Penggabungan jaringan berbasis net-merge (Lisensi MIT, lihat LICENSE-net-merge).</string>
 
     <!-- Home (WebUI v11 style) -->
     <string name="nav_tweaks">Tweak</string>
     <string name="home_card_connection">Koneksi</string>
     <string name="home_card_connection_offline">Offline</string>
+    <string name="home_card_connection_online">Online</string>
     <string name="home_card_root">Akses root</string>
-    <string name="home_card_root_tap">Ketuk untuk periksa lagi</string>
+    <string name="home_card_root_ok">Diberikan</string>
+    <string name="home_card_root_missing">Tidak tersedia</string>
     <string name="home_device_model">Model perangkat</string>
     <string name="home_device_version">Versi PingPimp</string>
     <string name="home_device_android">Versi Android</string>
@@ -173,7 +171,6 @@
     <string name="language_id">Bahasa Indonesia</string>
 
     <!-- Reference-style stat cards -->
-    <string name="home_connection_online_detail">Online · %1$d ms · %2$d%% loss</string>
     <string name="home_root_value_ok">OK</string>
     <string name="home_root_value_missing">NO</string>
     <string name="home_root_value_checking">…</string>

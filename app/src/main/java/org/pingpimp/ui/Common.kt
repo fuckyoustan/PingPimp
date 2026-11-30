@@ -5,8 +5,13 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -27,11 +32,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
@@ -43,7 +51,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,9 +102,6 @@ val ScreenMargin = 16.dp
 
 /** Vertical gap between grouped cards, as in the WebUI stylesheet. */
 val CardGap = 14.dp
-
-/** The WebUI "tab header" icon shape: one small corner, three large ones. */
-val IdentityShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 20.dp)
 
 /**
  * Corner shape of row [index] inside a group of [count] rows, following the
@@ -331,32 +338,6 @@ fun TonalIcon(
     }
 }
 
-/**
- * The WebUI "identity" icon: 48dp container with one small corner, filled
- * with the primary container color.
- */
-@Composable
-fun IdentityIcon(
-    @DrawableRes icon: Int,
-    modifier: Modifier = Modifier,
-    container: Color = MaterialTheme.colorScheme.primaryContainer,
-    content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
-) {
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .background(container, IdentityShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(24.dp),
-        )
-    }
-}
-
 /** Section label above groups and chip rows (WebUI `pp-section-title`). */
 @Composable
 fun SectionHeader(@StringRes title: Int) {
@@ -396,22 +377,36 @@ fun Chevron() {
  */
 private val FlowerBadgeShape = object : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density): Outline =
-        Outline.Generic(flowerPath(size))
+        Outline.Generic(blobPath(size, petals = 6, center = 0.46f, distance = 0.38f, petal = 0.42f))
 }
 
-private fun flowerPath(size: Size): Path {
+/**
+ * The card-corner M3E scallop ("cookie"): the same petal-union technique with
+ * eight softer lobes — the small detail the reference screenshot's cards keep
+ * at their top-right end.
+ */
+private val ScallopShape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density): Outline =
+        Outline.Generic(blobPath(size, petals = 8, center = 0.62f, distance = 0.42f, petal = 0.30f))
+}
+
+/**
+ * One blob of [petals] circles unioned around a center circle — the scalloped
+ * M3E cookie family, drawn without an extra shape dependency.
+ */
+private fun blobPath(size: Size, petals: Int, center: Float, distance: Float, petal: Float): Path {
     val native = android.graphics.Path()
     val cx = size.width / 2f
     val cy = size.height / 2f
     val r = min(size.width, size.height) / 2f
-    native.addCircle(cx, cy, r * 0.46f, android.graphics.Path.Direction.CW)
-    repeat(6) { i ->
-        val angle = 2.0 * Math.PI * i / 6.0
-        val px = (cx + r * 0.38f * Math.cos(angle)).toFloat()
-        val py = (cy + r * 0.38f * Math.sin(angle)).toFloat()
-        val petal = android.graphics.Path().apply { addCircle(px, py, r * 0.42f, android.graphics.Path.Direction.CW) }
+    native.addCircle(cx, cy, r * center, android.graphics.Path.Direction.CW)
+    repeat(petals) { i ->
+        val angle = 2.0 * Math.PI * i / petals
+        val px = (cx + r * distance * Math.cos(angle)).toFloat()
+        val py = (cy + r * distance * Math.sin(angle)).toFloat()
+        val petalPath = android.graphics.Path().apply { addCircle(px, py, r * petal, android.graphics.Path.Direction.CW) }
         val union = android.graphics.Path()
-        union.op(native, petal, android.graphics.Path.Op.UNION)
+        union.op(native, petalPath, android.graphics.Path.Op.UNION)
         native.set(union)
     }
     return native.asComposePath()
@@ -439,12 +434,26 @@ fun FlowerBadge(
         animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
         label = "badgeContent",
     )
+    // M3E motion: the scalloped background keeps turning slowly while the
+    // glyph stays upright, so the badge reads as a living shape rather than a
+    // static tile.
+    val spin = rememberInfiniteTransition(label = "badgeSpin")
+    val angle by spin.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 12_000, easing = LinearEasing)),
+        label = "badgeAngle",
+    )
     Box(
-        modifier = modifier
-            .size(badgeSize)
-            .background(containerColor, FlowerBadgeShape),
+        modifier = modifier.size(badgeSize),
         contentAlignment = Alignment.Center,
     ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { rotationZ = angle }
+                .background(containerColor, FlowerBadgeShape),
+        )
         AnimatedContent(
             targetState = icon,
             transitionSpec = {
@@ -461,6 +470,97 @@ fun FlowerBadge(
                 tint = contentColor,
                 modifier = Modifier.size(26.dp),
             )
+        }
+    }
+}
+
+/* -------------------------------------------------------------- Dropdown list */
+
+/**
+ * An M3 dropdown-list selector (m3.material.io/components/menus): the row
+ * names the setting and carries the active value under the title; tapping it
+ * opens the option list anchored at the row's end with a check on the current
+ * entry, and the trailing arrow flips over while the menu is up.
+ */
+@Composable
+fun <T> DropdownListRow(
+    @StringRes title: Int,
+    current: T,
+    entries: List<Pair<T, String>>,
+    @DrawableRes icon: Int,
+    onPick: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    var open by remember { mutableStateOf(false) }
+    val arrow by animateFloatAsState(
+        targetValue = if (open) 180f else 0f,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "dropdownArrow",
+    )
+    val currentLabel = entries.firstOrNull { it.first == current }?.second
+        ?: entries.firstOrNull()?.second.orEmpty()
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled) { open = !open }
+            .padding(start = 20.dp, end = 20.dp, top = 15.dp, bottom = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        OptionIcon(
+            icon = icon,
+            tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(title),
+                style = MaterialTheme.typography.bodyLarge,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = currentLabel,
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box {
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_drop),
+                contentDescription = stringResource(title),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(24.dp)
+                    .graphicsLayer { rotationZ = arrow },
+            )
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                entries.forEach { (value, text) ->
+                    DropdownMenuItem(
+                        text = { Text(text) },
+                        trailingIcon = {
+                            if (value == current) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        },
+                        onClick = {
+                            open = false
+                            onPick(value)
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -491,51 +591,64 @@ fun InfoStatCard(
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
-        Column(
-            modifier = Modifier.padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 16.dp),
-        ) {
-            FlowerBadge(icon = icon, container = iconContainer, content = iconContent)
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = stringResource(label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // The reference screenshot's small right-end detail: a soft
+            // scallop bleeding off the top-right corner, clipped by the card
+            // shape and one container step above the fill so it stays subtle.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 24.dp, y = (-28).dp)
+                    .size(88.dp)
+                    .graphicsLayer { rotationZ = 16f }
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, ScallopShape),
             )
-            AnimatedContent(
-                targetState = value,
-                transitionSpec = {
-                    (fadeIn(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) +
-                        slideInVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) { it / 4 })
-                        .togetherWith(fadeOut(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)))
-                },
-                label = "statValue",
-            ) { v ->
-                val animatedValueColor by animateColorAsState(
-                    targetValue = valueColor,
-                    animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
-                    label = "statValueColor",
-                )
+            Column(
+                modifier = Modifier.padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 16.dp),
+            ) {
+                FlowerBadge(icon = icon, container = iconContainer, content = iconContent)
+                Spacer(Modifier.height(14.dp))
                 Text(
-                    text = v,
-                    fontSize = 40.sp,
-                    lineHeight = 44.sp,
-                    fontWeight = FontWeight.Light,
-                    color = animatedValueColor,
+                    text = stringResource(label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                AnimatedContent(
+                    targetState = value,
+                    transitionSpec = {
+                        (fadeIn(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) +
+                            slideInVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) { it / 4 })
+                            .togetherWith(fadeOut(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)))
+                    },
+                    label = "statValue",
+                ) { v ->
+                    val animatedValueColor by animateColorAsState(
+                        targetValue = valueColor,
+                        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+                        label = "statValueColor",
+                    )
+                    Text(
+                        text = v,
+                        fontSize = 40.sp,
+                        lineHeight = 44.sp,
+                        fontWeight = FontWeight.Light,
+                        color = animatedValueColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = secondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = secondary,
-                style = MaterialTheme.typography.bodySmall,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

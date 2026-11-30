@@ -89,7 +89,7 @@ fun HomeScreen(vm: MainViewModel, onRecheckRoot: () -> Unit, pad: PaddingValues)
         ),
     ) {
         item { Banner(config.customBanner) }
-        item { StatusCards(root, status.online, status.score, status.rttMs, status.lossPct, onRecheckRoot) }
+        item { StatusCards(root, status.online, status.score, onRecheckRoot) }
         item { DeviceCard(Modifier.padding(top = CardGap)) }
         item { DevCard(Modifier.padding(top = CardGap)) }
         item { HomeFooter() }
@@ -214,8 +214,6 @@ private fun StatusCards(
     root: RootState,
     online: Boolean,
     score: Int,
-    rttMs: Int,
-    lossPct: Int,
     onRecheckRoot: () -> Unit,
 ) {
     Row(
@@ -225,7 +223,7 @@ private fun StatusCards(
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(CardGap),
     ) {
-        ConnectionCard(online, score, rttMs, lossPct, Modifier.weight(1f).fillMaxHeight())
+        ConnectionCard(online, score, Modifier.weight(1f).fillMaxHeight())
         RootCard(root, onRecheckRoot, Modifier.weight(1f).fillMaxHeight())
     }
 }
@@ -234,18 +232,14 @@ private fun StatusCards(
 private fun ConnectionCard(
     online: Boolean,
     score: Int,
-    rttMs: Int,
-    lossPct: Int,
     modifier: Modifier = Modifier,
 ) {
     InfoStatCard(
         label = R.string.home_card_connection,
         value = if (online) score.toString() else "—",
-        secondary = if (online) {
-            stringResource(R.string.home_connection_online_detail, rttMs, lossPct)
-        } else {
-            stringResource(R.string.home_card_connection_offline)
-        },
+        secondary = stringResource(
+            if (online) R.string.home_card_connection_online else R.string.home_card_connection_offline
+        ),
         icon = if (online) R.drawable.ic_wifi else R.drawable.ic_cell,
         modifier = modifier,
         valueColor = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
@@ -265,12 +259,12 @@ private fun RootCard(root: RootState, onRecheck: () -> Unit, modifier: Modifier 
         RootState.GRANTED -> Triple(
             stringResource(R.string.home_root_value_ok),
             MaterialTheme.colorScheme.primary,
-            R.string.home_card_root_tap,
+            R.string.home_card_root_ok,
         )
         RootState.MISSING -> Triple(
             stringResource(R.string.home_root_value_missing),
             MaterialTheme.colorScheme.error,
-            R.string.home_root_missing,
+            R.string.home_card_root_missing,
         )
     }
     InfoStatCard(
@@ -332,7 +326,9 @@ private fun IdentityRow(model: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        IdentityIcon(icon = R.drawable.ic_phone)
+        // The M3E badge: the same rotating scalloped flower container the
+        // stat cards use, so the device identity reads as one family with them.
+        FlowerBadge(icon = R.drawable.ic_phone, badgeSize = 48.dp)
         Column {
             Text(
                 text = stringResource(R.string.home_device_model),
