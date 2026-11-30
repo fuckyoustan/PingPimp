@@ -33,10 +33,12 @@
     <string name="merge_on">Buka</string>
     <string name="merge_paused">Dijeda</string>
     <string name="tweaks_preset">Preset rangkaian</string>
+    <string name="tweaks_preset_desc">Pilih profil penalaan untuk permainan, penstriman atau muat turun.</string>
     <string name="tweaks_auto">Smart Auto</string>
     <string name="tweaks_auto_desc">Mengesan apl di latar depan dan memilih set penalaan yang sepadan.</string>
     <string name="tweaks_toggles">Penalaan</string>
     <string name="tweaks_tcp">Kawalan kesesakan TCP</string>
+    <string name="tweaks_tcp_desc">Algoritma kawalan kesesakan untuk sambungan aktif.</string>
     <string name="tcp_kernel_default">Lalai kernel</string>
     <string name="tweaks_dns">DNS peribadi</string>
     <string name="dns_default">Lalai sistem</string>
@@ -93,6 +95,7 @@
     <string name="apps_block">Sekat</string>
     <string name="apps_boost">Boost</string>
     <string name="settings_theme">Tema</string>
+    <string name="settings_theme_desc">Pilih cerah, gelap atau ikut sistem.</string>
     <string name="theme_system">Sistem</string>
     <string name="theme_light">Cerah</string>
     <string name="theme_dark">Gelap</string>

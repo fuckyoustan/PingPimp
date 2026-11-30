@@ -33,10 +33,12 @@
     <string name="merge_on">เปิด</string>
     <string name="merge_paused">พักอยู่</string>
     <string name="tweaks_preset">พรีเซ็ตเครือข่าย</string>
+    <string name="tweaks_preset_desc">เลือกโปรไฟล์ปรับแต่งสำหรับเกม สตรีมมิง หรือดาวน์โหลด</string>
     <string name="tweaks_auto">Smart Auto</string>
     <string name="tweaks_auto_desc">ตรวจจับแอปเบื้องหน้าและเลือกชุดปรับแต่งที่เหมาะสม</string>
     <string name="tweaks_toggles">การปรับแต่ง</string>
     <string name="tweaks_tcp">การควบคุมความแออัด TCP</string>
+    <string name="tweaks_tcp_desc">อัลกอริทึมควบคุมคอนเจสชันสำหรับการเชื่อมต่อที่ใช้งานอยู่</string>
     <string name="tcp_kernel_default">ค่าเริ่มต้นของเคอร์เนล</string>
     <string name="tweaks_dns">DNS ส่วนตัว</string>
     <string name="dns_default">ค่าเริ่มต้นของระบบ</string>
@@ -93,6 +95,7 @@
     <string name="apps_block">บล็อก</string>
     <string name="apps_boost">เร่ง</string>
     <string name="settings_theme">ธีม</string>
+    <string name="settings_theme_desc">เลือกธีมสว่าง มืด หรือตามระบบ</string>
     <string name="theme_system">ระบบ</string>
     <string name="theme_light">สว่าง</string>
     <string name="theme_dark">มืด</string>

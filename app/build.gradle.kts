@@ -13,8 +13,8 @@ android {
         applicationId = "org.pingpimp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1260
-        versionName = "12.6.0"
+        versionCode = 1270
+        versionName = "12.7.0"
     }
 
     // Rilis ditandatangani lewat env CI; build lain memakai debug key.

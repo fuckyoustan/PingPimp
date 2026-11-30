@@ -33,10 +33,12 @@
     <string name="merge_on">يعمل</string>
     <string name="merge_paused">متوقف مؤقتًا</string>
     <string name="tweaks_preset">إعداد الشبكة الجاهز</string>
+    <string name="tweaks_preset_desc">اختر ملف ضبط للألعاب أو البث أو التنزيلات.</string>
     <string name="tweaks_auto">Smart Auto</string>
     <string name="tweaks_auto_desc">يكتشف التطبيق في المقدمة ويختار مجموعة تحسينات مناسبة.</string>
     <string name="tweaks_toggles">التحسينات</string>
     <string name="tweaks_tcp">التحكم في ازدحام TCP</string>
+    <string name="tweaks_tcp_desc">خوارزمية التحكم بالازدحام للاتصالات النشطة.</string>
     <string name="tcp_kernel_default">افتراضي النواة</string>
     <string name="tweaks_dns">DNS خاص</string>
     <string name="dns_default">افتراضي النظام</string>
@@ -93,6 +95,7 @@
     <string name="apps_block">حظر</string>
     <string name="apps_boost">تعزيز</string>
     <string name="settings_theme">السمة</string>
+    <string name="settings_theme_desc">اختر فاتحًا أو داكنًا أو اتبع النظام.</string>
     <string name="theme_system">النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>

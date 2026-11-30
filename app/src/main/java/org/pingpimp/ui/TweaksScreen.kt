@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +26,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,6 +59,7 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
                         current = config.preset,
                         entries = Preset.entries.map { it to stringResource(it.label()) },
                         onPick = { vm.setPreset(it) },
+                        description = R.string.tweaks_preset_desc,
                     )
                 },
             )
@@ -96,6 +101,7 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
                             tcp.forEach { algo -> add(algo to algo) }
                         },
                         onPick = { vm.setTcp(it) },
+                        description = R.string.tweaks_tcp_desc,
                     )
                 },
             )
@@ -168,6 +174,15 @@ private fun DnsSheet(current: String, onDismiss: () -> Unit, onPick: (String) ->
             onPick(host)
         }
     }
+    // The stadium "filled + no indicator" field the Apps tab search uses, so
+    // the sheet's search reads as the same control.
+    val roundFieldColors = TextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+    )
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
@@ -176,43 +191,55 @@ private fun DnsSheet(current: String, onDismiss: () -> Unit, onPick: (String) ->
                 .padding(bottom = 24.dp),
         ) {
             VenSheetHeader(title = stringResource(R.string.tweaks_dns), onClose = { scope.launch { sheetState.hide(); onDismiss() } })
-            Row(
+            // Search first — same stadium style as the Apps tab — sitting
+            // above the custom-DNS field.
+            TextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                shape = RoundedCornerShape(percent = 50),
+                colors = roundFieldColors,
+                leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+                placeholder = { Text(stringResource(R.string.dns_search)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            )
+            // Custom DNS: the M3E round field with a stadium apply button.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedTextField(
+                TextField(
                     value = custom,
                     onValueChange = { custom = it.trim() },
-                    label = { Text(stringResource(R.string.dns_custom)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(percent = 50),
+                    colors = roundFieldColors,
+                    placeholder = { Text(stringResource(R.string.dns_custom)) },
                     modifier = Modifier.weight(1f),
                 )
-                Button(onClick = { pick(custom) }, enabled = custom.contains('.')) {
+                Button(
+                    onClick = { pick(custom) },
+                    enabled = custom.contains('.'),
+                    shape = RoundedCornerShape(percent = 50),
+                ) {
                     Text(stringResource(R.string.ok))
                 }
             }
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text(stringResource(R.string.dns_search)) },
-                singleLine = true,
-                leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-            )
-            SheetOptionCard(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            ) {
+            val optionRows = mutableListOf<@Composable () -> Unit>()
+            optionRows += {
                 SheetOptionRow(
                     label = stringResource(R.string.dns_default),
                     selected = current == TweakConfig.DNS_DEFAULT,
                     onClick = { pick(TweakConfig.DNS_DEFAULT) },
                 )
-                providers.forEach { (id, host) ->
-                    SheetDivider()
+            }
+            providers.forEach { (id, host) ->
+                optionRows += {
                     SheetOptionRow(
                         label = id,
                         supporting = host,
@@ -221,6 +248,10 @@ private fun DnsSheet(current: String, onDismiss: () -> Unit, onPick: (String) ->
                     )
                 }
             }
+            GroupedCard(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                rows = optionRows,
+            )
         }
     }
 }

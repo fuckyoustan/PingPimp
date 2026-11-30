@@ -33,10 +33,12 @@
     <string name="merge_on">オン</string>
     <string name="merge_paused">一時停止</string>
     <string name="tweaks_preset">ネットワークプリセット</string>
+    <string name="tweaks_preset_desc">ゲーム、ストリーミング、ダウンロード用のプロファイルを選択します。</string>
     <string name="tweaks_auto">Smart Auto</string>
     <string name="tweaks_auto_desc">フォアグラウンドのアプリを検出し、合うチューニングセットを選択します。</string>
     <string name="tweaks_toggles">チューニング</string>
     <string name="tweaks_tcp">TCP輻輳制御</string>
+    <string name="tweaks_tcp_desc">アクティブな接続に使う輻輳制御アルゴリズムです。</string>
     <string name="tcp_kernel_default">カーネルのデフォルト</string>
     <string name="tweaks_dns">プライベートDNS</string>
     <string name="dns_default">システムのデフォルト</string>
@@ -93,6 +95,7 @@
     <string name="apps_block">ブロック</string>
     <string name="apps_boost">ブースト</string>
     <string name="settings_theme">テーマ</string>
+    <string name="settings_theme_desc">ライト、ダーク、システム追従から選択します。</string>
     <string name="theme_system">システム</string>
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>

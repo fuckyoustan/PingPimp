@@ -1,6 +1,7 @@
 package org.pingpimp.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -11,10 +12,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -23,7 +26,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -68,6 +73,9 @@ private fun netIcon(name: String): Int = when {
 /**
  * The merge tab: the Wi-Fi + mobile data power switch (moved here from Home,
  * per the WebUI information architecture), the live network list and options.
+ * The Networks section only exists while the merge VPN is actually up — the
+ * list means nothing with the engine off, so it folds away with the M3E
+ * expand/collapse motion and comes back when the networks are merged.
  */
 @Composable
 fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues) {
@@ -78,39 +86,62 @@ fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues
     val pause by vm.autoPause.collectAsState()
     val boot by vm.startOnBoot.collectAsState()
     var editing by remember { mutableStateOf<Stats?>(null) }
+    val mergeActive = phase == Engine.Phase.ON || phase == Engine.Phase.PAUSED
 
     LazyColumn(contentPadding = contentPadding(pad)) {
         item { MergePowerButton(phase, onToggleMerge) }
 
-        item { SectionHeader(R.string.merge_networks) }
         item {
-            GroupedCard(
-                modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = if (stats.isEmpty()) {
-                    listOf({ GroupedRow(headlineContent = { Text(stringResource(R.string.merge_none)) }) })
-                } else {
-                    stats.map { s ->
-                        {
-                            NetworkRow(
-                                name = s.name,
-                                status = s.status,
-                                rateIn = s.rateIn,
-                                rateOut = s.rateOut,
-                                limit = s.limitMbps,
-                                onClick = { editing = s },
+            AnimatedVisibility(
+                visible = mergeActive,
+                enter = fadeIn(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) +
+                    expandVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)),
+                exit = fadeOut(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)) +
+                    shrinkVertically(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)),
+            ) {
+                Column {
+                    SectionHeader(R.string.merge_networks)
+                    // The section's short description as its own grouped card,
+                    sitting above the network list it explains.
+                    GroupedCard(
+                        modifier = Modifier.padding(horizontal = ScreenMargin),
+                        rows = listOf {
+                            GroupedRow(
+                                leadingContent = { OptionIcon(R.drawable.ic_info) },
+                                headlineContent = {
+                                    Text(
+                                        text = stringResource(R.string.merge_networks_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontSize = 13.sp,
+                                        lineHeight = 18.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
                             )
-                        }
-                    }
-                },
-            )
-        }
-        item {
-            Text(
-                text = stringResource(R.string.merge_networks_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp),
-            )
+                        },
+                    )
+                    Spacer(Modifier.height(CardGap))
+                    GroupedCard(
+                        modifier = Modifier.padding(horizontal = ScreenMargin),
+                        rows = if (stats.isEmpty()) {
+                            listOf({ GroupedRow(headlineContent = { Text(stringResource(R.string.merge_none)) }) })
+                        } else {
+                            stats.map { s ->
+                                {
+                                    NetworkRow(
+                                        name = s.name,
+                                        status = s.status,
+                                        rateIn = s.rateIn,
+                                        rateOut = s.rateOut,
+                                        limit = s.limitMbps,
+                                        onClick = { editing = s },
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+            }
         }
 
         item { SectionHeader(R.string.merge_options) }

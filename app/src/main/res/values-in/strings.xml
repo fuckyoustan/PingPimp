@@ -27,8 +27,10 @@
     <string name="merge_on">Aktif</string>
     <string name="merge_paused">Dijeda</string>
     <string name="tweaks_preset">Preset jaringan</string>
+    <string name="tweaks_preset_desc">Pilih profil penyetelan untuk game, streaming, atau unduhan.</string>
     <string name="tweaks_auto_desc">Mendeteksi aplikasi di layar dan memilih set tweak yang cocok.</string>
     <string name="tweaks_tcp">Kontrol kemacetan TCP</string>
+    <string name="tweaks_tcp_desc">Algoritma kontrol kemacetan untuk koneksi aktif.</string>
     <string name="tcp_kernel_default">Bawaan kernel</string>
     <string name="tweaks_dns">DNS privat</string>
     <string name="dns_default">Bawaan sistem</string>
@@ -85,6 +87,7 @@
     <string name="apps_block">Blokir</string>
     <string name="apps_boost">Boost</string>
     <string name="settings_theme">Tema</string>
+    <string name="settings_theme_desc">Pilih terang, gelap, atau ikuti sistem.</string>
     <string name="theme_system">Sistem</string>
     <string name="theme_light">Terang</string>
     <string name="theme_dark">Gelap</string>

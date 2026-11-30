@@ -21,11 +21,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -205,8 +203,10 @@ private fun Banner(customBanner: String) {
 /* -------------------------------------------------- Connection + root cards */
 
 /**
- * The side-by-side stat pair below the banner — the M3E split-pane layout.
- * Both cards stretch to equal height via intrinsic measurement.
+ * The side-by-side stat pair below the banner. Both cards are perfect
+ * squares — each takes exactly half of the row (50% / 50%), so the pair reads
+ * as two balanced tiles rather than stretched rectangles. The square ratio
+ * is enforced inside [InfoStatCard] itself.
  */
 @Composable
 private fun StatusCards(
@@ -218,12 +218,11 @@ private fun StatusCards(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = ScreenMargin, vertical = CardGap)
-            .height(IntrinsicSize.Min),
+            .padding(horizontal = ScreenMargin, vertical = CardGap),
         horizontalArrangement = Arrangement.spacedBy(CardGap),
     ) {
-        ConnectionCard(online, score, Modifier.weight(1f).fillMaxHeight())
-        RootCard(root, onRecheckRoot, Modifier.weight(1f).fillMaxHeight())
+        ConnectionCard(online, score, Modifier.weight(1f))
+        RootCard(root, onRecheckRoot, Modifier.weight(1f))
     }
 }
 

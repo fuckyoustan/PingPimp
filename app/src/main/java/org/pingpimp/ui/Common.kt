@@ -26,10 +26,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -67,7 +69,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -482,10 +483,10 @@ fun FlowerBadge(
 /* ------------------------------------------------- VenForce-style sheet picker */
 
 /**
- * A VenForce-WebUI-style selector row: leading icon, the setting name on the
- * left, the active value right-aligned before a chevron. Tapping opens the
- * options in a bottom sheet (see [VenSheetPicker]) instead of an anchored
- * menu.
+ * A VenForce-WebUI-style selector row: leading icon, the setting name with a
+ * short description under it (matching the other option rows), and the active
+ * value right-aligned before a chevron. Tapping opens the options in a
+ * bottom sheet (see [VenSheetPicker]) instead of an anchored menu.
  */
 @Composable
 fun <T> SheetListRow(
@@ -497,6 +498,7 @@ fun <T> SheetListRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     sheetTitle: String? = null,
+    @StringRes description: Int? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     val currentLabel = entries.firstOrNull { it.first == current }?.second
@@ -513,15 +515,27 @@ fun <T> SheetListRow(
             icon = icon,
             tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            text = stringResource(title),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
-            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(title),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            description?.let {
+                Text(
+                    text = stringResource(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         Text(
             text = currentLabel,
             fontSize = 14.sp,
@@ -551,9 +565,10 @@ fun <T> SheetListRow(
  * The VenForce WebUI language sheet, rebuilt in Compose: a modal bottom
  * sheet with a grab handle, a bold header carrying the setting name and a
  * round close button, optional [tools] between the header and the list, and
- * the options as one rounded card of rows with hairline separators and a
- * check on the active entry. Picking an option slides the sheet away first,
- * the way the WebUI sheet does.
+ * the options rendered with the exact same grouped-card silhouette the main
+ * screens use (rows on surfaceContainerLow with 16dp/5dp grouped corners and
+ * hairline gaps) with a check springing in on the active entry. Picking an
+ * option slides the sheet away first, the way the WebUI sheet does.
  */
 @Composable
 fun <T> VenSheetPicker(
@@ -576,19 +591,19 @@ fun <T> VenSheetPicker(
                     .padding(start = 16.dp, end = 16.dp, top = 4.dp),
             ) { tool() }
         }
-        SheetOptionCard(
+        GroupedCard(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-        ) {
-            entries.forEachIndexed { index, (value, text) ->
-                if (index > 0) SheetDivider()
-                SheetOptionRow(
-                    label = text,
-                    supporting = supporting?.invoke(value),
-                    selected = value == current,
-                    onClick = { scope.launch { sheetState.hide(); onPick(value) } },
-                )
-            }
-        }
+            rows = entries.map { (value, text) ->
+                {
+                    SheetOptionRow(
+                        label = text,
+                        supporting = supporting?.invoke(value),
+                        selected = value == current,
+                        onClick = { scope.launch { sheetState.hide(); onPick(value) } },
+                    )
+                }
+            },
+        )
     }
 }
 
@@ -633,47 +648,7 @@ fun VenSheetHeader(title: String, onClose: () -> Unit, modifier: Modifier = Modi
 }
 
 /**
- * The sheet's option list card — VenForce's list container: one cell surface
- * that sits brighter than the sheet in light themes, one step above it in
- * dark ones.
- */
-@Composable
-fun SheetOptionCard(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val cell = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLowest
-    }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(cell),
-    ) {
-        content()
-    }
-}
-
-/**
- * Hairline separator between sheet option rows, VenForce's row separator:
- * inset from the card edges and barely visible.
- */
-@Composable
-fun SheetDivider(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .padding(start = 16.dp, end = 16.dp)
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f)),
-    )
-}
-
-/**
- * One option row inside a [SheetOptionCard]: the label, optional supporting
+ * One option row inside a sheet's grouped list: the label, optional supporting
  * text under it, and a check that springs in on the active entry.
  */
 @Composable
@@ -730,10 +705,12 @@ fun SheetOptionRow(
 
 /**
  * A stat card in the reference screenshot's style ("Android version" /
- * "Security update"): flower badge top-left, small label, a large
- * light-weight value that animates on change, and muted supporting text —
- * on a 28dp-cornered surface. Two of these side by side form the M3E
- * split-pane pair below the home banner.
+ * "Security update"): a perfect rounded square — the card always keeps a 1:1
+ * ratio, so the side-by-side pair reads as two balanced tiles. Inside, the
+ * metrics scale with the tile: a large rotating flower badge top-left, a
+ * small label, a big light-weight value that animates on change, and muted
+ * supporting text pinned to the bottom, all on a 28dp-cornered surface with
+ * a soft scallop bleeding off the top-right corner.
  */
 @Composable
 fun InfoStatCard(
@@ -752,12 +729,19 @@ fun InfoStatCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
             .fillMaxWidth()
+            .aspectRatio(1f)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // The reference screenshot's small right-end detail: a soft
-            // scallop bleeding off the top-right corner, clipped by the card
-            // shape and one container step above the fill so it stays subtle.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            // Every metric is a fraction of the square's side, so the tile
+            // stays balanced from small phones to tablets: the badge gets
+            // noticeably larger than the old fixed 40dp (about 50dp on a
+            // typical phone and capped at 64dp), and the hero value grows
+            // with the tile too.
+            val side = maxHeight
+            val inset = side * 0.085f
+            val badge = (side * 0.27f).coerceAtMost(64.dp)
+            val hero = (side.value * 0.185f).coerceAtMost(42f)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -767,10 +751,15 @@ fun InfoStatCard(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh, ScallopShape),
             )
             Column(
-                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(inset),
+                verticalArrangement = Arrangement.spacedBy(
+                    space = (side.value * 0.05f).coerceAtMost(10f).dp,
+                ),
             ) {
-                FlowerBadge(icon = icon, container = iconContainer, content = iconContent, badgeSize = 40.dp)
-                Spacer(Modifier.height(12.dp))
+                FlowerBadge(icon = icon, container = iconContainer, content = iconContent, badgeSize = badge)
+                Spacer(Modifier.weight(1f))
                 Text(
                     text = stringResource(label),
                     fontSize = 14.sp,
@@ -795,18 +784,18 @@ fun InfoStatCard(
                     )
                     Text(
                         text = v,
-                        fontSize = 34.sp,
-                        lineHeight = 38.sp,
+                        fontSize = hero.sp,
+                        lineHeight = (hero * 1.1f).sp,
                         fontWeight = FontWeight.Light,
                         color = animatedValueColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.height(8.dp))
                 Text(
                     text = secondary,
                     fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

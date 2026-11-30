@@ -33,10 +33,12 @@
     <string name="merge_on">Вкл</string>
     <string name="merge_paused">Пауза</string>
     <string name="tweaks_preset">Сетевой пресет</string>
+    <string name="tweaks_preset_desc">Выберите профиль настройки для игр, стриминга или загрузок.</string>
     <string name="tweaks_auto">Smart Auto</string>
     <string name="tweaks_auto_desc">Определяет приложение на переднем плане и подбирает подходящий набор твиков.</string>
     <string name="tweaks_toggles">Твики</string>
     <string name="tweaks_tcp">Управление перегрузкой TCP</string>
+    <string name="tweaks_tcp_desc">Алгоритм контроля перегрузки для активных соединений.</string>
     <string name="tcp_kernel_default">По умолчанию ядра</string>
     <string name="tweaks_dns">Частный DNS</string>
     <string name="dns_default">Системный по умолчанию</string>
@@ -93,6 +95,7 @@
     <string name="apps_block">Блокировать</string>
     <string name="apps_boost">Ускорить</string>
     <string name="settings_theme">Тема</string>
+    <string name="settings_theme_desc">Выберите светлую, тёмную или системную тему.</string>
     <string name="theme_system">Системная</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>

@@ -34,10 +34,12 @@
     <string name="merge_on">On</string>
     <string name="merge_paused">Paused</string>
     <string name="tweaks_preset">Network preset</string>
+    <string name="tweaks_preset_desc">Pick a tuning profile for games, streaming or downloads.</string>
     <string name="tweaks_auto">Smart Auto</string>
     <string name="tweaks_auto_desc">Detects the foreground app and picks a matching tweak set.</string>
     <string name="tweaks_toggles">Tweaks</string>
     <string name="tweaks_tcp">TCP congestion control</string>
+    <string name="tweaks_tcp_desc">Congestion control algorithm for active connections.</string>
     <string name="tcp_kernel_default">Kernel default</string>
     <string name="tweaks_dns">Private DNS</string>
     <string name="dns_default">System default</string>
@@ -95,6 +97,7 @@
     <string name="apps_block">Block</string>
     <string name="apps_boost">Boost</string>
     <string name="settings_theme">Theme</string>
+    <string name="settings_theme_desc">Choose light, dark or follow the system.</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

@@ -96,6 +96,7 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             )
                         },
                         onPick = { vm.setTheme(it) },
+                        description = R.string.settings_theme_desc,
                     )
                 },
             )
@@ -152,6 +153,7 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                         sheetTitle = stringResource(R.string.language_title),
                         current = config.language,
                         entries = Language.OPTIONS.map { tag -> tag to stringResource(languageLabel(tag)) },
+                        description = R.string.settings_language_desc,
                         onPick = { tag ->
                             if (tag != config.language) {
                                 vm.setLanguage(tag)
