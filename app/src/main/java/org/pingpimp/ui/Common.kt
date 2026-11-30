@@ -3,13 +3,22 @@ package org.pingpimp.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +42,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +53,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -414,18 +426,42 @@ fun FlowerBadge(
     content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     badgeSize: Dp = 56.dp,
 ) {
+    // The tonal background crossfades with the MD3 emphasized curve, and the
+    // glyph itself pops in/out with a spring, so a state change (online /
+    // offline, root granted...) reads as one continuous animated badge.
+    val containerColor by animateColorAsState(
+        targetValue = container,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "badgeContainer",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = content,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "badgeContent",
+    )
     Box(
         modifier = modifier
             .size(badgeSize)
-            .background(container, FlowerBadgeShape),
+            .background(containerColor, FlowerBadgeShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(26.dp),
-        )
+        AnimatedContent(
+            targetState = icon,
+            transitionSpec = {
+                (scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) +
+                    fadeIn(tween(Motion.DurationShort4))) togetherWith
+                    (scaleOut(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) +
+                        fadeOut(tween(Motion.DurationShort4)))
+            },
+            label = "badgeIcon",
+        ) { res ->
+            Icon(
+                painter = painterResource(res),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(26.dp),
+            )
+        }
     }
 }
 
@@ -476,12 +512,17 @@ fun InfoStatCard(
                 },
                 label = "statValue",
             ) { v ->
+                val animatedValueColor by animateColorAsState(
+                    targetValue = valueColor,
+                    animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+                    label = "statValueColor",
+                )
                 Text(
                     text = v,
                     fontSize = 40.sp,
                     lineHeight = 44.sp,
                     fontWeight = FontWeight.Light,
-                    color = valueColor,
+                    color = animatedValueColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -515,6 +556,98 @@ fun LoadingBox(@StringRes label: Int? = null, modifier: Modifier = Modifier) {
                 text = stringResource(it),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/* ----------------------------------------------- M3E shape-morph toggle button */
+
+/**
+ * The M3E shape-morphing toggle button (m3.material.io/components/buttons):
+ * fully round at rest, its container morphs toward a square while pressed and
+ * settles into a rounded square when selected, both with expressive springs.
+ * A check scales in next to the label of the selected option.
+ */
+@Composable
+fun MorphToggleButton(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    enabled: Boolean = true,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    // Round (50%) at rest, rounded square (20%) when selected; pressing
+    // squishes the corners further toward the square shape.
+    val rest = if (selected) 20f else 50f
+    val corner by animateFloatAsState(
+        targetValue = if (pressed) rest * 0.78f else rest,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        label = "morphCorner",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "morphScale",
+    )
+    val container by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "morphContainer",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "morphContent",
+    )
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interaction,
+        shape = RoundedCornerShape(percent = corner.toInt()),
+        color = container,
+        contentColor = contentColor,
+        modifier = modifier
+            .height(40.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = if (selected) 20.dp else 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            AnimatedVisibility(
+                visible = selected,
+                enter = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) +
+                    fadeIn(tween(Motion.DurationShort4)),
+                exit = scaleOut(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) +
+                    fadeOut(tween(Motion.DurationShort4)),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            icon?.let {
+                Icon(
+                    painter = painterResource(it),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

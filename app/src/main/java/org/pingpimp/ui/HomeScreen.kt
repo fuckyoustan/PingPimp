@@ -6,6 +6,9 @@ import android.net.Uri
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -116,6 +120,18 @@ private fun Banner(customBanner: String) {
                 ?.asImageBitmap()
         }
     }
+    // Slow Ken Burns drift: the banner art breathes in and out over 14
+    // seconds, so the home header always feels alive.
+    val zoom = rememberInfiniteTransition(label = "bannerZoom")
+    val zoomValue by zoom.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 14_000, easing = Motion.Emphasized),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "bannerZoomValue",
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -134,7 +150,11 @@ private fun Banner(customBanner: String) {
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(180.dp),
+                        .height(180.dp)
+                        .graphicsLayer {
+                            scaleX = zoomValue
+                            scaleY = zoomValue
+                        },
                 )
             } else {
                 Image(
@@ -143,7 +163,11 @@ private fun Banner(customBanner: String) {
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(180.dp),
+                        .height(180.dp)
+                        .graphicsLayer {
+                            scaleX = zoomValue
+                            scaleY = zoomValue
+                        },
                 )
             }
         }

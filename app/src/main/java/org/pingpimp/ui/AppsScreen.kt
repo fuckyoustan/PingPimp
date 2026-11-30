@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,14 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -167,63 +161,35 @@ private fun LabelText(text: String, color: Color) {
 }
 
 /**
- * The User/System filter as an M3E split-button: the leading button shows
- * (and quickly toggles) the active scope, the trailing drop opens a menu with
- * both choices marked like the WebUI picker.
+ * The System/User filter as M3E shape-morphing toggle buttons
+ * (m3.material.io/components/buttons): round at rest, morphing toward a
+ * square while pressed, and settling square with a check when selected.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppFilterSplitButton(
+private fun AppFilterButtons(
     showSystem: Boolean,
     onPick: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-    SplitButtonLayout(
+    Row(
         modifier = modifier,
-        leadingButton = {
-            SplitButtonDefaults.LeadingButton(onClick = { onPick(!showSystem) }) {
-                Icon(
-                    painter = painterResource(if (showSystem) R.drawable.ic_core else R.drawable.ic_android),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(if (showSystem) R.string.apps_system else R.string.apps_user))
-            }
-        },
-        trailingButton = {
-            SplitButtonDefaults.TrailingButton(
-                checked = menuOpen,
-                onCheckedChange = { menuOpen = it },
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_drop),
-                    contentDescription = stringResource(R.string.apps_filter),
-                )
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.apps_user)) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_android), contentDescription = null) },
-                    trailingIcon = { if (!showSystem) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onPick(false)
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.apps_system)) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_core), contentDescription = null) },
-                    trailingIcon = { if (showSystem) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onPick(true)
-                    },
-                )
-            }
-        },
-    )
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        MorphToggleButton(
+            text = stringResource(R.string.apps_user),
+            icon = R.drawable.ic_android,
+            selected = !showSystem,
+            onClick = { if (showSystem) onPick(false) },
+            modifier = Modifier.weight(1f),
+        )
+        MorphToggleButton(
+            text = stringResource(R.string.apps_system),
+            icon = R.drawable.ic_core,
+            selected = showSystem,
+            onClick = { if (!showSystem) onPick(true) },
+            modifier = Modifier.weight(1f),
+        )
+    }
 }
 
 @Composable
@@ -273,7 +239,7 @@ fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
                     placeholder = { Text(stringResource(R.string.apps_search)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                AppFilterSplitButton(
+                AppFilterButtons(
                     showSystem = showSystem,
                     onPick = { showSystem = it },
                     modifier = Modifier.fillMaxWidth(),

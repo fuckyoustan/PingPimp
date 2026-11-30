@@ -1,9 +1,20 @@
 package org.pingpimp.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -198,14 +209,24 @@ private fun Engine.Phase.label(): Int = when (this) {
 @Composable
 private fun MergePowerButton(phase: Engine.Phase, onClick: () -> Unit) {
     val active = phase == Engine.Phase.ON || phase == Engine.Phase.PAUSED
-    val container = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
-    val content = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    // Container and content crossfade with the MD3 emphasized curve when the
+    // merge engine comes up or goes down, instead of snapping.
+    val container by animateColorAsState(
+        targetValue = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "powerContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "powerContent",
+    )
     val shape = if (active) MaterialShapes.Cookie9Sided.toShape() else MaterialShapes.Circle.toShape()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     // The button settles back with a spring, so a tap feels physical instead
     // of snapping back to rest.
-    val scale by animateFloatAsState(
+    val pressScale by animateFloatAsState(
         targetValue = if (pressed) 0.92f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -213,6 +234,19 @@ private fun MergePowerButton(phase: Engine.Phase, onClick: () -> Unit) {
         ),
         label = "powerScale",
     )
+    // Net-merge feedback: while the networks are merged the power button
+    // breathes gently, a slow emphasized pulse that reads as "connected".
+    val breath = rememberInfiniteTransition(label = "mergeBreath")
+    val breathValue by breath.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = Motion.Emphasized),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "mergeBreathValue",
+    )
+    val pulse = if (active) 1f + 0.03f * breathValue else 1f
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -229,19 +263,36 @@ private fun MergePowerButton(phase: Engine.Phase, onClick: () -> Unit) {
             modifier = Modifier
                 .size(168.dp)
                 .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
+                    scaleX = pressScale * pulse
+                    scaleY = pressScale * pulse
                 },
         ) {
             Box(contentAlignment = Alignment.Center) {
-                if (phase == Engine.Phase.STARTING) {
-                    LoadingIndicator()
-                } else {
-                    Icon(
-                        painterResource(R.drawable.ic_power),
-                        contentDescription = stringResource(R.string.home_merge),
-                        modifier = Modifier.size(52.dp),
-                    )
+                // The startup spinner and the power glyph trade places with a
+                // spring scale, so starting the merge reads as one motion.
+                AnimatedContent(
+                    targetState = phase,
+                    transitionSpec = {
+                        (scaleIn(
+                            initialScale = 0.6f,
+                            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                        ) + fadeIn(tween(Motion.DurationShort4))) togetherWith
+                            (scaleOut(
+                                targetScale = 0.6f,
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                            ) + fadeOut(tween(Motion.DurationShort4)))
+                    },
+                    label = "powerIcon",
+                ) { p ->
+                    if (p == Engine.Phase.STARTING) {
+                        LoadingIndicator()
+                    } else {
+                        Icon(
+                            painterResource(R.drawable.ic_power),
+                            contentDescription = stringResource(R.string.home_merge),
+                            modifier = Modifier.size(52.dp),
+                        )
+                    }
                 }
             }
         }
@@ -252,18 +303,42 @@ private fun MergePowerButton(phase: Engine.Phase, onClick: () -> Unit) {
 
 @Composable
 private fun PhasePill(phase: Engine.Phase) {
-    val (container, content) = when (phase) {
-        Engine.Phase.ON -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        Engine.Phase.STARTING -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        Engine.Phase.PAUSED -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-        Engine.Phase.OFF -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val container by animateColorAsState(
+        targetValue = when (phase) {
+            Engine.Phase.ON -> MaterialTheme.colorScheme.primaryContainer
+            Engine.Phase.STARTING -> MaterialTheme.colorScheme.secondaryContainer
+            Engine.Phase.PAUSED -> MaterialTheme.colorScheme.tertiaryContainer
+            Engine.Phase.OFF -> MaterialTheme.colorScheme.surfaceContainerHighest
+        },
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "phaseContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = when (phase) {
+            Engine.Phase.ON -> MaterialTheme.colorScheme.onPrimaryContainer
+            Engine.Phase.STARTING -> MaterialTheme.colorScheme.onSecondaryContainer
+            Engine.Phase.PAUSED -> MaterialTheme.colorScheme.onTertiaryContainer
+            Engine.Phase.OFF -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "phaseContent",
+    )
     Surface(shape = RoundedCornerShape(50), color = container, contentColor = content) {
-        Text(
-            text = stringResource(phase.label()),
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-        )
+        AnimatedContent(
+            targetState = phase,
+            transitionSpec = {
+                (fadeIn(tween(Motion.DurationShort4)) +
+                    androidx.compose.animation.slideInVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) { it / 2 }) togetherWith
+                    fadeOut(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate))
+            },
+            label = "phaseLabel",
+        ) { p ->
+            Text(
+                text = stringResource(p.label()),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+        }
     }
 }

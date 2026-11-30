@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -181,10 +182,11 @@ private fun BottomNav(dest: Dest, onDest: (Dest) -> Unit) {
 }
 
 /**
- * The WebUI floating pill, rebuilt to its CSS spec: a 64dp-tall stadium
- * container with elevation on `surfaceContainer`, 48dp touch targets, and
- * the active destination shown as a primary pill whose label opens up
- * next to the icon with a spring. It tucks below the window while the user
+ * The floating navigation bar, brought to the M3E spec: a 64dp stadium
+ * container on `surfaceContainer` with level-1 elevation and 48dp touch
+ * targets, whose active item is a pill in the secondary container color —
+ * the same active-indicator treatment as the fixed [BottomNav], so the two
+ * nav modes read as one component. It tucks below the window while the user
  * scrolls down and returns on the next upward scroll.
  */
 @Composable
@@ -206,14 +208,14 @@ private fun FloatingNav(dest: Dest, hidden: Boolean, onDest: (Dest) -> Unit) {
         Surface(
             shape = RoundedCornerShape(percent = 50),
             color = MaterialTheme.colorScheme.surfaceContainer,
-            shadowElevation = 6.dp,
+            shadowElevation = 3.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 480.dp),
+                .widthIn(max = 600.dp),
         ) {
             Row(
-                modifier = Modifier.padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Dest.entries.forEach { d ->
@@ -231,7 +233,12 @@ private fun FloatingNav(dest: Dest, hidden: Boolean, onDest: (Dest) -> Unit) {
     }
 }
 
-/** One destination slot inside the floating pill. */
+/**
+ * One destination slot inside the floating bar. The M3E button vocabulary:
+ * the pill is round at rest and morphs toward a square with a spring while
+ * pressed, the active state crossfades into the secondary container, and
+ * the label of the active destination opens up next to the icon.
+ */
 @Composable
 private fun RowScope.FloatingNavItem(
     d: Dest,
@@ -242,13 +249,26 @@ private fun RowScope.FloatingNavItem(
     val label = stringResource(d.label)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val corner by animateFloatAsState(
+        targetValue = if (pressed) 36f else 50f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        label = "navCorner",
+    )
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.92f else 1f,
+        targetValue = if (pressed) 0.9f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "navItemScale",
     )
-    val container = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-    val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    val container by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "navContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "navContent",
+    )
     Row(
         modifier = modifier
             .graphicsLayer {
@@ -256,10 +276,10 @@ private fun RowScope.FloatingNavItem(
                 scaleY = scale
             }
             .height(48.dp)
-            .clip(RoundedCornerShape(percent = 50))
+            .clip(RoundedCornerShape(percent = corner.toInt()))
             .background(container)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = if (selected) 16.dp else 8.dp),
+            .padding(horizontal = if (selected) 16.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -3,23 +3,25 @@ package org.pingpimp.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,7 +39,137 @@ import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
 import org.pingpimp.tweaks.TweakConfig
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The tweak preset selector as an M3E split button (matraic.github.io/m3e
+ * split-button): the leading button carries the primary action — advancing to
+ * the next preset — while the trailing arrow opens the full menu with the
+ * active preset checked, uniting both actions on one expressive surface.
+ */
+@Composable
+private fun PresetSplitButton(
+    current: Preset,
+    enabled: Boolean,
+    onPick: (Preset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    SplitButtonLayout(
+        modifier = modifier,
+        leadingButton = {
+            SplitButtonDefaults.LeadingButton(
+                onClick = {
+                    // Quick cycle: tapping the leading half advances to the
+                    // next preset.
+                    val next = Preset.entries[(current.ordinal + 1) % Preset.entries.size]
+                    onPick(next)
+                },
+                enabled = enabled,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_tune),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(current.label()))
+            }
+        },
+        trailingButton = {
+            SplitButtonDefaults.TrailingButton(
+                checked = menuOpen,
+                onCheckedChange = { menuOpen = it },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_drop),
+                    contentDescription = stringResource(R.string.tweaks_preset),
+                )
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                Preset.entries.forEach { p ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(p.label())) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_star), contentDescription = null) },
+                        trailingIcon = {
+                            if (p == current) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onPick(p)
+                        },
+                    )
+                }
+            }
+        },
+    )
+}
+
+/**
+ * The TCP congestion-control selector as an M3E split button: the leading
+ * button is the primary action — jumping back to the kernel default — and
+ * the trailing arrow opens the menu of every available algorithm with the
+ * active one checked.
+ */
+@Composable
+private fun TcpSplitButton(
+    current: String,
+    available: List<String>,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    SplitButtonLayout(
+        modifier = modifier,
+        leadingButton = {
+            SplitButtonDefaults.LeadingButton(onClick = { onPick("") }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_bolt),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.size(8.dp))
+                Text(if (current.isEmpty()) stringResource(R.string.tcp_kernel_default) else current)
+            }
+        },
+        trailingButton = {
+            SplitButtonDefaults.TrailingButton(
+                checked = menuOpen,
+                onCheckedChange = { menuOpen = it },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_drop),
+                    contentDescription = stringResource(R.string.tweaks_tcp),
+                )
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tcp_kernel_default)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_tune), contentDescription = null) },
+                    trailingIcon = {
+                        if (current.isEmpty()) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onPick("")
+                    },
+                )
+                available.forEach { algo ->
+                    DropdownMenuItem(
+                        text = { Text(algo) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_bolt), contentDescription = null) },
+                        trailingIcon = {
+                            if (current == algo) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onPick(algo)
+                        },
+                    )
+                }
+            }
+        },
+    )
+}
+
 @Composable
 fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
     val config by vm.config.collectAsState()
@@ -47,19 +179,12 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
     LazyColumn(contentPadding = contentPadding(pad)) {
         item { SectionHeader(R.string.tweaks_preset) }
         item {
-            FlowRow(
+            PresetSplitButton(
+                current = config.preset,
+                enabled = !config.autoMode,
+                onPick = { vm.setPreset(it) },
                 modifier = Modifier.padding(horizontal = ScreenMargin),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Preset.entries.forEach { p ->
-                    ToggleButton(
-                        checked = config.preset == p,
-                        onCheckedChange = { if (it) vm.setPreset(p) },
-                        enabled = !config.autoMode,
-                    ) { Text(stringResource(p.label())) }
-                }
-            }
+            )
         }
 
         item { SectionHeader(R.string.tweaks_auto) }
@@ -86,23 +211,12 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
 
         item { SectionHeader(R.string.tweaks_tcp) }
         item {
-            FlowRow(
+            TcpSplitButton(
+                current = config.tcpAlgo,
+                available = tcp,
+                onPick = { vm.setTcp(it) },
                 modifier = Modifier.padding(horizontal = ScreenMargin),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(
-                    selected = config.tcpAlgo.isEmpty(),
-                    onClick = { vm.setTcp("") },
-                    label = { Text(stringResource(R.string.tcp_kernel_default)) },
-                )
-                tcp.forEach { algo ->
-                    FilterChip(
-                        selected = config.tcpAlgo == algo,
-                        onClick = { vm.setTcp(algo) },
-                        label = { Text(algo) },
-                    )
-                }
-            }
+            )
         }
 
         item { SectionHeader(R.string.tweaks_dns) }
