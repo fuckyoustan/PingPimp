@@ -3,26 +3,42 @@ package org.pingpimp.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FloatingNavigationBar
-import androidx.compose.material3.FloatingNavigationBarItem
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -34,14 +50,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
 
@@ -159,7 +180,13 @@ private fun BottomNav(dest: Dest, onDest: (Dest) -> Unit) {
     }
 }
 
-/** The WebUI-style floating pill: centered, and it slides out of view on scroll. */
+/**
+ * The WebUI floating pill, rebuilt to its CSS spec: a 64dp-tall stadium
+ * container with elevation on `surfaceContainer`, 48dp touch targets, and
+ * the active destination shown as a primary pill whose label opens up
+ * next to the icon with a spring. It tucks below the window while the user
+ * scrolls down and returns on the next upward scroll.
+ */
 @Composable
 private fun FloatingNav(dest: Dest, hidden: Boolean, onDest: (Dest) -> Unit) {
     val tuck by animateFloatAsState(
@@ -170,21 +197,94 @@ private fun FloatingNav(dest: Dest, hidden: Boolean, onDest: (Dest) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .graphicsLayer {
                 translationY = tuck * (size.height + 40.dp.toPx())
             },
         contentAlignment = Alignment.Center,
     ) {
-        FloatingNavigationBar {
-            Dest.entries.forEach { d ->
-                FloatingNavigationBarItem(
-                    selected = d == dest,
-                    onClick = { onDest(d) },
-                    icon = { Icon(painterResource(d.icon), contentDescription = null) },
-                    label = { Text(stringResource(d.label)) },
-                )
+        Surface(
+            shape = RoundedCornerShape(percent = 50),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 6.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 480.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Dest.entries.forEach { d ->
+                    FloatingNavItem(
+                        d = d,
+                        selected = d == dest,
+                        onClick = { onDest(d) },
+                        // The active pill flexes into leftover space like the
+                        // WebUI flex-basis rule; inactive slots stay fixed.
+                        modifier = if (d == dest) Modifier.weight(1f, fill = false) else Modifier,
+                    )
+                }
             }
+        }
+    }
+}
+
+/** One destination slot inside the floating pill. */
+@Composable
+private fun RowScope.FloatingNavItem(
+    d: Dest,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(d.label)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "navItemScale",
+    )
+    val container = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+    val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .height(48.dp)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(container)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = if (selected) 16.dp else 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            painter = painterResource(d.icon),
+            contentDescription = label,
+            tint = content,
+            modifier = Modifier.size(24.dp),
+        )
+        AnimatedVisibility(
+            visible = selected,
+            enter = fadeIn(tween(Motion.DurationShort4)) +
+                expandHorizontally(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)),
+            exit = fadeOut(tween(Motion.DurationShort4)) +
+                shrinkHorizontally(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)),
+        ) {
+            Text(
+                text = label,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 108.dp),
+            )
         }
     }
 }
