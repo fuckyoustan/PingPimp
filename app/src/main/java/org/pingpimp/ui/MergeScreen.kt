@@ -1,25 +1,48 @@
 package org.pingpimp.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
+import org.pingpimp.merge.Engine
 import org.pingpimp.merge.Stats
 
 private fun mbit(bytesPerSec: Double) = String.format(Locale.US, "%.1f", bytesPerSec * 8 / 1_000_000)
@@ -32,8 +55,13 @@ private fun netIcon(name: String): Int = when {
     else -> R.drawable.ic_ethernet
 }
 
+/**
+ * The merge tab: the Wi-Fi + mobile data power switch (moved here from Home,
+ * per the WebUI information architecture), the live network list and options.
+ */
 @Composable
-fun MergeScreen(vm: MainViewModel, pad: PaddingValues) {
+fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues) {
+    val phase by Engine.phase.collectAsState()
     val stats by vm.mergeStats.collectAsState()
     val even by vm.evenSplit.collectAsState()
     val all by vm.useAllNetworks.collectAsState()
@@ -42,12 +70,14 @@ fun MergeScreen(vm: MainViewModel, pad: PaddingValues) {
     var editing by remember { mutableStateOf<Stats?>(null) }
 
     LazyColumn(contentPadding = contentPadding(pad)) {
+        item { MergePowerButton(phase, onToggleMerge) }
+
         item { SectionHeader(R.string.merge_networks) }
         item {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = if (stats.isEmpty()) {
-                    listOf({ NetworkRow(name = null, status = null, rateIn = 0.0, rateOut = 0.0, limit = 0.0, onClick = null) })
+                    listOf({ GroupedRow(headlineContent = { Text(stringResource(R.string.merge_none)) }) })
                 } else {
                     stats.map { s ->
                         {
@@ -70,10 +100,26 @@ fun MergeScreen(vm: MainViewModel, pad: PaddingValues) {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = listOf(
-                    { SwitchRow(R.string.merge_even_split, R.string.merge_even_split_desc, even) { vm.setEvenSplit(it) } },
-                    { SwitchRow(R.string.merge_use_all, R.string.merge_use_all_desc, all) { vm.setUseAllNetworks(it) } },
-                    { SwitchRow(R.string.merge_auto_pause, R.string.merge_auto_pause_desc, pause) { vm.setAutoPause(it) } },
-                    { SwitchRow(R.string.merge_boot, R.string.merge_boot_desc, boot) { vm.setStartOnBoot(it) } },
+                    {
+                        SwitchRow(R.string.merge_even_split, R.string.merge_even_split_desc, even, icon = R.drawable.ic_merge) {
+                            vm.setEvenSplit(it)
+                        }
+                    },
+                    {
+                        SwitchRow(R.string.merge_use_all, R.string.merge_use_all_desc, all, icon = R.drawable.ic_globe) {
+                            vm.setUseAllNetworks(it)
+                        }
+                    },
+                    {
+                        SwitchRow(R.string.merge_auto_pause, R.string.merge_auto_pause_desc, pause, icon = R.drawable.ic_bolt) {
+                            vm.setAutoPause(it)
+                        }
+                    },
+                    {
+                        SwitchRow(R.string.merge_boot, R.string.merge_boot_desc, boot, icon = R.drawable.ic_power) {
+                            vm.setStartOnBoot(it)
+                        }
+                    },
                 ),
             )
         }
@@ -125,7 +171,7 @@ private fun NetworkRow(
         return
     }
     GroupedRow(
-        leadingContent = { TonalIcon(netIcon(name)) },
+        leadingContent = { OptionIcon(netIcon(name)) },
         headlineContent = { Text(name) },
         supportingContent = {
             Text("${status ?: ""} · ↓ ${mbit(rateIn)} ↑ ${mbit(rateOut)} Mbit/s")
@@ -139,4 +185,85 @@ private fun NetworkRow(
         },
         onClick = onClick,
     )
+}
+
+@StringRes
+private fun Engine.Phase.label(): Int = when (this) {
+    Engine.Phase.OFF -> R.string.merge_off
+    Engine.Phase.STARTING -> R.string.merge_starting
+    Engine.Phase.ON -> R.string.merge_on
+    Engine.Phase.PAUSED -> R.string.merge_paused
+}
+
+@Composable
+private fun MergePowerButton(phase: Engine.Phase, onClick: () -> Unit) {
+    val active = phase == Engine.Phase.ON || phase == Engine.Phase.PAUSED
+    val container = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
+    val content = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    val shape = if (active) MaterialShapes.Cookie9Sided.toShape() else MaterialShapes.Circle.toShape()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    // The button settles back with a spring, so a tap feels physical instead
+    // of snapping back to rest.
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "powerScale",
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Surface(
+            onClick = onClick,
+            interactionSource = interaction,
+            shape = shape,
+            color = container,
+            contentColor = content,
+            modifier = Modifier
+                .size(168.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (phase == Engine.Phase.STARTING) {
+                    LoadingIndicator()
+                } else {
+                    Icon(
+                        painterResource(R.drawable.ic_power),
+                        contentDescription = stringResource(R.string.home_merge),
+                        modifier = Modifier.size(52.dp),
+                    )
+                }
+            }
+        }
+        Text(stringResource(R.string.home_merge), style = MaterialTheme.typography.titleMedium)
+        PhasePill(phase)
+    }
+}
+
+@Composable
+private fun PhasePill(phase: Engine.Phase) {
+    val (container, content) = when (phase) {
+        Engine.Phase.ON -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        Engine.Phase.STARTING -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        Engine.Phase.PAUSED -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        Engine.Phase.OFF -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(shape = RoundedCornerShape(50), color = container, contentColor = content) {
+        Text(
+            text = stringResource(phase.label()),
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        )
+    }
 }

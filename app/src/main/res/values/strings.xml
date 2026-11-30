@@ -107,5 +107,59 @@
     <string name="log_clear">Clear</string>
     <string name="log_empty">No activity yet</string>
     <string name="settings_about">About</string>
-    <string name="about_text">PingPimp 12. Network merging is based on net-merge (MIT License, see LICENSE-net-merge).</string>
+    <string name="about_text">PingPimp %1$s. Network merging is based on net-merge (MIT License, see LICENSE-net-merge).</string>
+
+    <!-- Home (WebUI v11 style) -->
+    <string name="home_card_connection">Connection</string>
+    <string name="home_card_connection_online">Online</string>
+    <string name="home_card_connection_offline">Offline</string>
+    <string name="home_card_root">Root access</string>
+    <string name="home_card_root_ok">Granted</string>
+    <string name="home_card_root_missing">Not available</string>
+    <string name="home_card_root_tap">Tap to check again</string>
+    <string name="home_device_model">Device model</string>
+    <string name="home_device_version">PingPimp version</string>
+    <string name="home_device_android">Android version</string>
+    <string name="home_device_kernel">Kernel</string>
+    <string name="home_device_chipset">Chipset</string>
+    <string name="home_score_summary">Score %1$d · %2$d ms · %3$d%% loss</string>
+    <string name="dev_username">\@fuckyoustan</string>
+    <string name="dev_desc">The Script Kiddie</string>
+    <string name="dev_github">GitHub</string>
+    <string name="dev_telegram">Telegram</string>
+    <string name="home_footer">Made with ♥ by \@fuckyoustan</string>
+    <string-array name="banner_messages">
+        <item>Blaming lag? Sounds like a massive skill issue tbh.</item>
+        <item>Ping so low I\'m literally predicting the future.</item>
+        <item>My connection is officially more stable than my mental health.</item>
+        <item>They think I\'m scripting. Nah, just PingPimp doing its thing.</item>
+        <item>Imagine lagging in 2026. Couldn\'t be me.</item>
+        <item>I\'d tell you to touch grass, but your ping is too high to render it.</item>
+        <item>PingPimp on, brain off, still carrying this team.</item>
+        <item>If only PingPimp could optimize my life choices…</item>
+        <item>My ping is lower than my GPA right now. We take those.</item>
+        <item>Powered by PingPimp. Your excuses are officially invalid.</item>
+        <item>Lag? Sorry, I don\'t speak \'McDonalds Wi-Fi\'.</item>
+        <item>Running on pure caffeine and 0% packet loss.</item>
+        <item>Enemies crying in all-chat is my favorite background music.</item>
+        <item>Smooth connection, chaotic gameplay. Perfectly balanced.</item>
+        <item>PingPimp: Turning script kiddies into absolute gods since day one.</item>
+    </string-array>
+
+    <!-- Log options (WebUI logic: save/share, no realtime view) -->
+    <string name="log_save">Save log</string>
+    <string name="log_save_desc">Save the log file to internal storage or the Download folder.</string>
+    <string name="log_share">Share log</string>
+    <string name="log_share_desc">Send the log file through another app.</string>
+    <string name="log_clear_row">Clear log</string>
+    <string name="log_clear_desc">Delete the log written so far.</string>
+    <string name="log_saved_to">Log saved to %1$s</string>
+    <string name="log_save_failed">Failed to save the log file.</string>
+    <string name="log_cleared">Log cleared.</string>
+
+    <!-- Apps (AZenith style) -->
+    <string name="apps_no_apps">No apps found</string>
+    <string name="apps_label_system">System</string>
+    <string name="apps_label_blocked">Blocked</string>
+    <string name="apps_label_boosted">Boosted</string>
 </resources>

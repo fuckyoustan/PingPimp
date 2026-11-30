@@ -45,7 +45,8 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text(stringResource(dest.label)) },
+                // The WebUI header keeps the app name on the home tab.
+                title = { Text(stringResource(if (dest == Dest.HOME) R.string.app_name else dest.label)) },
                 scrollBehavior = scroll,
             )
         },
@@ -85,9 +86,9 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
             label = "screen",
         ) { d ->
             when (d) {
-                Dest.HOME -> HomeScreen(vm, onToggleMerge, pad)
+                Dest.HOME -> HomeScreen(vm, onRecheckRoot = { vm.recheckRoot() }, pad)
                 Dest.TWEAKS -> TweaksScreen(vm, pad)
-                Dest.MERGE -> MergeScreen(vm, pad)
+                Dest.MERGE -> MergeScreen(vm, onToggleMerge, pad)
                 Dest.APPS -> AppsScreen(vm, pad)
                 Dest.SETTINGS -> SettingsScreen(vm, pad)
             }

@@ -1,7 +1,12 @@
 package org.pingpimp
 
 import android.app.Application
+import android.content.ContentValues
+import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -16,8 +21,14 @@ import org.pingpimp.tweaks.AppRule
 import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
 import org.pingpimp.tweaks.TweakService
+import java.io.File
 
-data class AppEntry(val packageName: String, val label: String, val system: Boolean)
+data class AppEntry(
+    val packageName: String,
+    val label: String,
+    val system: Boolean,
+    val info: ApplicationInfo?,
+)
 
 enum class RootState { CHECKING, GRANTED, MISSING }
 
@@ -60,8 +71,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun loadApps(): List<AppEntry> = withContext(Dispatchers.IO) {
         val pm = getApplication<Application>().packageManager
         pm.getInstalledApplications(0)
-            .map { AppEntry(it.packageName, it.loadLabel(pm).toString(), (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0) }
+            .map {
+                AppEntry(
+                    packageName = it.packageName,
+                    label = it.loadLabel(pm).toString(),
+                    system = (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+                    info = it,
+                )
+            }
             .sortedBy { it.label.lowercase() }
+    }
+
+    /** Re-runs the root check; used by the Root card on the Home tab. */
+    fun recheckRoot() = viewModelScope.launch {
+        if (_root.value == RootState.CHECKING) return@launch
+        _root.value = RootState.CHECKING
+        val ok = engine.hasRoot()
+        _root.value = if (ok) RootState.GRANTED else RootState.MISSING
+        if (ok && _tcp.value.isEmpty()) _tcp.value = engine.availableTcp()
     }
 
     fun setPreset(p: Preset) = viewModelScope.launch { engine.setPreset(p) }
@@ -91,4 +118,55 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun exportLog(): String = engine.log.exportText()
     fun clearLog() = engine.log.clear()
+
+    /**
+     * Writes the log file where the user can grab it: the shared Download
+     * folder on API 29+, otherwise the app's external files dir. Returns the
+     * display path of the saved file, or null when the write failed. Same
+     * one-shot semantics as the WebUI "Save Log" button: no realtime view.
+     */
+    suspend fun saveLog(context: Context): String? = withContext(Dispatchers.IO) {
+        val text = engine.log.exportText()
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val resolver = context.contentResolver
+                // Replace any earlier export so the file is always Download/PingPimp.log.
+                resolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?",
+                    arrayOf(Environment.DIRECTORY_DOWNLOADS + "/", "PingPimp.log"),
+                    null,
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getLong(0)
+                        resolver.delete(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI.buildUpon().appendPath(id.toString()).build(),
+                            null,
+                            null,
+                        )
+                    }
+                }
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, "PingPimp.log")
+                    put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: return@withContext null
+                resolver.openOutputStream(uri)?.use { out ->
+                    out.write(text.toByteArray())
+                    out.flush()
+                } ?: return@withContext null
+                "${Environment.DIRECTORY_DOWNLOADS}/PingPimp.log"
+            } else {
+                val dir = context.getExternalFilesDir(null) ?: return@withContext null
+                val file = File(dir, "PingPimp.log")
+                file.writeText(text)
+                file.absolutePath
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
 }

@@ -67,7 +67,9 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = listOf {
-                    SwitchRow(R.string.tweaks_auto, R.string.tweaks_auto_desc, config.autoMode) { vm.setAutoMode(it) }
+                    SwitchRow(R.string.tweaks_auto, R.string.tweaks_auto_desc, config.autoMode, icon = R.drawable.ic_star) {
+                        vm.setAutoMode(it)
+                    }
                 },
             )
         }
@@ -77,7 +79,7 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = Toggle.entries.map { t ->
-                    { SwitchRow(t.title(), t.description(), config.isOn(t)) { vm.setToggle(t, it) } }
+                    { SwitchRow(t.title(), t.description(), config.isOn(t), icon = t.icon()) { vm.setToggle(t, it) } }
                 },
             )
         }
@@ -107,10 +109,10 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
         item {
             val rows = mutableListOf<@Composable () -> Unit>()
             if (config.autoMode) {
-                rows += { DnsRow(R.string.dns_wifi, config.dnsWifi) { dnsTarget = DnsTarget.WIFI } }
-                rows += { DnsRow(R.string.dns_mobile, config.dnsMobile) { dnsTarget = DnsTarget.MOBILE } }
+                rows += { DnsRow(R.string.dns_wifi, config.dnsWifi, R.drawable.ic_wifi) { dnsTarget = DnsTarget.WIFI } }
+                rows += { DnsRow(R.string.dns_mobile, config.dnsMobile, R.drawable.ic_cell) { dnsTarget = DnsTarget.MOBILE } }
             } else {
-                rows += { DnsRow(R.string.dns_manual, config.dnsManual) { dnsTarget = DnsTarget.MANUAL } }
+                rows += { DnsRow(R.string.dns_manual, config.dnsManual, R.drawable.ic_globe) { dnsTarget = DnsTarget.MANUAL } }
             }
             GroupedCard(modifier = Modifier.padding(horizontal = ScreenMargin), rows = rows)
         }
@@ -134,8 +136,9 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
 private enum class DnsTarget { MANUAL, WIFI, MOBILE }
 
 @Composable
-private fun DnsRow(@StringRes label: Int, host: String, onClick: () -> Unit) {
+private fun DnsRow(@StringRes label: Int, host: String, icon: Int, onClick: () -> Unit) {
     GroupedRow(
+        leadingContent = { OptionIcon(icon) },
         headlineContent = { Text(stringResource(label)) },
         supportingContent = {
             Text(if (host == TweakConfig.DNS_DEFAULT) stringResource(R.string.dns_default) else host)

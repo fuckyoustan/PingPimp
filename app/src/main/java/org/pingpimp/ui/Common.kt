@@ -31,7 +31,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.pingpimp.R
 import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
@@ -58,14 +61,17 @@ object Motion {
 /** Screen margin used by grouped cards and chip rows. */
 val ScreenMargin = 16.dp
 
+/** Vertical gap between grouped cards, as in the WebUI stylesheet. */
+val CardGap = 14.dp
+
+/** The WebUI "tab header" icon shape: one small corner, three large ones. */
+val IdentityShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 20.dp)
+
 /**
- * Corner shape of row [index] inside a group of [count] rows: the first row
- * rounds its top corners, the last row its bottom corners, a single row all
- * of them. The outer radius follows the M3 expressive extra-large token.
+ * Corner shape of row [index] inside a group of [count] rows, following the
+ * WebUI group tokens: 16dp outer corners, 5dp inner corners.
  */
-fun groupRowShape(index: Int, count: Int): Shape {
-    val outer = 28.dp
-    val inner = 4.dp
+fun groupRowShape(index: Int, count: Int, outer: androidx.compose.ui.unit.Dp = 16.dp, inner: androidx.compose.ui.unit.Dp = 5.dp): Shape {
     return when {
         count <= 1 -> RoundedCornerShape(outer)
         index == 0 && index == count - 1 -> RoundedCornerShape(outer)
@@ -77,12 +83,14 @@ fun groupRowShape(index: Int, count: Int): Shape {
 
 /**
  * A grouped list container: rows sit on `surfaceContainerLow` and share one
- * rounded silhouette, the way Android system settings group related rows.
+ * rounded silhouette, the way the WebUI groups related rows.
  */
 @Composable
 fun GroupedCard(
     rows: List<@Composable () -> Unit>,
     modifier: Modifier = Modifier,
+    outer: androidx.compose.ui.unit.Dp = 16.dp,
+    inner: androidx.compose.ui.unit.Dp = 5.dp,
 ) {
     if (rows.isEmpty()) return
     Column(
@@ -93,7 +101,7 @@ fun GroupedCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(groupRowShape(index, rows.size))
+                    .clip(groupRowShape(index, rows.size, outer, inner))
                     .background(MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
                 row()
@@ -145,13 +153,89 @@ fun GroupedRow(
     }
 }
 
-/** A whole-row switch setting inside a [GroupedCard]. */
+/**
+ * WebUI `pp-option-icon`: a plain icon in the primary color, no container,
+ * 26dp slot with a 22dp glyph.
+ */
+@Composable
+fun OptionIcon(
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary,
+) {
+    Box(modifier = modifier.size(26.dp), contentAlignment = Alignment.Center) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/**
+ * WebUI `pp-option` row: leading plain icon, a 16sp/500 title, a 13sp
+ * description clamped to two lines, and a trailing control slot. The whole
+ * row can act as a button when [onClick] is set.
+ */
+@Composable
+fun OptionRow(
+    @StringRes title: Int,
+    @StringRes description: Int? = null,
+    @DrawableRes icon: Int? = null,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+) {
+    val titleText = stringResource(title)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .padding(start = 20.dp, end = 20.dp, top = 15.dp, bottom = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        icon?.let {
+            OptionIcon(icon = it, tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = titleText,
+                style = MaterialTheme.typography.bodyLarge,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            description?.let {
+                Text(
+                    text = stringResource(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        trailingContent?.let {
+            Box(contentAlignment = Alignment.Center) { it() }
+        }
+    }
+}
+
+/** A whole-row switch setting inside a [GroupedCard], WebUI option styling. */
 @Composable
 fun SwitchRow(
     @StringRes title: Int,
     @StringRes description: Int?,
     checked: Boolean,
     enabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
     onChange: (Boolean) -> Unit,
 ) {
     Row(
@@ -163,20 +247,30 @@ fun SwitchRow(
                 role = Role.Switch,
                 onValueChange = onChange,
             )
-            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 15.dp, bottom = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        icon?.let {
+            OptionIcon(icon = it, tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(title),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             description?.let {
                 Text(
                     text = stringResource(it),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -208,17 +302,46 @@ fun TonalIcon(
     }
 }
 
-/** Section label above groups and chip rows. */
+/**
+ * The WebUI "identity" icon: 48dp container with one small corner, filled
+ * with the primary container color.
+ */
+@Composable
+fun IdentityIcon(
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    container: Color = MaterialTheme.colorScheme.primaryContainer,
+    content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+) {
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .background(container, IdentityShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+/** Section label above groups and chip rows (WebUI `pp-section-title`). */
 @Composable
 fun SectionHeader(@StringRes title: Int) {
     Text(
         text = stringResource(title),
         style = MaterialTheme.typography.titleSmall,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.4.sp,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(
             start = ScreenMargin + 4.dp,
             end = ScreenMargin + 4.dp,
-            top = 24.dp,
+            top = 22.dp,
             bottom = 8.dp,
         ),
     )
@@ -273,4 +396,18 @@ fun Toggle.description(): Int = when (this) {
     Toggle.WIFI_LOW_JITTER -> R.string.d_wifips
     Toggle.CONNTRACK -> R.string.d_conntrack
     Toggle.TRAFFIC_CONTROL -> R.string.d_tc
+}
+
+/** Icons for the toggle rows, mirroring the WebUI option icons. */
+@DrawableRes
+fun Toggle.icon(): Int = when (this) {
+    Toggle.NET_STATE -> R.drawable.ic_ethernet
+    Toggle.DATA_SAVER -> R.drawable.ic_cell
+    Toggle.IPV6_OFF -> R.drawable.ic_globe
+    Toggle.NIC_OFFLOAD_OFF -> R.drawable.ic_chip
+    Toggle.IRQ_AFFINITY -> R.drawable.ic_core
+    Toggle.KSOFT_BOOST -> R.drawable.ic_bolt
+    Toggle.WIFI_LOW_JITTER -> R.drawable.ic_wifi
+    Toggle.CONNTRACK -> R.drawable.ic_apps
+    Toggle.TRAFFIC_CONTROL -> R.drawable.ic_tune
 }

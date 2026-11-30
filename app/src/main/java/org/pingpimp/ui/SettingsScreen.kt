@@ -1,37 +1,40 @@
 package org.pingpimp.ui
 
 import android.content.Intent
-import androidx.compose.foundation.layout.Arrangement
+import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.pingpimp.BuildConfig
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
-import org.pingpimp.tweaks.LogStatus
 import org.pingpimp.tweaks.ThemeMode
 
+/**
+ * Settings. The log section works like the WebUI: it only lists options, and
+ * pressing Save writes the log file into the Download folder (or the app's
+ * external storage on old Androids) — there is no realtime log viewer.
+ */
 @Composable
 fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
     val config by vm.config.collectAsState()
-    val log by vm.log.collectAsState()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     LazyColumn(contentPadding = contentPadding(pad)) {
         item { SectionHeader(R.string.settings_theme) }
@@ -64,45 +67,69 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
             GroupedCard(
                 modifier = Modifier.padding(top = 8.dp, start = ScreenMargin, end = ScreenMargin),
                 rows = listOf(
-                    { SwitchRow(R.string.settings_dynamic, null, config.dynamicColor) { vm.setDynamicColor(it) } },
-                    { SwitchRow(R.string.settings_background, R.string.settings_background_desc, config.runInBackground) { vm.setRunInBackground(it) } },
+                    {
+                        SwitchRow(R.string.settings_dynamic, null, config.dynamicColor, icon = R.drawable.ic_palette) {
+                            vm.setDynamicColor(it)
+                        }
+                    },
+                    {
+                        SwitchRow(R.string.settings_background, R.string.settings_background_desc, config.runInBackground, icon = R.drawable.ic_power) {
+                            vm.setRunInBackground(it)
+                        }
+                    },
                 ),
             )
         }
 
         item { SectionHeader(R.string.settings_log) }
         item {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TextButton(onClick = {
-                    val send = Intent(Intent.ACTION_SEND)
-                        .setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, vm.exportLog().takeLast(100_000))
-                    context.startActivity(Intent.createChooser(send, null))
-                }) { Text(stringResource(R.string.log_export)) }
-                TextButton(onClick = { vm.clearLog() }) { Text(stringResource(R.string.log_clear)) }
-            }
-        }
-        if (log.isEmpty()) {
-            item {
-                GroupedCard(
-                    modifier = Modifier.padding(horizontal = ScreenMargin),
-                    rows = listOf { GroupedRow(headlineContent = { Text(stringResource(R.string.log_empty)) }) },
-                )
-            }
-        } else {
-            items(log.takeLast(60).reversed()) { line ->
-                Text(
-                    text = "${line.time.substring(11)} ${line.message}",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = if (line.status == LogStatus.FAILED) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp),
-                )
-            }
+            GroupedCard(
+                modifier = Modifier.padding(horizontal = ScreenMargin),
+                rows = listOf(
+                    {
+                        OptionRow(
+                            title = R.string.log_save,
+                            description = R.string.log_save_desc,
+                            icon = R.drawable.ic_save,
+                            onClick = {
+                                scope.launch {
+                                    val path = vm.saveLog(context)
+                                    val message = path?.let { context.getString(R.string.log_saved_to, it) }
+                                        ?: context.getString(R.string.log_save_failed)
+                                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                }
+                            },
+                            trailingContent = { Chevron() },
+                        )
+                    },
+                    {
+                        OptionRow(
+                            title = R.string.log_share,
+                            description = R.string.log_share_desc,
+                            icon = R.drawable.ic_share,
+                            onClick = {
+                                val send = Intent(Intent.ACTION_SEND)
+                                    .setType("text/plain")
+                                    .putExtra(Intent.EXTRA_TEXT, vm.exportLog().takeLast(100_000))
+                                context.startActivity(Intent.createChooser(send, null))
+                            },
+                            trailingContent = { Chevron() },
+                        )
+                    },
+                    {
+                        OptionRow(
+                            title = R.string.log_clear_row,
+                            description = R.string.log_clear_desc,
+                            icon = R.drawable.ic_delete,
+                            onClick = {
+                                vm.clearLog()
+                                Toast.makeText(context, context.getString(R.string.log_cleared), Toast.LENGTH_SHORT).show()
+                            },
+                            trailingContent = { Chevron() },
+                        )
+                    },
+                ),
+            )
         }
 
         item { SectionHeader(R.string.settings_about) }
@@ -118,7 +145,7 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                                 content = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         },
-                        headlineContent = { Text(stringResource(R.string.about_text)) },
+                        headlineContent = { Text(stringResource(R.string.about_text, BuildConfig.VERSION_NAME)) },
                     )
                 },
             )
