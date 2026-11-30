@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,15 +24,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -162,9 +166,70 @@ private fun LabelText(text: String, color: Color) {
     }
 }
 
+/**
+ * The User/System filter as an M3E split-button: the leading button shows
+ * (and quickly toggles) the active scope, the trailing drop opens a menu with
+ * both choices marked like the WebUI picker.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppFilterSplitButton(
+    showSystem: Boolean,
+    onPick: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    SplitButtonLayout(
+        modifier = modifier,
+        leadingButton = {
+            SplitButtonDefaults.LeadingButton(onClick = { onPick(!showSystem) }) {
+                Icon(
+                    painter = painterResource(if (showSystem) R.drawable.ic_core else R.drawable.ic_android),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(if (showSystem) R.string.apps_system else R.string.apps_user))
+            }
+        },
+        trailingButton = {
+            SplitButtonDefaults.TrailingButton(
+                checked = menuOpen,
+                onCheckedChange = { menuOpen = it },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_drop),
+                    contentDescription = stringResource(R.string.apps_filter),
+                )
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.apps_user)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_android), contentDescription = null) },
+                    trailingIcon = { if (!showSystem) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onPick(false)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.apps_system)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_core), contentDescription = null) },
+                    trailingIcon = { if (showSystem) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onPick(true)
+                    },
+                )
+            }
+        },
+    )
+}
+
 @Composable
 fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
     val apps by vm.apps.collectAsState()
+    val appsLoaded by vm.appsLoaded.collectAsState()
     val config by vm.config.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showSystem by rememberSaveable { mutableStateOf(false) }
@@ -190,30 +255,34 @@ fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
                     .padding(bottom = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(
+                // M3E search: stadium-shaped, container-filled, leading icon,
+                // placeholder hint (WebUI --shape-search: 100px).
+                TextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text(stringResource(R.string.apps_search)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(percent = 50),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                    ),
                     leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-                    shape = RoundedCornerShape(16.dp),
+                    placeholder = { Text(stringResource(R.string.apps_search)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = !showSystem,
-                        onClick = { showSystem = false },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                    ) { Text(stringResource(R.string.apps_user)) }
-                    SegmentedButton(
-                        selected = showSystem,
-                        onClick = { showSystem = true },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                    ) { Text(stringResource(R.string.apps_system)) }
-                }
+                AppFilterSplitButton(
+                    showSystem = showSystem,
+                    onPick = { showSystem = it },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
-        if (shown.isEmpty()) {
+        if (!appsLoaded) {
+            item { LoadingBox(label = R.string.apps_loading) }
+        } else if (shown.isEmpty()) {
             item {
                 Box(
                     modifier = Modifier

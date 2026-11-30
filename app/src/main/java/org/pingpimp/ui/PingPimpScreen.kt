@@ -4,12 +4,20 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FloatingNavigationBar
+import androidx.compose.material3.FloatingNavigationBarItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
@@ -18,14 +26,22 @@ import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
 
@@ -40,9 +56,30 @@ private enum class Dest(@StringRes val label: Int, @DrawableRes val icon: Int) {
 @Composable
 fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
     var dest by rememberSaveable { mutableStateOf(Dest.HOME) }
+    val config by vm.config.collectAsState()
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    // The floating pill tucks away while the user scrolls down and returns
+    // as soon as they scroll back up — the WebUI floating nav behavior.
+    var navHidden by remember { mutableStateOf(false) }
+    val navScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y < -6f) navHidden = true
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y > 6f) navHidden = false
+                return Offset.Zero
+            }
+        }
+    }
+
     Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        modifier = Modifier
+            .nestedScroll(scroll.nestedScrollConnection)
+            .then(if (config.floatingNav) Modifier.nestedScroll(navScrollConnection) else Modifier),
         topBar = {
             LargeFlexibleTopAppBar(
                 // The WebUI header keeps the app name on the home tab.
@@ -51,14 +88,25 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
             )
         },
         bottomBar = {
-            ShortNavigationBar {
-                Dest.entries.forEach { d ->
-                    ShortNavigationBarItem(
-                        selected = d == dest,
-                        onClick = { dest = d },
-                        icon = { Icon(painterResource(d.icon), contentDescription = null) },
-                        label = { Text(stringResource(d.label)) },
-                    )
+            // WebUI Task 29: switching nav modes is a fade-through — the bar
+            // fades out fast (accelerating), the next one settles in gently
+            // (decelerating) with a slight scale, since the two geometries
+            // do not interpolate.
+            AnimatedContent(
+                targetState = config.floatingNav,
+                transitionSpec = {
+                    val enter = fadeIn(tween(250, easing = Motion.EmphasizedDecelerate)) +
+                        scaleIn(initialScale = 0.96f, animationSpec = tween(250, easing = Motion.EmphasizedDecelerate))
+                    val exit = fadeOut(tween(120, easing = Motion.EmphasizedAccelerate)) +
+                        scaleOut(targetScale = 0.96f, animationSpec = tween(120, easing = Motion.EmphasizedAccelerate))
+                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                },
+                label = "navMode",
+            ) { floating ->
+                if (floating) {
+                    FloatingNav(dest, navHidden, onDest = { dest = it })
+                } else {
+                    BottomNav(dest, onDest = { dest = it })
                 }
             }
         },
@@ -91,6 +139,51 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
                 Dest.MERGE -> MergeScreen(vm, onToggleMerge, pad)
                 Dest.APPS -> AppsScreen(vm, pad)
                 Dest.SETTINGS -> SettingsScreen(vm, pad)
+            }
+        }
+    }
+}
+
+/** The fixed M3E navigation bar — the app's default look. */
+@Composable
+private fun BottomNav(dest: Dest, onDest: (Dest) -> Unit) {
+    ShortNavigationBar {
+        Dest.entries.forEach { d ->
+            ShortNavigationBarItem(
+                selected = d == dest,
+                onClick = { onDest(d) },
+                icon = { Icon(painterResource(d.icon), contentDescription = null) },
+                label = { Text(stringResource(d.label)) },
+            )
+        }
+    }
+}
+
+/** The WebUI-style floating pill: centered, and it slides out of view on scroll. */
+@Composable
+private fun FloatingNav(dest: Dest, hidden: Boolean, onDest: (Dest) -> Unit) {
+    val tuck by animateFloatAsState(
+        targetValue = if (hidden) 1f else 0f,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "navTuck",
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 10.dp)
+            .graphicsLayer {
+                translationY = tuck * (size.height + 40.dp.toPx())
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        FloatingNavigationBar {
+            Dest.entries.forEach { d ->
+                FloatingNavigationBarItem(
+                    selected = d == dest,
+                    onClick = { onDest(d) },
+                    icon = { Icon(painterResource(d.icon), contentDescription = null) },
+                    label = { Text(stringResource(d.label)) },
+                )
             }
         }
     }

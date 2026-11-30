@@ -162,4 +162,32 @@
     <string name="apps_label_system">System</string>
     <string name="apps_label_blocked">Blocked</string>
     <string name="apps_label_boosted">Boosted</string>
+    <string name="apps_loading">Loading apps…</string>
+    <string name="apps_filter">Filter</string>
+
+    <!-- Appearance, banner, navigation and language (WebUI-style settings) -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_banner">Custom banner</string>
+    <string name="settings_banner_desc">Put your own picture up as the home banner.</string>
+    <string name="banner_upload">Upload</string>
+    <string name="banner_reset">Reset</string>
+    <string name="banner_updated">Banner updated.</string>
+    <string name="banner_reset_done">Banner reset to the default.</string>
+    <string name="banner_too_large">File too large. Maximum 5 MB.</string>
+    <string name="banner_bad_format">Unsupported format. Use JPG, PNG, WebP or GIF.</string>
+    <string name="banner_failed">Failed to set the banner.</string>
+    <string name="settings_floating_nav">Floating navigation bar</string>
+    <string name="settings_floating_nav_desc">The bottom bar floats and tucks away when you scroll.</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_desc">Follows the device language by default.</string>
+    <string name="language_title">Select language</string>
+    <string name="language_system">System default</string>
+    <string name="language_en">English</string>
+    <string name="language_id">Bahasa Indonesia</string>
+
+    <!-- Reference-style stat cards -->
+    <string name="home_connection_online_detail">Online · %1$d ms · %2$d%% loss</string>
+    <string name="home_root_value_ok">OK</string>
+    <string name="home_root_value_missing">NO</string>
+    <string name="home_root_value_checking">…</string>
 </resources>

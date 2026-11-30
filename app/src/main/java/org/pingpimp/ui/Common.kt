@@ -2,6 +2,12 @@ package org.pingpimp.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,16 +15,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,18 +36,25 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pingpimp.R
 import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
+import kotlin.math.min
 
 /**
  * MD3 motion tokens. `material3.tokens.MotionTokens` is internal, so the
@@ -356,6 +373,151 @@ fun Chevron() {
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(20.dp),
     )
+}
+
+/* -------------------------------------------------- Reference-style stat card */
+
+/**
+ * The reference screenshot's icon badge: a six-petal flower/scallop shape,
+ * drawn as the union of a center circle and six petal circles so no extra
+ * shape library is needed.
+ */
+private val FlowerBadgeShape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density): Outline =
+        Outline.Generic(flowerPath(size))
+}
+
+private fun flowerPath(size: Size): Path {
+    val native = android.graphics.Path()
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val r = min(size.width, size.height) / 2f
+    native.addCircle(cx, cy, r * 0.46f, android.graphics.Path.Direction.CW)
+    repeat(6) { i ->
+        val angle = 2.0 * Math.PI * i / 6.0
+        val px = (cx + r * 0.38f * Math.cos(angle)).toFloat()
+        val py = (cy + r * 0.38f * Math.sin(angle)).toFloat()
+        val petal = android.graphics.Path().apply { addCircle(px, py, r * 0.42f, android.graphics.Path.Direction.CW) }
+        val union = android.graphics.Path()
+        union.op(native, petal, android.graphics.Path.Op.UNION)
+        native.set(union)
+    }
+    return native.asComposePath()
+}
+
+/** Flower-shaped tonal icon badge used by the reference-style stat cards. */
+@Composable
+fun FlowerBadge(
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    container: Color = MaterialTheme.colorScheme.primaryContainer,
+    content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    badgeSize: Dp = 56.dp,
+) {
+    Box(
+        modifier = modifier
+            .size(badgeSize)
+            .background(container, FlowerBadgeShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(26.dp),
+        )
+    }
+}
+
+/**
+ * A stat card in the reference screenshot's style ("Android version" /
+ * "Security update"): flower badge top-left, small label, a large
+ * light-weight value that animates on change, and muted supporting text —
+ * on a 28dp-cornered surface. Two of these side by side form the M3E
+ * split-pane pair below the home banner.
+ */
+@Composable
+fun InfoStatCard(
+    @StringRes label: Int,
+    value: String,
+    secondary: String,
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface,
+    iconContainer: Color = MaterialTheme.colorScheme.primaryContainer,
+    iconContent: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    onClick: (() -> Unit)? = null,
+) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 16.dp),
+        ) {
+            FlowerBadge(icon = icon, container = iconContainer, content = iconContent)
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = stringResource(label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            AnimatedContent(
+                targetState = value,
+                transitionSpec = {
+                    (fadeIn(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) +
+                        slideInVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) { it / 4 })
+                        .togetherWith(fadeOut(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)))
+                },
+                label = "statValue",
+            ) { v ->
+                Text(
+                    text = v,
+                    fontSize = 40.sp,
+                    lineHeight = 44.sp,
+                    fontWeight = FontWeight.Light,
+                    color = valueColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = secondary,
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** M3E wavy loading indicator centered in a slot, with an optional label. */
+@Composable
+fun LoadingBox(@StringRes label: Int? = null, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 64.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        LoadingIndicator()
+        label?.let {
+            Text(
+                text = stringResource(it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 fun contentPadding(pad: PaddingValues): PaddingValues =

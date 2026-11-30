@@ -1,6 +1,7 @@
 package org.pingpimp
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
@@ -15,10 +16,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import org.pingpimp.merge.Engine
 import org.pingpimp.theme.PingPimpTheme
+import org.pingpimp.tweaks.Language
 import org.pingpimp.ui.PingPimpScreen
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
+
+    /** Applies the saved language before the first layout (API < 33). */
+    override fun attachBaseContext(newBase: Context) {
+        val tag = newBase.getSharedPreferences("pingpimp", Context.MODE_PRIVATE)
+            .getString("language", Language.SYSTEM) ?: Language.SYSTEM
+        super.attachBaseContext(Language.wrap(newBase, tag))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

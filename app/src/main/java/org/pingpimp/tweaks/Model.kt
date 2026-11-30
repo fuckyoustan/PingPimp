@@ -57,6 +57,12 @@ data class TweakConfig(
     val runInBackground: Boolean = true,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
+    /** App language tag; [Language.SYSTEM] follows the device language. */
+    val language: String = Language.SYSTEM,
+    /** WebUI-style floating bottom navigation instead of the fixed bar. */
+    val floatingNav: Boolean = false,
+    /** Custom banner file name inside [BannerStore], or empty for the default. */
+    val customBanner: String = "",
 ) {
     fun isOn(toggle: Toggle): Boolean = toggles[toggle] == true
 

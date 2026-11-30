@@ -1,12 +1,11 @@
 package org.pingpimp.ui
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,17 +14,14 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,13 +39,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -60,11 +58,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.pingpimp.BuildConfig
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
 import org.pingpimp.RootState
+import org.pingpimp.tweaks.BannerStore
 
 /**
  * Home tab, laid out like the PingPimp WebUI: rotating banner, connection and
@@ -74,6 +75,7 @@ import org.pingpimp.RootState
 fun HomeScreen(vm: MainViewModel, onRecheckRoot: () -> Unit, pad: PaddingValues) {
     val root by vm.root.collectAsState()
     val status by vm.status.collectAsState()
+    val config by vm.config.collectAsState()
 
     LazyColumn(
         contentPadding = PaddingValues(
@@ -81,7 +83,7 @@ fun HomeScreen(vm: MainViewModel, onRecheckRoot: () -> Unit, pad: PaddingValues)
             bottom = pad.calculateBottomPadding() + 24.dp,
         ),
     ) {
-        item { Banner() }
+        item { Banner(config.customBanner) }
         item { StatusCards(root, status.online, status.score, status.rttMs, status.lossPct, onRecheckRoot) }
         item { DeviceCard(Modifier.padding(top = CardGap)) }
         item { DevCard(Modifier.padding(top = CardGap)) }
@@ -92,7 +94,7 @@ fun HomeScreen(vm: MainViewModel, onRecheckRoot: () -> Unit, pad: PaddingValues)
 /* ------------------------------------------------------------------ Banner */
 
 @Composable
-private fun Banner() {
+private fun Banner(customBanner: String) {
     val messages = stringArrayResource(R.array.banner_messages)
     var index by remember { mutableIntStateOf(messages.indices.random()) }
     LaunchedEffect(messages.size) {
@@ -101,20 +103,50 @@ private fun Banner() {
             if (messages.size > 1) index = (messages.indices - index).random()
         }
     }
+    // Custom banner (WebUI flow): decode the user-picked file off the main
+    // thread; while it is loading the bundled art stays visible, then the
+    // swap crossfades.
+    val context = LocalContext.current
+    var custom by remember(customBanner) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(customBanner) {
+        custom = withContext(Dispatchers.IO) {
+            BannerStore.currentFile(context, customBanner)
+                ?.let { BitmapFactory.decodeFile(it.absolutePath) }
+                ?.takeIf { it.width > 0 && it.height > 0 }
+                ?.asImageBitmap()
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ScreenMargin)
             .clip(RoundedCornerShape(16.dp)),
     ) {
-        Image(
-            painter = painterResource(R.drawable.banner),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-        )
+        Crossfade(
+            targetState = custom,
+            animationSpec = tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate),
+            label = "bannerArt",
+        ) { art ->
+            if (art != null) {
+                Image(
+                    bitmap = art,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp),
+                )
+            } else {
+                Image(
+                    painter = painterResource(R.drawable.banner),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp),
+                )
+            }
+        }
         // The WebUI message strip: a translucent scrim pinned to the bottom.
         Box(
             modifier = Modifier
@@ -148,6 +180,10 @@ private fun Banner() {
 
 /* -------------------------------------------------- Connection + root cards */
 
+/**
+ * The side-by-side stat pair below the banner — the M3E split-pane layout.
+ * Both cards stretch to equal height via intrinsic measurement.
+ */
 @Composable
 private fun StatusCards(
     root: RootState,
@@ -160,11 +196,12 @@ private fun StatusCards(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = ScreenMargin, vertical = CardGap),
+            .padding(horizontal = ScreenMargin, vertical = CardGap)
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(CardGap),
     ) {
-        ConnectionCard(online, score, rttMs, lossPct, Modifier.weight(1f))
-        RootCard(root, onRecheckRoot, Modifier.weight(1f))
+        ConnectionCard(online, score, rttMs, lossPct, Modifier.weight(1f).fillMaxHeight())
+        RootCard(root, onRecheckRoot, Modifier.weight(1f).fillMaxHeight())
     }
 }
 
@@ -176,106 +213,50 @@ private fun ConnectionCard(
     lossPct: Int,
     modifier: Modifier = Modifier,
 ) {
-    SquareCard(modifier) {
-        IdentityIcon(
-            icon = if (online) R.drawable.ic_wifi else R.drawable.ic_cell,
-            container = MaterialTheme.colorScheme.secondaryContainer,
-            content = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = stringResource(R.string.home_card_connection),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = stringResource(
-                if (online) R.string.home_card_connection_online else R.string.home_card_connection_offline,
-            ),
-            style = MaterialTheme.typography.titleSmall,
-            color = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = if (online) stringResource(R.string.home_score_summary, score, rttMs, lossPct) else "—",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    InfoStatCard(
+        label = R.string.home_card_connection,
+        value = if (online) score.toString() else "—",
+        secondary = if (online) {
+            stringResource(R.string.home_connection_online_detail, rttMs, lossPct)
+        } else {
+            stringResource(R.string.home_card_connection_offline)
+        },
+        icon = if (online) R.drawable.ic_wifi else R.drawable.ic_cell,
+        modifier = modifier,
+        valueColor = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+        iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+        iconContent = MaterialTheme.colorScheme.onSecondaryContainer,
+    )
 }
 
 @Composable
 private fun RootCard(root: RootState, onRecheck: () -> Unit, modifier: Modifier = Modifier) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.97f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "rootCardScale",
+    val (value, valueColor, detail) = when (root) {
+        RootState.CHECKING -> Triple(
+            stringResource(R.string.home_root_value_checking),
+            MaterialTheme.colorScheme.onSurfaceVariant,
+            R.string.home_root_checking,
+        )
+        RootState.GRANTED -> Triple(
+            stringResource(R.string.home_root_value_ok),
+            MaterialTheme.colorScheme.primary,
+            R.string.home_card_root_tap,
+        )
+        RootState.MISSING -> Triple(
+            stringResource(R.string.home_root_value_missing),
+            MaterialTheme.colorScheme.error,
+            R.string.home_root_missing,
+        )
+    }
+    InfoStatCard(
+        label = R.string.home_card_root,
+        value = value,
+        secondary = stringResource(detail),
+        icon = R.drawable.ic_lock,
+        modifier = modifier,
+        valueColor = valueColor,
+        onClick = onRecheck,
     )
-    SquareCard(
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clickable(interactionSource = interaction, indication = null, onClick = onRecheck),
-    ) {
-        IdentityIcon(icon = R.drawable.ic_lock)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = stringResource(R.string.home_card_root),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(2.dp))
-        val (text, color) = when (root) {
-            RootState.CHECKING -> R.string.home_root_checking to MaterialTheme.colorScheme.onSurfaceVariant
-            RootState.GRANTED -> R.string.home_card_root_ok to MaterialTheme.colorScheme.primary
-            RootState.MISSING -> R.string.home_card_root_missing to MaterialTheme.colorScheme.error
-        }
-        Text(
-            text = stringResource(text),
-            style = MaterialTheme.typography.titleSmall,
-            color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.home_card_root_tap),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun SquareCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.aspectRatio(1f),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            content()
-        }
-    }
 }
 
 /* ------------------------------------------------------------ Device info */

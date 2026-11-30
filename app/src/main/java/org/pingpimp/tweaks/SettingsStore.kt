@@ -55,6 +55,9 @@ class SettingsStore(context: Context) {
             theme = runCatching { ThemeMode.valueOf(sp.getString("theme", "SYSTEM").orEmpty()) }
                 .getOrDefault(ThemeMode.SYSTEM),
             dynamicColor = sp.getBoolean("dynamic_color", true),
+            language = sp.getString("language", "system").orEmpty().ifBlank { "system" },
+            floatingNav = sp.getBoolean("floating_nav", false),
+            customBanner = sp.getString("custom_banner", "").orEmpty(),
         )
     }
 
@@ -75,6 +78,9 @@ class SettingsStore(context: Context) {
             putBoolean("run_in_background", c.runInBackground)
             putString("theme", c.theme.name)
             putBoolean("dynamic_color", c.dynamicColor)
+            putString("language", c.language)
+            putBoolean("floating_nav", c.floatingNav)
+            putString("custom_banner", c.customBanner)
         }
     }
 }

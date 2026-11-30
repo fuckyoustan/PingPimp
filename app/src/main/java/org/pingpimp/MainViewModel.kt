@@ -18,6 +18,8 @@ import kotlinx.coroutines.withContext
 import org.pingpimp.merge.Engine
 import org.pingpimp.merge.MergeVpnService
 import org.pingpimp.tweaks.AppRule
+import org.pingpimp.tweaks.BannerStore
+import org.pingpimp.tweaks.Language
 import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
 import org.pingpimp.tweaks.TweakService
@@ -55,6 +57,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps.asStateFlow()
 
+    private val _appsLoaded = MutableStateFlow(false)
+    val appsLoaded: StateFlow<Boolean> = _appsLoaded.asStateFlow()
+
     init {
         Engine.loadSettings(app)
         viewModelScope.launch {
@@ -65,7 +70,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (config.value.runInBackground) TweakService.start(app)
             }
         }
-        viewModelScope.launch { _apps.value = loadApps() }
+        viewModelScope.launch {
+            _apps.value = loadApps()
+            _appsLoaded.value = true
+        }
     }
 
     private suspend fun loadApps(): List<AppEntry> = withContext(Dispatchers.IO) {
@@ -107,6 +115,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setTheme(mode: org.pingpimp.tweaks.ThemeMode) = store.update { it.copy(theme = mode) }
     fun setDynamicColor(on: Boolean) = store.update { it.copy(dynamicColor = on) }
+
+    /** Switches the app language; on API 33+ the system recreates the activity. */
+    fun setLanguage(tag: String) {
+        store.update { it.copy(language = tag) }
+        Language.apply(getApplication(), tag)
+    }
+
+    fun setFloatingNav(on: Boolean) = store.update { it.copy(floatingNav = on) }
+
+    /** Copies the picked image into the banner store and points the config at it. */
+    suspend fun setCustomBanner(context: Context, uri: android.net.Uri, ext: String?): BannerStore.Result =
+        withContext(Dispatchers.IO) {
+            if (ext == null || ext.lowercase() !in BannerStore.EXTENSIONS) return@withContext BannerStore.Result.BAD_FORMAT
+            val result = BannerStore.save(context, uri, ext.lowercase())
+            if (result == BannerStore.Result.OK) {
+                store.update { it.copy(customBanner = "custom_banner.${ext.lowercase()}") }
+            }
+            result
+        }
+
+    /** Drops the custom banner and returns the home banner to the default. */
+    fun resetCustomBanner(context: Context) {
+        BannerStore.clear(context)
+        store.update { it.copy(customBanner = "") }
+    }
 
     fun startMerge() = MergeVpnService.start(getApplication())
     fun stopMerge() = MergeVpnService.stop(getApplication())

@@ -98,4 +98,83 @@
     <string name="log_empty">Belum ada aktivitas</string>
     <string name="settings_about">Tentang</string>
     <string name="about_text">PingPimp 12. Penggabungan jaringan berbasis net-merge (Lisensi MIT, lihat LICENSE-net-merge).</string>
+
+    <!-- Home (WebUI v11 style) -->
+    <string name="nav_tweaks">Tweak</string>
+    <string name="home_card_connection">Koneksi</string>
+    <string name="home_card_connection_offline">Offline</string>
+    <string name="home_card_root">Akses root</string>
+    <string name="home_card_root_tap">Ketuk untuk periksa lagi</string>
+    <string name="home_device_model">Model perangkat</string>
+    <string name="home_device_version">Versi PingPimp</string>
+    <string name="home_device_android">Versi Android</string>
+    <string name="home_device_kernel">Kernel</string>
+    <string name="home_device_chipset">Chipset</string>
+    <string name="home_score_summary">Skor %1$d · %2$d ms · %3$d%% loss</string>
+    <string name="dev_desc">The Script Kiddie</string>
+    <string name="dev_github">GitHub</string>
+    <string name="dev_telegram">Telegram</string>
+    <string name="home_footer">Dibuat dengan ♥ oleh \@fuckyoustan</string>
+    <string-array name="banner_messages">
+        <item>Salahkan lag? Kayaknya itu masalah skill yang serius.</item>
+        <item>Ping-ku rendah sampai bisa meramal masa depan.</item>
+        <item>Koneksiku resmi lebih stabil daripada kesehatan mentalku.</item>
+        <item>Mereka kira aku pakai script. Nggak, itu PingPimp yang kerja.</item>
+        <item>Bayangkan masih lag di tahun 2026. Bukan aku.</item>
+        <item>Suruh sentuh rumput saja susah, ping-mu terlalu tinggi untuk me-render-nya.</item>
+        <item>PingPimp nyala, otak mati, tetap bawa tim ini menang.</item>
+        <item>Kalau saja PingPimp bisa optimalkan pilihan hidupku…</item>
+        <item>Ping-ku lebih rendah dari IPK-ku. Kami terima itu.</item>
+        <item>Didukung PingPimp. Alasanmu resmi tidak valid.</item>
+        <item>Lag? Maaf, aku tidak menguasai bahasa \'Wi-Fi McDonald\'s\'.</item>
+        <item>Jalan dengan kafein murni dan 0% packet loss.</item>
+        <item>Musuh menangis di all-chat adalah musik latar favoritku.</item>
+        <item>Koneksi mulus, main berantakan. Seimbang sempurna.</item>
+        <item>PingPimp: Mengubah script kiddie jadi dewa sejak hari pertama.</item>
+    </string-array>
+
+    <!-- Log options (WebUI logic: save/share, no realtime view) -->
+    <string name="log_save">Simpan log</string>
+    <string name="log_save_desc">Simpan file log ke penyimpanan internal atau folder Download.</string>
+    <string name="log_share">Bagikan log</string>
+    <string name="log_share_desc">Kirim file log lewat aplikasi lain.</string>
+    <string name="log_clear_row">Hapus log</string>
+    <string name="log_clear_desc">Hapus log yang sudah tertulis.</string>
+    <string name="log_saved_to">Log tersimpan di %1$s</string>
+    <string name="log_save_failed">Gagal menyimpan file log.</string>
+    <string name="log_cleared">Log dihapus.</string>
+
+    <!-- Apps (AZenith style) -->
+    <string name="apps_no_apps">Tidak ada aplikasi</string>
+    <string name="apps_label_system">Sistem</string>
+    <string name="apps_label_blocked">Diblokir</string>
+    <string name="apps_label_boosted">Boost</string>
+    <string name="apps_loading">Memuat aplikasi…</string>
+    <string name="apps_filter">Filter</string>
+
+    <!-- Appearance, banner, navigation and language (WebUI-style settings) -->
+    <string name="settings_appearance">Tampilan</string>
+    <string name="settings_banner">Banner kustom</string>
+    <string name="settings_banner_desc">Pasang gambar pilihanmu sebagai banner beranda.</string>
+    <string name="banner_upload">Unggah</string>
+    <string name="banner_reset">Reset</string>
+    <string name="banner_updated">Banner diperbarui.</string>
+    <string name="banner_reset_done">Banner dikembalikan ke bawaan.</string>
+    <string name="banner_too_large">File terlalu besar. Maksimum 5 MB.</string>
+    <string name="banner_bad_format">Format tidak didukung. Gunakan JPG, PNG, WebP, atau GIF.</string>
+    <string name="banner_failed">Gagal memasang banner.</string>
+    <string name="settings_floating_nav">Bilah navigasi mengapung</string>
+    <string name="settings_floating_nav_desc">Bilah bawah mengapung dan menyembunyikan diri saat kamu menggulir.</string>
+    <string name="settings_language">Bahasa</string>
+    <string name="settings_language_desc">Bawaan mengikuti bahasa perangkat.</string>
+    <string name="language_title">Pilih bahasa</string>
+    <string name="language_system">Bawaan sistem</string>
+    <string name="language_en">English</string>
+    <string name="language_id">Bahasa Indonesia</string>
+
+    <!-- Reference-style stat cards -->
+    <string name="home_connection_online_detail">Online · %1$d ms · %2$d%% loss</string>
+    <string name="home_root_value_ok">OK</string>
+    <string name="home_root_value_missing">NO</string>
+    <string name="home_root_value_checking">…</string>
 </resources>
