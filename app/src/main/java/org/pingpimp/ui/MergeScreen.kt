@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.util.Locale
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
@@ -101,8 +102,8 @@ fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues
             ) {
                 Column {
                     SectionHeader(R.string.merge_networks)
-                    // The section's short description as its own grouped card,
-                    sitting above the network list it explains.
+                    // The section's short description as its own grouped card
+                    // sitting above the network list it explains.
                     GroupedCard(
                         modifier = Modifier.padding(horizontal = ScreenMargin),
                         rows = listOf {
