@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">Объединение сетей</string>
+    <string name="notif_title">Объединение сетей</string>
+    <string name="notif_waiting">Ожидание сетей…</string>
+    <string name="notif_paused_title">Объединение приостановлено</string>
+    <string name="notif_paused">Одной сети достаточно. Объединение возобновится, когда будет готова вторая.</string>
+    <string name="stop">Остановить</string>
+    <string name="tweak_channel">Твики</string>
+    <string name="tweak_title">PingPimp настраивает вашу сеть</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_tweaks">Твики</string>
+    <string name="nav_merge">Объединение</string>
+    <string name="nav_apps">Приложения</string>
+    <string name="nav_settings">Настройки</string>
+    <string name="home_status">Статус</string>
+    <string name="home_stat_score">Оценка</string>
+    <string name="home_stat_rtt">RTT</string>
+    <string name="home_stat_loss">Потери</string>
+    <string name="home_stat_unit_ms">%1$d мс</string>
+    <string name="home_stat_loss_value">%1$d%%</string>
+    <string name="home_root_checking">Проверка root-доступа…</string>
+    <string name="home_merge">Wi-Fi + мобильный интернет</string>
+    <string name="home_offline">Не в сети</string>
+    <string name="home_link">Связь</string>
+    <string name="home_score">Оценка %1$d · RTT %2$d мс · потери %3$d%%</string>
+    <string name="home_profile">Профиль очереди</string>
+    <string name="home_auto">Активность Smart Auto</string>
+    <string name="profile_weak">Слабая сеть</string>
+    <string name="profile_low">Низкая задержка</string>
+    <string name="merge_off">Выкл</string>
+    <string name="merge_starting">Запуск</string>
+    <string name="merge_on">Вкл</string>
+    <string name="merge_paused">Пауза</string>
+    <string name="tweaks_preset">Сетевой пресет</string>
+    <string name="tweaks_auto">Smart Auto</string>
+    <string name="tweaks_auto_desc">Определяет приложение на переднем плане и подбирает подходящий набор твиков.</string>
+    <string name="tweaks_toggles">Твики</string>
+    <string name="tweaks_tcp">Управление перегрузкой TCP</string>
+    <string name="tcp_kernel_default">По умолчанию ядра</string>
+    <string name="tweaks_dns">Частный DNS</string>
+    <string name="dns_default">Системный по умолчанию</string>
+    <string name="dns_manual">DNS-хост</string>
+    <string name="dns_wifi">DNS Wi-Fi</string>
+    <string name="dns_mobile">DNS мобильной сети</string>
+    <string name="dns_search">Поиск провайдера</string>
+    <string name="dns_custom">Свой хост</string>
+    <string name="preset_default">По умолчанию</string>
+    <string name="preset_game">Игры</string>
+    <string name="preset_download">Загрузка</string>
+    <string name="preset_streaming">Стриминг</string>
+    <string name="preset_social">Соцсети</string>
+    <string name="preset_browsing">Браузинг</string>
+    <string name="preset_outdoor">Улица</string>
+    <string name="t_net_state">Отключить состояние сети</string>
+    <string name="d_net_state">Отключает netstats, постоянное сканирование Wi-Fi и подробные логи.</string>
+    <string name="t_saver">Экономия трафика</string>
+    <string name="d_saver">Ограничивает фоновые данные и скорость приёма.</string>
+    <string name="t_ipv6">Отключить IPv6</string>
+    <string name="d_ipv6">Принудительно только IPv4. При загрузке меняется только sysctl.</string>
+    <string name="t_nic">Отключить оффлоад NIC</string>
+    <string name="d_nic">Отключает GRO/GSO на сетевых интерфейсах.</string>
+    <string name="t_irq">Привязать сетевые IRQ</string>
+    <string name="d_irq">Переносит сетевые прерывания на большие ядра.</string>
+    <string name="t_ksoft">Ускорить ksoftirqd</string>
+    <string name="d_ksoft">Повышает приоритет потоков сетевого softirq.</string>
+    <string name="t_wifips">Низкий джиттер Wi-Fi</string>
+    <string name="d_wifips">Отключает энергосбережение Wi-Fi.</string>
+    <string name="t_conntrack">Оптимизировать conntrack</string>
+    <string name="d_conntrack">Короткие таймауты и большая таблица. При выключении возвращаются значения ядра по умолчанию.</string>
+    <string name="t_tc">Управление трафиком</string>
+    <string name="d_tc">CAKE или fq_codel с приоритетными полосами на активном интерфейсе.</string>
+    <string name="merge_networks">Сети</string>
+    <string name="merge_networks_desc">Активные интерфейсы, которые можно объединить — нажмите на любой, чтобы задать лимит скорости.</string>
+    <string name="merge_none">Сети не обнаружены</string>
+    <string name="merge_no_limit">Без лимита</string>
+    <string name="merge_options">Опции</string>
+    <string name="merge_limit">Лимит скорости: %1$s</string>
+    <string name="merge_limit_unit">Мбит/с (0 = без лимита)</string>
+    <string name="merge_even_split">Равное распределение</string>
+    <string name="merge_even_split_desc">Делит соединения поровну, а не по скорости.</string>
+    <string name="merge_use_all">Использовать все сети</string>
+    <string name="merge_use_all_desc">Держать IPv6 включённым в каждой сети.</string>
+    <string name="merge_auto_pause">Автопауза</string>
+    <string name="merge_auto_pause_desc">Приостанавливает объединение, пока работает только одна сеть.</string>
+    <string name="merge_boot">Запуск при загрузке</string>
+    <string name="merge_boot_desc">Требуется однократное согласие VPN.</string>
+    <string name="merge_vpn_note">Объединение работает как VPN, поэтому не может работать вместе с другим VPN.</string>
+    <string name="cancel">Отмена</string>
+    <string name="apps_search">Поиск приложений</string>
+    <string name="apps_user">Пользовательские</string>
+    <string name="apps_system">Системные</string>
+    <string name="apps_block">Блокировать</string>
+    <string name="apps_boost">Ускорить</string>
+    <string name="settings_theme">Тема</string>
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="settings_dynamic">Динамические цвета</string>
+    <string name="settings_background">Работа в фоне</string>
+    <string name="settings_background_desc">Держит демон настройки активным с уведомлением.</string>
+    <string name="settings_log">Журнал активности</string>
+    <string name="log_export">Экспорт</string>
+    <string name="log_clear">Очистить</string>
+    <string name="log_empty">Активности пока нет</string>
+    <string name="home_card_connection">Соединение</string>
+    <string name="home_card_connection_online">В сети</string>
+    <string name="home_card_connection_offline">Не в сети</string>
+    <string name="home_card_root">Root-доступ</string>
+    <string name="home_card_root_ok">Предоставлен</string>
+    <string name="home_card_root_missing">Недоступен</string>
+    <string name="home_device_model">Модель устройства</string>
+    <string name="home_device_version">Версия PingPimp</string>
+    <string name="home_device_android">Версия Android</string>
+    <string name="home_device_kernel">Ядро</string>
+    <string name="home_device_chipset">Чипсет</string>
+    <string name="home_score_summary">Оценка %1$d · %2$d мс · потери %3$d%%</string>
+    <string name="dev_github">GitHub</string>
+    <string name="dev_telegram">Telegram</string>
+    <string name="home_footer">Сделано с ♥ \@fuckyoustan</string>
+    <string-array name="banner_messages">
+        <item>Винишь лаги? Похоже, это чисто проблема скилла.</item>
+        <item>Пинг такой низкий, что я буквально предвижу будущее.</item>
+        <item>Мой интернет официально стабильнее моего психического здоровья.</item>
+        <item>Думают, я со скриптом. Нет, это просто PingPimp делает своё дело.</item>
+        <item>Представь лагать в 2026. Не про меня.</item>
+        <item>Пошёл бы ты траву потрогать, да пинг слишком высокий, чтобы её отрендерить.</item>
+        <item>PingPimp включён, мозг выключен, а команду всё равно тащу.</item>
+        <item>Если бы PingPimp мог оптимизировать ещё и мои жизненные решения…</item>
+        <item>Мой пинг сейчас ниже моего среднего балла. Принимаем.</item>
+        <item>Работает на PingPimp. Ваши отговорки официально недействительны.</item>
+        <item>Лаг? Извини, я не говорю на «вай-фай из Макдака».</item>
+        <item>Работаю на чистом кофеине и 0% потерь пакетов.</item>
+        <item>Плач врагов в общий чат — моя любимая фоновая музыка.</item>
+        <item>Связь плавная, геймплей хаос. Идеальный баланс.</item>
+        <item>PingPimp: превращает скрипт-кидди в богов с первого дня.</item>
+    </string-array>
+    <string name="log_save">Сохранить журнал</string>
+    <string name="log_save_desc">Сохраняет файл журнала во внутреннее хранилище или папку Download.</string>
+    <string name="log_share">Поделиться журналом</string>
+    <string name="log_share_desc">Отправить файл журнала через другое приложение.</string>
+    <string name="log_clear_row">Очистить журнал</string>
+    <string name="log_clear_desc">Удаляет записанный на данный момент журнал.</string>
+    <string name="log_saved_to">Журнал сохранён в %1$s</string>
+    <string name="log_save_failed">Не удалось сохранить файл журнала.</string>
+    <string name="log_cleared">Журнал очищен.</string>
+    <string name="apps_no_apps">Приложения не найдены</string>
+    <string name="apps_label_system">Системные</string>
+    <string name="apps_label_blocked">Заблокированы</string>
+    <string name="apps_label_boosted">Ускорены</string>
+    <string name="apps_loading">Загрузка приложений…</string>
+    <string name="apps_filter">Фильтр</string>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_banner">Свой баннер</string>
+    <string name="settings_banner_desc">Поставь свою картинку баннером на главную.</string>
+    <string name="banner_upload">Загрузить</string>
+    <string name="banner_reset">Сбросить</string>
+    <string name="banner_updated">Баннер обновлён.</string>
+    <string name="banner_reset_done">Баннер возвращён к стандартному.</string>
+    <string name="banner_too_large">Файл слишком большой. Максимум 5 МБ.</string>
+    <string name="banner_bad_format">Неподдерживаемый формат. Используйте JPG, PNG, WebP или GIF.</string>
+    <string name="banner_failed">Не удалось установить баннер.</string>
+    <string name="settings_floating_nav">Плавающая панель навигации</string>
+    <string name="settings_floating_nav_desc">Нижняя панель плавает и скрывается при прокрутке.</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_desc">По умолчанию следует языку устройства.</string>
+    <string name="language_title">Выбор языка</string>
+    <string name="language_system">Как в системе</string>
+    <string name="home_root_value_ok">OK</string>
+    <string name="home_root_value_missing">NO</string>
+    <string name="home_root_value_checking">…</string>
+</resources>

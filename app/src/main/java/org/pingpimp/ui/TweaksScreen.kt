@@ -15,17 +15,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
 import org.pingpimp.tweaks.DnsProviders
@@ -45,7 +48,7 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = listOf {
-                    DropdownListRow(
+                    SheetListRow(
                         title = R.string.tweaks_preset,
                         icon = R.drawable.ic_tune,
                         enabled = !config.autoMode,
@@ -84,7 +87,7 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = listOf {
-                    DropdownListRow(
+                    SheetListRow(
                         title = R.string.tweaks_tcp,
                         icon = R.drawable.ic_bolt,
                         current = config.tcpAlgo,
@@ -112,7 +115,13 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
     }
 
     dnsTarget?.let { target ->
+        val currentHost = when (target) {
+            DnsTarget.MANUAL -> config.dnsManual
+            DnsTarget.WIFI -> config.dnsWifi
+            DnsTarget.MOBILE -> config.dnsMobile
+        }
         DnsSheet(
+            current = currentHost,
             onDismiss = { dnsTarget = null },
             onPick = { host ->
                 when (target) {
@@ -142,7 +151,7 @@ private fun DnsRow(@StringRes label: Int, host: String, icon: Int, onClick: () -
 }
 
 @Composable
-private fun DnsSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+private fun DnsSheet(current: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     var custom by remember { mutableStateOf("") }
     val providers = remember(query) {
@@ -150,22 +159,27 @@ private fun DnsSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
             host.isNotEmpty() && (query.isBlank() || id.contains(query, true) || host.contains(query, true))
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // VenForce-style sheet: the picker slides away before the choice lands.
+    val sheetState = rememberModalBottomSheetState()
+    val scope = rememberCoroutineScope()
+    val pick: (String) -> Unit = { host ->
+        scope.launch {
+            sheetState.hide()
+            onPick(host)
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp),
         ) {
-            Text(
-                text = stringResource(R.string.tweaks_dns),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
-            )
+            VenSheetHeader(title = stringResource(R.string.tweaks_dns), onClose = { scope.launch { sheetState.hide(); onDismiss() } })
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedTextField(
@@ -175,7 +189,7 @@ private fun DnsSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
-                Button(onClick = { onPick(custom) }, enabled = custom.contains('.')) {
+                Button(onClick = { pick(custom) }, enabled = custom.contains('.')) {
                     Text(stringResource(R.string.ok))
                 }
             }
@@ -187,28 +201,26 @@ private fun DnsSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
             )
-            GroupedCard(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                rows = buildList {
-                    add {
-                        GroupedRow(
-                            headlineContent = { Text(stringResource(R.string.dns_default)) },
-                            onClick = { onPick(TweakConfig.DNS_DEFAULT) },
-                        )
-                    }
-                    providers.forEach { (id, host) ->
-                        add {
-                            GroupedRow(
-                                headlineContent = { Text(id) },
-                                supportingContent = { Text(host) },
-                                onClick = { onPick(host) },
-                            )
-                        }
-                    }
-                },
-            )
+            SheetOptionCard(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            ) {
+                SheetOptionRow(
+                    label = stringResource(R.string.dns_default),
+                    selected = current == TweakConfig.DNS_DEFAULT,
+                    onClick = { pick(TweakConfig.DNS_DEFAULT) },
+                )
+                providers.forEach { (id, host) ->
+                    SheetDivider()
+                    SheetOptionRow(
+                        label = id,
+                        supporting = host,
+                        selected = current == host,
+                        onClick = { pick(host) },
+                    )
+                }
+            }
         }
     }
 }

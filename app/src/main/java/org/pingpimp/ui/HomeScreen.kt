@@ -74,7 +74,7 @@ import org.pingpimp.tweaks.BannerStore
 
 /**
  * Home tab, laid out like the PingPimp WebUI: rotating banner, connection and
- * root cards, device information, developer card and footer.
+ * root cards, device information and the developer card.
  */
 @Composable
 fun HomeScreen(vm: MainViewModel, onRecheckRoot: () -> Unit, pad: PaddingValues) {
@@ -92,7 +92,6 @@ fun HomeScreen(vm: MainViewModel, onRecheckRoot: () -> Unit, pad: PaddingValues)
         item { StatusCards(root, status.online, status.score, onRecheckRoot) }
         item { DeviceCard(Modifier.padding(top = CardGap)) }
         item { DevCard(Modifier.padding(top = CardGap)) }
-        item { HomeFooter() }
     }
 }
 
@@ -478,20 +477,4 @@ private fun android.content.Context.openUri(uri: String, fallback: String? = nul
         }.getOrDefault(false)
     }
     if (!tryOpen(uri) && fallback != null) tryOpen(fallback)
-}
-
-/* ---------------------------------------------------------------- Footer */
-
-@Composable
-private fun HomeFooter() {
-    Text(
-        text = stringResource(R.string.home_footer),
-        style = MaterialTheme.typography.bodySmall,
-        fontSize = 12.sp,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 8.dp),
-    )
 }

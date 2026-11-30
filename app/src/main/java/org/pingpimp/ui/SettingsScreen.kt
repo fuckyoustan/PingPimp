@@ -1,5 +1,6 @@
 package org.pingpimp.ui
 
+import androidx.annotation.StringRes
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -60,7 +61,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
     val config by vm.config.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var langDialog by remember { mutableStateOf(false) }
 
     val bannerPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -82,7 +82,7 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = listOf {
-                    DropdownListRow(
+                    SheetListRow(
                         title = R.string.settings_theme,
                         icon = R.drawable.ic_palette,
                         current = config.theme,
@@ -146,12 +146,19 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = listOf {
-                    OptionRow(
+                    SheetListRow(
                         title = R.string.settings_language,
-                        description = R.string.settings_language_desc,
                         icon = R.drawable.ic_translate,
-                        onClick = { langDialog = true },
-                        trailingContent = { Chevron() },
+                        sheetTitle = stringResource(R.string.language_title),
+                        current = config.language,
+                        entries = Language.OPTIONS.map { tag -> tag to stringResource(languageLabel(tag)) },
+                        onPick = { tag ->
+                            if (tag != config.language) {
+                                vm.setLanguage(tag)
+                                // API 33+: the system recreates the activity itself.
+                                if (Build.VERSION.SDK_INT < 33) (context as? Activity)?.recreate()
+                            }
+                        },
                     )
                 },
             )
@@ -208,21 +215,20 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
             )
         }
     }
+}
 
-    if (langDialog) {
-        LanguageDialog(
-            current = config.language,
-            onDismiss = { langDialog = false },
-            onPick = { tag ->
-                langDialog = false
-                if (tag != config.language) {
-                    vm.setLanguage(tag)
-                    // API 33+: the system recreates the activity itself.
-                    if (Build.VERSION.SDK_INT < 33) (context as? Activity)?.recreate()
-                }
-            },
-        )
-    }
+/** String resource holding each language picker entry's display name. */
+@StringRes
+private fun languageLabel(tag: String): Int = when (tag) {
+    Language.SYSTEM -> R.string.language_system
+    "en" -> R.string.language_en
+    "id" -> R.string.language_id
+    "ar" -> R.string.language_ar
+    "ja" -> R.string.language_ja
+    "ru" -> R.string.language_ru
+    "ms" -> R.string.language_ms
+    "th" -> R.string.language_th
+    else -> R.string.language_system
 }
 
 /** The WebUI `pp-banner-actions` row: Upload and Reset side by side. */
@@ -255,53 +261,6 @@ private fun BannerActions(onUpload: () -> Unit, onReset: () -> Unit, modifier: M
             Text(stringResource(R.string.banner_reset))
         }
     }
-}
-
-/** The WebUI language picker: one row per option with a check on the active one. */
-@Composable
-private fun LanguageDialog(current: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.language_title)) },
-        text = {
-            Column {
-                Language.OPTIONS.forEach { tag ->
-                    val label = when (tag) {
-                        Language.SYSTEM -> stringResource(R.string.language_system)
-                        "en" -> stringResource(R.string.language_en)
-                        "id" -> stringResource(R.string.language_id)
-                        else -> tag
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onPick(tag) }
-                            .padding(vertical = 12.dp, horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (tag == current) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_check),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
 }
 
 /** File extension for a picked image: from the MIME type, else the file name. */

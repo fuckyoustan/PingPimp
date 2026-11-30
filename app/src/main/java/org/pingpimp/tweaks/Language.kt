@@ -20,7 +20,7 @@ object Language {
     const val SYSTEM = "system"
 
     /** Tag shown in Settings: system default plus the translated locales. */
-    val OPTIONS = listOf(SYSTEM, "en", "id")
+    val OPTIONS = listOf(SYSTEM, "en", "id", "ar", "ja", "ru", "ms", "th")
 
     /** True when the tag selects a concrete language rather than the system one. */
     fun isExplicit(tag: String): Boolean = tag != SYSTEM

@@ -72,6 +72,7 @@
     <string name="t_tc">Traffic control</string>
     <string name="d_tc">CAKE, or fq_codel with priority bands, on the active interface.</string>
     <string name="merge_networks">Networks</string>
+    <string name="merge_networks_desc">Interfaces that are up and can be merged — tap one to set a speed limit.</string>
     <string name="merge_none">No networks detected</string>
     <string name="merge_no_limit">No limit</string>
     <string name="merge_options">Options</string>
@@ -179,6 +180,11 @@
     <string name="language_system">System default</string>
     <string name="language_en">English</string>
     <string name="language_id">Bahasa Indonesia</string>
+    <string name="language_ar" translatable="false">العربية</string>
+    <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_ru" translatable="false">Русский</string>
+    <string name="language_ms" translatable="false">Bahasa Melayu</string>
+    <string name="language_th" translatable="false">ไทย</string>
 
     <!-- Reference-style stat cards -->
     <string name="home_root_value_ok">OK</string>

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">รวมเครือข่าย</string>
+    <string name="notif_title">กำลังรวมเครือข่าย</string>
+    <string name="notif_waiting">กำลังรอเครือข่าย…</string>
+    <string name="notif_paused_title">การรวมถูกพักไว้</string>
+    <string name="notif_paused">เครือข่ายเดียวก็เพียงพอแล้ว การรวมจะเริ่มต่อเมื่อเครือข่ายที่สองพร้อม</string>
+    <string name="stop">หยุด</string>
+    <string name="tweak_channel">ปรับแต่ง</string>
+    <string name="tweak_title">PingPimp กำลังปรับแต่งเครือข่ายของคุณ</string>
+    <string name="nav_home">หน้าแรก</string>
+    <string name="nav_tweaks">ปรับแต่ง</string>
+    <string name="nav_merge">รวม</string>
+    <string name="nav_apps">แอป</string>
+    <string name="nav_settings">การตั้งค่า</string>
+    <string name="home_status">สถานะ</string>
+    <string name="home_stat_score">คะแนน</string>
+    <string name="home_stat_rtt">RTT</string>
+    <string name="home_stat_loss">การสูญเสีย</string>
+    <string name="home_stat_unit_ms">%1$d ms</string>
+    <string name="home_stat_loss_value">%1$d%%</string>
+    <string name="home_root_checking">กำลังตรวจสอบสิทธิ์ root…</string>
+    <string name="home_merge">Wi-Fi + ข้อมูลมือถือ</string>
+    <string name="home_offline">ออฟไลน์</string>
+    <string name="home_link">ลิงก์</string>
+    <string name="home_score">คะแนน %1$d · RTT %2$d ms · สูญเสีย %3$d%%</string>
+    <string name="home_profile">โปรไฟล์คิว</string>
+    <string name="home_auto">กิจกรรม Smart Auto</string>
+    <string name="profile_weak">เครือข่ายอ่อนแอ</string>
+    <string name="profile_low">เวลาแฝงต่ำ</string>
+    <string name="merge_off">ปิด</string>
+    <string name="merge_starting">กำลังเริ่ม</string>
+    <string name="merge_on">เปิด</string>
+    <string name="merge_paused">พักอยู่</string>
+    <string name="tweaks_preset">พรีเซ็ตเครือข่าย</string>
+    <string name="tweaks_auto">Smart Auto</string>
+    <string name="tweaks_auto_desc">ตรวจจับแอปเบื้องหน้าและเลือกชุดปรับแต่งที่เหมาะสม</string>
+    <string name="tweaks_toggles">การปรับแต่ง</string>
+    <string name="tweaks_tcp">การควบคุมความแออัด TCP</string>
+    <string name="tcp_kernel_default">ค่าเริ่มต้นของเคอร์เนล</string>
+    <string name="tweaks_dns">DNS ส่วนตัว</string>
+    <string name="dns_default">ค่าเริ่มต้นของระบบ</string>
+    <string name="dns_manual">โฮสต์ DNS</string>
+    <string name="dns_wifi">DNS ของ Wi-Fi</string>
+    <string name="dns_mobile">DNS ของมือถือ</string>
+    <string name="dns_search">ค้นหาผู้ให้บริการ</string>
+    <string name="dns_custom">โฮสต์กำหนดเอง</string>
+    <string name="preset_default">ค่าเริ่มต้น</string>
+    <string name="preset_game">เกม</string>
+    <string name="preset_download">ดาวน์โหลด</string>
+    <string name="preset_streaming">สตรีมมิง</string>
+    <string name="preset_social">โซเชียล</string>
+    <string name="preset_browsing">เรียกดูเว็บ</string>
+    <string name="preset_outdoor">กลางแจ้ง</string>
+    <string name="t_net_state">ปิดสถานะเครือข่าย</string>
+    <string name="d_net_state">ปิด netstats การสแกน Wi-Fi ตลอดเวลา และ log แบบละเอียด</string>
+    <string name="t_saver">ตัวประหยัดข้อมูล</string>
+    <string name="d_saver">จำกัดข้อมูลพื้นหลังและอัตราการรับเข้า</string>
+    <string name="t_ipv6">ปิด IPv6</string>
+    <string name="d_ipv6">บังคับใช้ IPv4 เท่านั้น ขณะบูตจะแตะเพียง sysctl</string>
+    <string name="t_nic">ปิด offload ของ NIC</string>
+    <string name="d_nic">ปิด GRO/GSO บนอินเทอร์เฟซเครือข่าย</string>
+    <string name="t_irq">ตรึง IRQ เครือข่าย</string>
+    <string name="d_irq">ย้ายอินเทอร์รัปต์เครือข่ายไปยังคอร์ใหญ่</string>
+    <string name="t_ksoft">เร่ง ksoftirqd</string>
+    <string name="d_ksoft">เพิ่มลำดับความสำคัญของเธรด softirq เครือข่าย</string>
+    <string name="t_wifips">Wi-Fi jitter ต่ำ</string>
+    <string name="d_wifips">ปิดการประหยัดพลังงาน Wi-Fi</string>
+    <string name="t_conntrack">ปรับ conntrack ให้เหมาะสม</string>
+    <string name="d_conntrack">timeout สั้นลงและตารางใหญ่ขึ้น ค่าเริ่มต้นของเคอร์เนลจะถูกกู้คืนเมื่อปิด</string>
+    <string name="t_tc">การควบคุมทราฟฟิก</string>
+    <string name="d_tc">CAKE หรือ fq_codel พร้อมแถบลำดับความสำคัญ บนอินเทอร์เฟซที่ใช้งานอยู่</string>
+    <string name="merge_networks">เครือข่าย</string>
+    <string name="merge_networks_desc">อินเทอร์เฟซที่ใช้งานอยู่และรวมได้ — แตะเพื่อตั้งขีดจำกัดความเร็ว</string>
+    <string name="merge_none">ไม่พบเครือข่าย</string>
+    <string name="merge_no_limit">ไม่จำกัด</string>
+    <string name="merge_options">ตัวเลือก</string>
+    <string name="merge_limit">ขีดจำกัดความเร็ว: %1$s</string>
+    <string name="merge_limit_unit">Mbit/s (0 = ไม่จำกัด)</string>
+    <string name="merge_even_split">แบ่งเท่ากัน</string>
+    <string name="merge_even_split_desc">แบ่งการเชื่อมต่อเท่ากันแทนการแบ่งตามความเร็ว</string>
+    <string name="merge_use_all">ใช้ทุกเครือข่าย</string>
+    <string name="merge_use_all_desc">เปิด IPv6 ไว้ในทุกเครือข่าย</string>
+    <string name="merge_auto_pause">พักอัตโนมัติ</string>
+    <string name="merge_auto_pause_desc">พักการรวมเมื่อมีเพียงเครือข่ายเดียวที่ทำงาน</string>
+    <string name="merge_boot">เริ่มเมื่อบูต</string>
+    <string name="merge_boot_desc">ต้องอนุญาต VPN ครั้งเดียว</string>
+    <string name="merge_vpn_note">การรวมทำงานเป็น VPN จึงเปิดคู่กับ VPN อื่นไม่ได้</string>
+    <string name="cancel">ยกเลิก</string>
+    <string name="apps_search">ค้นหาแอป</string>
+    <string name="apps_user">ผู้ใช้</string>
+    <string name="apps_system">ระบบ</string>
+    <string name="apps_block">บล็อก</string>
+    <string name="apps_boost">เร่ง</string>
+    <string name="settings_theme">ธีม</string>
+    <string name="theme_system">ระบบ</string>
+    <string name="theme_light">สว่าง</string>
+    <string name="theme_dark">มืด</string>
+    <string name="settings_dynamic">สีแบบไดนามิก</string>
+    <string name="settings_background">ทำงานเบื้องหลัง</string>
+    <string name="settings_background_desc">คง daemon ปรับแต่งให้ทำงานต่อพร้อมการแจ้งเตือน</string>
+    <string name="settings_log">บันทึกกิจกรรม</string>
+    <string name="log_export">ส่งออก</string>
+    <string name="log_clear">ล้าง</string>
+    <string name="log_empty">ยังไม่มีกิจกรรม</string>
+    <string name="home_card_connection">การเชื่อมต่อ</string>
+    <string name="home_card_connection_online">ออนไลน์</string>
+    <string name="home_card_connection_offline">ออฟไลน์</string>
+    <string name="home_card_root">สิทธิ์ root</string>
+    <string name="home_card_root_ok">ได้รับอนุญาต</string>
+    <string name="home_card_root_missing">ไม่พร้อมใช้</string>
+    <string name="home_device_model">รุ่นอุปกรณ์</string>
+    <string name="home_device_version">เวอร์ชัน PingPimp</string>
+    <string name="home_device_android">เวอร์ชัน Android</string>
+    <string name="home_device_kernel">เคอร์เนล</string>
+    <string name="home_device_chipset">ชิปเซ็ต</string>
+    <string name="home_score_summary">คะแนน %1$d · %2$d ms · สูญเสีย %3$d%%</string>
+    <string name="dev_github">GitHub</string>
+    <string name="dev_telegram">Telegram</string>
+    <string name="home_footer">สร้างด้วย ♥ โดย \@fuckyoustan</string>
+    <string-array name="banner_messages">
+        <item>โทษ lag เหรอ ดูเหมือนจะเป็นปัญหาฝีมือชัด ๆ</item>
+        <item>ping ต่ำจนฉันพยากรณ์อนาคตได้เลย</item>
+        <item>คอนเน็กชันของฉันเสถียรกว่าสุขภาพจิตอย่างเป็นทางการ</item>
+        <item>เขาคิดว่าฉันใช้สคริปต์ ไม่ใช่หรอก เป็น PingPimp ที่ทำงานอยู่</item>
+        <item>ลองนึกดูสิยัง lag อยู่ในปี 2026 ไม่ใช่ฉันหรอก</item>
+        <item>อยากชวนไปแตะหญ้า แต่ ping คุณสูงเกินกว่าจะเรนเดอร์มัน</item>
+        <item>PingPimp เปิด สมองปิด แต่ก็ยังแครี่ทีมนี้อยู่</item>
+        <item>ถ้า PingPimp ปรับการตัดสินใจในชีวิตฉันได้ก็คงดี…</item>
+        <item>ping ฉันตอนนี้ต่ำกว่าเกรดเฉลี่ยของฉัน ยอมรับได้</item>
+        <item>ขับเคลื่อนโดย PingPimp ข้อแก้ตัวของคุณใช้ไม่ได้แล้ว</item>
+        <item>Lag? ขอโทษ ฉันไม่พูดภาษา \'Wi-Fi McDonald\'s\'</item>
+        <item>ทำงานด้วยคาเฟอีนบริสุทธิ์และ packet loss 0%</item>
+        <item>ศัตรูร้องไห้ในแชทรวมคือเพลงพื้นหลังที่ฉันชอบที่สุด</item>
+        <item>คอนเน็กชันลื่น เกมเล่นโกลาหล สมดุลพอดี</item>
+        <item>PingPimp: เปลี่ยน script kiddie ให้เป็นเทพตั้งแต่วันแรก</item>
+    </string-array>
+    <string name="log_save">บันทึก log</string>
+    <string name="log_save_desc">บันทึกไฟล์ log ไปยังพื้นที่เก็บข้อมูลภายในหรือโฟลเดอร์ Download</string>
+    <string name="log_share">แชร์ log</string>
+    <string name="log_share_desc">ส่งไฟล์ log ผ่านแอปอื่น</string>
+    <string name="log_clear_row">ล้าง log</string>
+    <string name="log_clear_desc">ลบ log ที่เขียนไว้จนถึงตอนนี้</string>
+    <string name="log_saved_to">บันทึก log ที่ %1$s แล้ว</string>
+    <string name="log_save_failed">บันทึกไฟล์ log ไม่สำเร็จ</string>
+    <string name="log_cleared">ล้าง log แล้ว</string>
+    <string name="apps_no_apps">ไม่พบแอป</string>
+    <string name="apps_label_system">ระบบ</string>
+    <string name="apps_label_blocked">ถูกบล็อก</string>
+    <string name="apps_label_boosted">ถูกเร่ง</string>
+    <string name="apps_loading">กำลังโหลดแอป…</string>
+    <string name="apps_filter">ตัวกรอง</string>
+    <string name="settings_appearance">รูปลักษณ์</string>
+    <string name="settings_banner">แบนเนอร์กำหนดเอง</string>
+    <string name="settings_banner_desc">ตั้งรูปที่คุณเลือกเป็นแบนเนอร์หน้าแรก</string>
+    <string name="banner_upload">อัปโหลด</string>
+    <string name="banner_reset">รีเซ็ต</string>
+    <string name="banner_updated">อัปเดตแบนเนอร์แล้ว</string>
+    <string name="banner_reset_done">คืนค่าแบนเนอร์เป็นค่าเริ่มต้นแล้ว</string>
+    <string name="banner_too_large">ไฟล์ใหญ่เกินไป สูงสุด 5 MB</string>
+    <string name="banner_bad_format">รูปแบบไม่รองรับ ใช้ JPG, PNG, WebP หรือ GIF</string>
+    <string name="banner_failed">ตั้งแบนเนอร์ไม่สำเร็จ</string>
+    <string name="settings_floating_nav">แถบนำทางแบบลอย</string>
+    <string name="settings_floating_nav_desc">แถบล่างลอยและซ่อนตัวเมื่อคุณเลื่อนดู</string>
+    <string name="settings_language">ภาษา</string>
+    <string name="settings_language_desc">ค่าเริ่มต้นตามภาษาของอุปกรณ์</string>
+    <string name="language_title">เลือกภาษา</string>
+    <string name="language_system">ค่าเริ่มต้นของระบบ</string>
+    <string name="home_root_value_ok">OK</string>
+    <string name="home_root_value_missing">NO</string>
+    <string name="home_root_value_checking">…</string>
+</resources>

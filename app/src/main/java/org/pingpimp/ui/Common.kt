@@ -32,19 +32,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -53,6 +55,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +67,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -77,6 +81,7 @@ import org.pingpimp.R
 import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
 import kotlin.math.min
+import kotlinx.coroutines.launch
 
 /**
  * MD3 motion tokens. `material3.tokens.MotionTokens` is internal, so the
@@ -468,22 +473,22 @@ fun FlowerBadge(
                 painter = painterResource(res),
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(badgeSize * 0.55f),
             )
         }
     }
 }
 
-/* -------------------------------------------------------------- Dropdown list */
+/* ------------------------------------------------- VenForce-style sheet picker */
 
 /**
- * An M3 dropdown-list selector (m3.material.io/components/menus): the row
- * names the setting and carries the active value under the title; tapping it
- * opens the option list anchored at the row's end with a check on the current
- * entry, and the trailing arrow flips over while the menu is up.
+ * A VenForce-WebUI-style selector row: leading icon, the setting name on the
+ * left, the active value right-aligned before a chevron. Tapping opens the
+ * options in a bottom sheet (see [VenSheetPicker]) instead of an anchored
+ * menu.
  */
 @Composable
-fun <T> DropdownListRow(
+fun <T> SheetListRow(
     @StringRes title: Int,
     current: T,
     entries: List<Pair<T, String>>,
@@ -491,19 +496,15 @@ fun <T> DropdownListRow(
     onPick: (T) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    sheetTitle: String? = null,
 ) {
     var open by remember { mutableStateOf(false) }
-    val arrow by animateFloatAsState(
-        targetValue = if (open) 180f else 0f,
-        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
-        label = "dropdownArrow",
-    )
     val currentLabel = entries.firstOrNull { it.first == current }?.second
         ?: entries.firstOrNull()?.second.orEmpty()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { open = !open }
+            .clickable(enabled = enabled) { open = true }
             .padding(start = 20.dp, end = 20.dp, top = 15.dp, bottom = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -512,55 +513,217 @@ fun <T> DropdownListRow(
             icon = icon,
             tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.bodyLarge,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = currentLabel,
-                style = MaterialTheme.typography.bodySmall,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Text(
+            text = stringResource(title),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = currentLabel,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 148.dp),
+        )
+        Chevron()
+    }
+    if (open) {
+        VenSheetPicker(
+            title = sheetTitle ?: stringResource(title),
+            current = current,
+            entries = entries,
+            onPick = {
+                open = false
+                onPick(it)
+            },
+            onDismiss = { open = false },
+        )
+    }
+}
+
+/**
+ * The VenForce WebUI language sheet, rebuilt in Compose: a modal bottom
+ * sheet with a grab handle, a bold header carrying the setting name and a
+ * round close button, optional [tools] between the header and the list, and
+ * the options as one rounded card of rows with hairline separators and a
+ * check on the active entry. Picking an option slides the sheet away first,
+ * the way the WebUI sheet does.
+ */
+@Composable
+fun <T> VenSheetPicker(
+    title: String,
+    current: T?,
+    entries: List<Pair<T, String>>,
+    onPick: (T) -> Unit,
+    onDismiss: () -> Unit,
+    tools: (@Composable () -> Unit)? = null,
+    supporting: ((T) -> String)? = null,
+) {
+    val sheetState = rememberModalBottomSheetState()
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        VenSheetHeader(title = title, onClose = { scope.launch { sheetState.hide(); onDismiss() } })
+        tools?.let { tool ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+            ) { tool() }
+        }
+        SheetOptionCard(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+        ) {
+            entries.forEachIndexed { index, (value, text) ->
+                if (index > 0) SheetDivider()
+                SheetOptionRow(
+                    label = text,
+                    supporting = supporting?.invoke(value),
+                    selected = value == current,
+                    onClick = { scope.launch { sheetState.hide(); onPick(value) } },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The VenForce sheet header: a 20sp bold title and a 30dp round close button
+ * on the trailing end.
+ */
+@Composable
+fun VenSheetHeader(title: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = title,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .clickable(onClick = onClose),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_close),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
             )
         }
-        Box {
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_drop),
-                contentDescription = stringResource(title),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(24.dp)
-                    .graphicsLayer { rotationZ = arrow },
+    }
+}
+
+/**
+ * The sheet's option list card — VenForce's list container: one cell surface
+ * that sits brighter than the sheet in light themes, one step above it in
+ * dark ones.
+ */
+@Composable
+fun SheetOptionCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val cell = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLowest
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(cell),
+    ) {
+        content()
+    }
+}
+
+/**
+ * Hairline separator between sheet option rows, VenForce's row separator:
+ * inset from the card edges and barely visible.
+ */
+@Composable
+fun SheetDivider(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .padding(start = 16.dp, end = 16.dp)
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f)),
+    )
+}
+
+/**
+ * One option row inside a [SheetOptionCard]: the label, optional supporting
+ * text under it, and a check that springs in on the active entry.
+ */
+@Composable
+fun SheetOptionRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                entries.forEach { (value, text) ->
-                    DropdownMenuItem(
-                        text = { Text(text) },
-                        trailingIcon = {
-                            if (value == current) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        },
-                        onClick = {
-                            open = false
-                            onPick(value)
-                        },
-                    )
-                }
+            supporting?.let {
+                Text(
+                    text = it,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+        }
+        AnimatedVisibility(
+            visible = selected,
+            enter = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) +
+                fadeIn(tween(Motion.DurationShort4)),
+            exit = scaleOut(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) +
+                fadeOut(tween(Motion.DurationShort4)),
+            modifier = Modifier.padding(start = 12.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -604,13 +767,14 @@ fun InfoStatCard(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh, ScallopShape),
             )
             Column(
-                modifier = Modifier.padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
             ) {
-                FlowerBadge(icon = icon, container = iconContainer, content = iconContent)
-                Spacer(Modifier.height(14.dp))
+                FlowerBadge(icon = icon, container = iconContainer, content = iconContent, badgeSize = 40.dp)
+                Spacer(Modifier.height(12.dp))
                 Text(
                     text = stringResource(label),
-                    style = MaterialTheme.typography.labelLarge,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -631,19 +795,18 @@ fun InfoStatCard(
                     )
                     Text(
                         text = v,
-                        fontSize = 40.sp,
-                        lineHeight = 44.sp,
+                        fontSize = 34.sp,
+                        lineHeight = 38.sp,
                         fontWeight = FontWeight.Light,
                         color = animatedValueColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = secondary,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

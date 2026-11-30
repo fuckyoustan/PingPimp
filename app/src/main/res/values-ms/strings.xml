@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">Gabung rangkaian</string>
+    <string name="notif_title">Menggabungkan rangkaian</string>
+    <string name="notif_waiting">Menunggu rangkaian…</string>
+    <string name="notif_paused_title">Gabungan dijeda</string>
+    <string name="notif_paused">Satu rangkaian sudah memadai. Gabungan disambung semula apabila rangkaian kedua sedia.</string>
+    <string name="stop">Berhenti</string>
+    <string name="tweak_channel">Penalaan</string>
+    <string name="tweak_title">PingPimp sedang menala rangkaian anda</string>
+    <string name="nav_home">Utama</string>
+    <string name="nav_tweaks">Penalaan</string>
+    <string name="nav_merge">Gabung</string>
+    <string name="nav_apps">Apl</string>
+    <string name="nav_settings">Tetapan</string>
+    <string name="home_status">Status</string>
+    <string name="home_stat_score">Skor</string>
+    <string name="home_stat_rtt">RTT</string>
+    <string name="home_stat_loss">Kehilangan</string>
+    <string name="home_stat_unit_ms">%1$d ms</string>
+    <string name="home_stat_loss_value">%1$d%%</string>
+    <string name="home_root_checking">Menyemak akses root…</string>
+    <string name="home_merge">Wi-Fi + data mudah alih</string>
+    <string name="home_offline">Luar talian</string>
+    <string name="home_link">Pautan</string>
+    <string name="home_score">Skor %1$d · RTT %2$d ms · kehilangan %3$d%%</string>
+    <string name="home_profile">Profil giliran</string>
+    <string name="home_auto">Aktiviti Smart Auto</string>
+    <string name="profile_weak">Rangkaian lemah</string>
+    <string name="profile_low">Latensi rendah</string>
+    <string name="merge_off">Tutup</string>
+    <string name="merge_starting">Memulakan</string>
+    <string name="merge_on">Buka</string>
+    <string name="merge_paused">Dijeda</string>
+    <string name="tweaks_preset">Preset rangkaian</string>
+    <string name="tweaks_auto">Smart Auto</string>
+    <string name="tweaks_auto_desc">Mengesan apl di latar depan dan memilih set penalaan yang sepadan.</string>
+    <string name="tweaks_toggles">Penalaan</string>
+    <string name="tweaks_tcp">Kawalan kesesakan TCP</string>
+    <string name="tcp_kernel_default">Lalai kernel</string>
+    <string name="tweaks_dns">DNS peribadi</string>
+    <string name="dns_default">Lalai sistem</string>
+    <string name="dns_manual">Hos DNS</string>
+    <string name="dns_wifi">DNS Wi-Fi</string>
+    <string name="dns_mobile">DNS mudah alih</string>
+    <string name="dns_search">Cari penyedia</string>
+    <string name="dns_custom">Hos tersuai</string>
+    <string name="preset_default">Lalai</string>
+    <string name="preset_game">Permainan</string>
+    <string name="preset_download">Muat turun</string>
+    <string name="preset_streaming">Penstriman</string>
+    <string name="preset_social">Sosial</string>
+    <string name="preset_browsing">Pelayaran</string>
+    <string name="preset_outdoor">Luar rumah</string>
+    <string name="t_net_state">Matikan keadaan rangkaian</string>
+    <string name="d_net_state">Mematikan netstats, imbasan Wi-Fi sentiasa aktif dan log terperinci.</string>
+    <string name="t_saver">Penjimat data</string>
+    <string name="d_saver">Mengehadkan data latar belakang dan kadar penerimaan.</string>
+    <string name="t_ipv6">Matikan IPv6</string>
+    <string name="d_ipv6">Paksa IPv4 sahaja. Semasa but hanya sysctl diubah.</string>
+    <string name="t_nic">Matikan ofload NIC</string>
+    <string name="d_nic">Mematikan GRO/GSO pada antara muka rangkaian.</string>
+    <string name="t_irq">Semat IRQ rangkaian</string>
+    <string name="d_irq">Memindahkan gangguan rangkaian ke teras besar.</string>
+    <string name="t_ksoft">Tingkatkan ksoftirqd</string>
+    <string name="d_ksoft">Menaikkan keutamaan urutan softirq rangkaian.</string>
+    <string name="t_wifips">Jitter Wi-Fi rendah</string>
+    <string name="d_wifips">Mematikan penjimatan kuasa Wi-Fi.</string>
+    <string name="t_conntrack">Optimumkan conntrack</string>
+    <string name="d_conntrack">Tamat masa lebih pendek dan jadual lebih besar. Nilai lalai kernel dipulihkan semasa dimatikan.</string>
+    <string name="t_tc">Kawalan trafik</string>
+    <string name="d_tc">CAKE, atau fq_codel dengan jalur keutamaan, pada antara muka aktif.</string>
+    <string name="merge_networks">Rangkaian</string>
+    <string name="merge_networks_desc">Antara muka aktif yang boleh digabungkan — ketik untuk menetapkan had kelajuan.</string>
+    <string name="merge_none">Tiada rangkaian dikesan</string>
+    <string name="merge_no_limit">Tiada had</string>
+    <string name="merge_options">Pilihan</string>
+    <string name="merge_limit">Had kelajuan: %1$s</string>
+    <string name="merge_limit_unit">Mbit/s (0 = tiada had)</string>
+    <string name="merge_even_split">Pembahagian sama rata</string>
+    <string name="merge_even_split_desc">Membahagikan sambungan sama rata, bukan mengikut kelajuan.</string>
+    <string name="merge_use_all">Guna semua rangkaian</string>
+    <string name="merge_use_all_desc">Kekalkan IPv6 pada setiap rangkaian.</string>
+    <string name="merge_auto_pause">Jeda automatik</string>
+    <string name="merge_auto_pause_desc">Jeda gabungan semasa hanya satu rangkaian berfungsi.</string>
+    <string name="merge_boot">Mula semasa but</string>
+    <string name="merge_boot_desc">Perlukan persetujuan VPN sekali sahaja.</string>
+    <string name="merge_vpn_note">Gabungan berjalan sebagai VPN, jadi tidak boleh berjalan bersama VPN lain.</string>
+    <string name="cancel">Batal</string>
+    <string name="apps_search">Cari apl</string>
+    <string name="apps_user">Pengguna</string>
+    <string name="apps_system">Sistem</string>
+    <string name="apps_block">Sekat</string>
+    <string name="apps_boost">Boost</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Cerah</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="settings_dynamic">Warna dinamik</string>
+    <string name="settings_background">Jalankan di latar belakang</string>
+    <string name="settings_background_desc">Mengekalkan daemon penalaan hidup dengan pemberitahuan.</string>
+    <string name="settings_log">Log aktiviti</string>
+    <string name="log_export">Eksport</string>
+    <string name="log_clear">Kosongkan</string>
+    <string name="log_empty">Belum ada aktiviti</string>
+    <string name="home_card_connection">Sambungan</string>
+    <string name="home_card_connection_online">Atas talian</string>
+    <string name="home_card_connection_offline">Luar talian</string>
+    <string name="home_card_root">Akses root</string>
+    <string name="home_card_root_ok">Diberikan</string>
+    <string name="home_card_root_missing">Tidak tersedia</string>
+    <string name="home_device_model">Model peranti</string>
+    <string name="home_device_version">Versi PingPimp</string>
+    <string name="home_device_android">Versi Android</string>
+    <string name="home_device_kernel">Kernel</string>
+    <string name="home_device_chipset">Cipset</string>
+    <string name="home_score_summary">Skor %1$d · %2$d ms · kehilangan %3$d%%</string>
+    <string name="dev_github">GitHub</string>
+    <string name="dev_telegram">Telegram</string>
+    <string name="home_footer">Dibina dengan ♥ oleh \@fuckyoustan</string>
+    <string-array name="banner_messages">
+        <item>Salahkan lag? Nampak sangat itu masalah skill.</item>
+        <item>Ping aku rendah sampai boleh meramal masa depan.</item>
+        <item>Sambungan aku rasminya lebih stabil daripada kesihatan mental aku.</item>
+        <item>Mereka sangka aku guna skrip. Tak, itu PingPimp buat kerja.</item>
+        <item>Bayangkan masih lag tahun 2026. Bukan aku.</item>
+        <item>Nak suruh sentuh rumput, tapi ping kau terlalu tinggi untuk render-nya.</item>
+        <item>PingPimp menyala, otak tutup, masih bawa pasukan ini menang.</item>
+        <item>Kalaulah PingPimp boleh optimumkan pilihan hidup aku…</item>
+        <item>Ping aku lebih rendah daripada PNGK aku sekarang. Kami terima itu.</item>
+        <item>Dikuasakan oleh PingPimp. Alasan anda rasminya tidak sah.</item>
+        <item>Lag? Maaf, aku tak fasih bahasa \'Wi-Fi McDonald\'s\'.</item>
+        <item>Berjalan dengan kafein tulen dan 0% kehilangan paket.</item>
+        <item>Musuh menangis dalam sembang umum ialah muzik latar kegemaranku.</item>
+        <item>Sambungan lancar, main berterabur. Seimbang sempurna.</item>
+        <item>PingPimp: Mengubah script kiddie jadi dewa sejak hari pertama.</item>
+    </string-array>
+    <string name="log_save">Simpan log</string>
+    <string name="log_save_desc">Simpan fail log ke storan dalaman atau folder Download.</string>
+    <string name="log_share">Kongsi log</string>
+    <string name="log_share_desc">Hantar fail log melalui apl lain.</string>
+    <string name="log_clear_row">Kosongkan log</string>
+    <string name="log_clear_desc">Padam log yang telah ditulis setakat ini.</string>
+    <string name="log_saved_to">Log disimpan di %1$s</string>
+    <string name="log_save_failed">Gagal menyimpan fail log.</string>
+    <string name="log_cleared">Log dikosongkan.</string>
+    <string name="apps_no_apps">Tiada apl ditemui</string>
+    <string name="apps_label_system">Sistem</string>
+    <string name="apps_label_blocked">Disekat</string>
+    <string name="apps_label_boosted">Diboost</string>
+    <string name="apps_loading">Memuatkan apl…</string>
+    <string name="apps_filter">Tapis</string>
+    <string name="settings_appearance">Penampilan</string>
+    <string name="settings_banner">Sepanduk tersuai</string>
+    <string name="settings_banner_desc">Pasang gambar pilihan anda sebagai sepanduk halaman utama.</string>
+    <string name="banner_upload">Muat naik</string>
+    <string name="banner_reset">Set semula</string>
+    <string name="banner_updated">Sepanduk dikemas kini.</string>
+    <string name="banner_reset_done">Sepanduk dikembalikan kepada lalai.</string>
+    <string name="banner_too_large">Fail terlalu besar. Maksimum 5 MB.</string>
+    <string name="banner_bad_format">Format tidak disokong. Guna JPG, PNG, WebP atau GIF.</string>
+    <string name="banner_failed">Gagal memasang sepanduk.</string>
+    <string name="settings_floating_nav">Bar navigasi terapung</string>
+    <string name="settings_floating_nav_desc">Bar bawah terapung dan menyembunyikan diri semasa anda menatal.</string>
+    <string name="settings_language">Bahasa</string>
+    <string name="settings_language_desc">Lalai mengikut bahasa peranti.</string>
+    <string name="language_title">Pilih bahasa</string>
+    <string name="language_system">Lalai sistem</string>
+    <string name="home_root_value_ok">OK</string>
+    <string name="home_root_value_missing">NO</string>
+    <string name="home_root_value_checking">…</string>
+</resources>

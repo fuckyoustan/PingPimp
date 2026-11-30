@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">ネットワーク統合</string>
+    <string name="notif_title">ネットワークを統合中</string>
+    <string name="notif_waiting">ネットワークを待機中…</string>
+    <string name="notif_paused_title">統合は一時停止中</string>
+    <string name="notif_paused">ネットワーク1つで十分です。2つ目の準備ができたら統合を再開します。</string>
+    <string name="stop">停止</string>
+    <string name="tweak_channel">チューニング</string>
+    <string name="tweak_title">PingPimpがネットワークを調整中</string>
+    <string name="nav_home">ホーム</string>
+    <string name="nav_tweaks">チューニング</string>
+    <string name="nav_merge">統合</string>
+    <string name="nav_apps">アプリ</string>
+    <string name="nav_settings">設定</string>
+    <string name="home_status">ステータス</string>
+    <string name="home_stat_score">スコア</string>
+    <string name="home_stat_rtt">RTT</string>
+    <string name="home_stat_loss">ロス</string>
+    <string name="home_stat_unit_ms">%1$d ms</string>
+    <string name="home_stat_loss_value">%1$d%%</string>
+    <string name="home_root_checking">root権限を確認中…</string>
+    <string name="home_merge">Wi-Fi + モバイルデータ</string>
+    <string name="home_offline">オフライン</string>
+    <string name="home_link">リンク</string>
+    <string name="home_score">スコア %1$d · RTT %2$d ms · ロス %3$d%%</string>
+    <string name="home_profile">キュープロファイル</string>
+    <string name="home_auto">Smart Autoのアクティビティ</string>
+    <string name="profile_weak">弱いネットワーク</string>
+    <string name="profile_low">低遅延</string>
+    <string name="merge_off">オフ</string>
+    <string name="merge_starting">起動中</string>
+    <string name="merge_on">オン</string>
+    <string name="merge_paused">一時停止</string>
+    <string name="tweaks_preset">ネットワークプリセット</string>
+    <string name="tweaks_auto">Smart Auto</string>
+    <string name="tweaks_auto_desc">フォアグラウンドのアプリを検出し、合うチューニングセットを選択します。</string>
+    <string name="tweaks_toggles">チューニング</string>
+    <string name="tweaks_tcp">TCP輻輳制御</string>
+    <string name="tcp_kernel_default">カーネルのデフォルト</string>
+    <string name="tweaks_dns">プライベートDNS</string>
+    <string name="dns_default">システムのデフォルト</string>
+    <string name="dns_manual">DNSホスト</string>
+    <string name="dns_wifi">Wi-Fi DNS</string>
+    <string name="dns_mobile">モバイルDNS</string>
+    <string name="dns_search">プロバイダーを検索</string>
+    <string name="dns_custom">カスタムホスト</string>
+    <string name="preset_default">デフォルト</string>
+    <string name="preset_game">ゲーム</string>
+    <string name="preset_download">ダウンロード</string>
+    <string name="preset_streaming">ストリーミング</string>
+    <string name="preset_social">SNS</string>
+    <string name="preset_browsing">ブラウジング</string>
+    <string name="preset_outdoor">屋外</string>
+    <string name="t_net_state">ネットワーク状態を無効化</string>
+    <string name="d_net_state">netstats、Wi-Fi常時スキャン、詳細ログをオフにします。</string>
+    <string name="t_saver">データセーバー</string>
+    <string name="d_saver">バックグラウンドデータを制限し、受信レートに上限を設けます。</string>
+    <string name="t_ipv6">IPv6を無効化</string>
+    <string name="d_ipv6">IPv4のみに強制します。起動時はsysctlのみ変更します。</string>
+    <string name="t_nic">NICオフロードを無効化</string>
+    <string name="d_nic">ネットワークインターフェースのGRO/GSOをオフにします。</string>
+    <string name="t_irq">ネットワークIRQを固定</string>
+    <string name="d_irq">ネットワーク割り込みをビッグコアへ移動します。</string>
+    <string name="t_ksoft">ksoftirqdをブースト</string>
+    <string name="d_ksoft">ネットワークsoftirqスレッドの優先度を上げます。</string>
+    <string name="t_wifips">Wi-Fi低ジッター</string>
+    <string name="d_wifips">Wi-Fi省電力をオフにします。</string>
+    <string name="t_conntrack">conntrackを最適化</string>
+    <string name="d_conntrack">タイムアウト短縮とテーブル拡大。オフ時はカーネルのデフォルトに戻ります。</string>
+    <string name="t_tc">トラフィック制御</string>
+    <string name="d_tc">アクティブなインターフェースにCAKE、または優先バンド付きfq_codelを適用します。</string>
+    <string name="merge_networks">ネットワーク</string>
+    <string name="merge_networks_desc">統合できる有効なインターフェース。タップして速度制限を設定できます。</string>
+    <string name="merge_none">ネットワークが検出されません</string>
+    <string name="merge_no_limit">無制限</string>
+    <string name="merge_options">オプション</string>
+    <string name="merge_limit">速度制限: %1$s</string>
+    <string name="merge_limit_unit">Mbit/s (0 = 無制限)</string>
+    <string name="merge_even_split">均等分割</string>
+    <string name="merge_even_split_desc">速度ではなく、接続を均等に分配します。</string>
+    <string name="merge_use_all">すべてのネットワークを使用</string>
+    <string name="merge_use_all_desc">すべてのネットワークでIPv6を維持します。</string>
+    <string name="merge_auto_pause">自動一時停止</string>
+    <string name="merge_auto_pause_desc">ネットワークが1つだけ動作している間は統合を一時停止します。</string>
+    <string name="merge_boot">起動時に開始</string>
+    <string name="merge_boot_desc">VPNの同意が1回必要です。</string>
+    <string name="merge_vpn_note">統合はVPNとして動作するため、他のVPNと併用できません。</string>
+    <string name="cancel">キャンセル</string>
+    <string name="apps_search">アプリを検索</string>
+    <string name="apps_user">ユーザー</string>
+    <string name="apps_system">システム</string>
+    <string name="apps_block">ブロック</string>
+    <string name="apps_boost">ブースト</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="theme_system">システム</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="settings_dynamic">ダイナミックカラー</string>
+    <string name="settings_background">バックグラウンドで実行</string>
+    <string name="settings_background_desc">通知付きでチューニングデーモンを維持します。</string>
+    <string name="settings_log">アクティビティログ</string>
+    <string name="log_export">エクスポート</string>
+    <string name="log_clear">クリア</string>
+    <string name="log_empty">まだアクティビティなし</string>
+    <string name="home_card_connection">接続</string>
+    <string name="home_card_connection_online">オンライン</string>
+    <string name="home_card_connection_offline">オフライン</string>
+    <string name="home_card_root">root権限</string>
+    <string name="home_card_root_ok">付与済み</string>
+    <string name="home_card_root_missing">利用不可</string>
+    <string name="home_device_model">端末モデル</string>
+    <string name="home_device_version">PingPimpバージョン</string>
+    <string name="home_device_android">Androidバージョン</string>
+    <string name="home_device_kernel">カーネル</string>
+    <string name="home_device_chipset">チップセット</string>
+    <string name="home_score_summary">スコア %1$d · %2$d ms · ロス %3$d%%</string>
+    <string name="dev_github">GitHub</string>
+    <string name="dev_telegram">Telegram</string>
+    <string name="home_footer">\@fuckyoustan が ♥ で作成</string>
+    <string-array name="banner_messages">
+        <item>ラグのせいにする？それ、完全にスキルの問題では。</item>
+        <item>ping低すぎて未来を予知できるレベル。</item>
+        <item>回線が自分のメンタルより安定してるの、公式事実。</item>
+        <item>スクリプト使ってると思われてる。いや、PingPimpが仕事してるだけ。</item>
+        <item>2026年でラグるとか。ありえない。</item>
+        <item>草触れって言いたいけど、君のpingじゃレンダリングできないよね。</item>
+        <item>PingPimp起動中、脳はオフ、それでもチームをキャリー。</item>
+        <item>PingPimpが人生の選択肢も最適化してくれたらなあ…</item>
+        <item>今のping、学業成績より低いんだけど。まあ受け入れよう。</item>
+        <item>PingPimp搭載。あなたの言い訳は無効になりました。</item>
+        <item>ラグ？ごめん、マクドのWi-Fi語は話せないんで。</item>
+        <item>純カフェインと0%パケットロスで動いてます。</item>
+        <item>敵がチャットで泣くのが一番のBGM。</item>
+        <item>回線は快適、プレイは大混乱。完璧なバランス。</item>
+        <item>PingPimp: スクリプトキディを神様に変える、初日から。</item>
+    </string-array>
+    <string name="log_save">ログを保存</string>
+    <string name="log_save_desc">ログファイルを内部ストレージまたはDownloadフォルダに保存します。</string>
+    <string name="log_share">ログを共有</string>
+    <string name="log_share_desc">ログファイルを別のアプリで送信します。</string>
+    <string name="log_clear_row">ログをクリア</string>
+    <string name="log_clear_desc">これまでに書かれたログを削除します。</string>
+    <string name="log_saved_to">ログを %1$s に保存しました</string>
+    <string name="log_save_failed">ログファイルの保存に失敗しました。</string>
+    <string name="log_cleared">ログをクリアしました。</string>
+    <string name="apps_no_apps">アプリが見つかりません</string>
+    <string name="apps_label_system">システム</string>
+    <string name="apps_label_blocked">ブロック済み</string>
+    <string name="apps_label_boosted">ブースト済み</string>
+    <string name="apps_loading">アプリを読み込み中…</string>
+    <string name="apps_filter">フィルター</string>
+    <string name="settings_appearance">外観</string>
+    <string name="settings_banner">カスタムバナー</string>
+    <string name="settings_banner_desc">お気に入りの画像をホームバナーに設定します。</string>
+    <string name="banner_upload">アップロード</string>
+    <string name="banner_reset">リセット</string>
+    <string name="banner_updated">バナーを更新しました。</string>
+    <string name="banner_reset_done">バナーをデフォルトに戻しました。</string>
+    <string name="banner_too_large">ファイルが大きすぎます。最大5 MBです。</string>
+    <string name="banner_bad_format">非対応の形式です。JPG、PNG、WebP、GIFを使用してください。</string>
+    <string name="banner_failed">バナーの設定に失敗しました。</string>
+    <string name="settings_floating_nav">フローティングナビゲーションバー</string>
+    <string name="settings_floating_nav_desc">下部バーが浮き、スクロールすると隠れます。</string>
+    <string name="settings_language">言語</string>
+    <string name="settings_language_desc">デフォルトで端末の言語に従います。</string>
+    <string name="language_title">言語を選択</string>
+    <string name="language_system">システムのデフォルト</string>
+    <string name="home_root_value_ok">OK</string>
+    <string name="home_root_value_missing">NO</string>
+    <string name="home_root_value_checking">…</string>
+</resources>

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">دمج الشبكات</string>
+    <string name="notif_title">جارٍ دمج الشبكات</string>
+    <string name="notif_waiting">في انتظار الشبكات…</string>
+    <string name="notif_paused_title">الدمج متوقف مؤقتًا</string>
+    <string name="notif_paused">شبكة واحدة تكفي. يُستأنف الدمج عندما تصبح الشبكة الثانية جاهزة.</string>
+    <string name="stop">إيقاف</string>
+    <string name="tweak_channel">التحسينات</string>
+    <string name="tweak_title">PingPimp يضبط شبكتك الآن</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_tweaks">التحسينات</string>
+    <string name="nav_merge">الدمج</string>
+    <string name="nav_apps">التطبيقات</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="home_status">الحالة</string>
+    <string name="home_stat_score">النتيجة</string>
+    <string name="home_stat_rtt">RTT</string>
+    <string name="home_stat_loss">الفقد</string>
+    <string name="home_stat_unit_ms">%1$d مللي ثانية</string>
+    <string name="home_stat_loss_value">%1$d%%</string>
+    <string name="home_root_checking">جارٍ التحقق من صلاحيات الروت…</string>
+    <string name="home_merge">Wi-Fi + بيانات الجوال</string>
+    <string name="home_offline">غير متصل</string>
+    <string name="home_link">الاتصال</string>
+    <string name="home_score">النتيجة %1$d · RTT %2$d مللي ثانية · الفقد %3$d%%</string>
+    <string name="home_profile">ملف قائمة الانتظار</string>
+    <string name="home_auto">نشاط Smart Auto</string>
+    <string name="profile_weak">شبكة ضعيفة</string>
+    <string name="profile_low">زمن استجابة منخفض</string>
+    <string name="merge_off">متوقف</string>
+    <string name="merge_starting">جارٍ التشغيل</string>
+    <string name="merge_on">يعمل</string>
+    <string name="merge_paused">متوقف مؤقتًا</string>
+    <string name="tweaks_preset">إعداد الشبكة الجاهز</string>
+    <string name="tweaks_auto">Smart Auto</string>
+    <string name="tweaks_auto_desc">يكتشف التطبيق في المقدمة ويختار مجموعة تحسينات مناسبة.</string>
+    <string name="tweaks_toggles">التحسينات</string>
+    <string name="tweaks_tcp">التحكم في ازدحام TCP</string>
+    <string name="tcp_kernel_default">افتراضي النواة</string>
+    <string name="tweaks_dns">DNS خاص</string>
+    <string name="dns_default">افتراضي النظام</string>
+    <string name="dns_manual">مضيف DNS</string>
+    <string name="dns_wifi">DNS لـ Wi-Fi</string>
+    <string name="dns_mobile">DNS لبيانات الجوال</string>
+    <string name="dns_search">البحث عن مزوّد</string>
+    <string name="dns_custom">مضيف مخصص</string>
+    <string name="preset_default">افتراضي</string>
+    <string name="preset_game">الألعاب</string>
+    <string name="preset_download">التنزيل</string>
+    <string name="preset_streaming">البث</string>
+    <string name="preset_social">التواصل</string>
+    <string name="preset_browsing">التصفح</string>
+    <string name="preset_outdoor">في الخارج</string>
+    <string name="t_net_state">تعطيل حالة الشبكة</string>
+    <string name="d_net_state">يوقف netstats ومسح Wi-Fi الدائم والتسجيل المفصّل.</string>
+    <string name="t_saver">موفر البيانات</string>
+    <string name="d_saver">يقيد بيانات الخلفية ويحدّ من سرعة الاستقبال.</string>
+    <string name="t_ipv6">تعطيل IPv6</string>
+    <string name="d_ipv6">يفرض IPv4 فقط. عند الإقلاع يُعدَّل sysctl فقط.</string>
+    <string name="t_nic">تعطيل تسريع NIC</string>
+    <string name="d_nic">يوقف GRO/GSO على واجهات الشبكة.</string>
+    <string name="t_irq">تثبيت مقاطعات الشبكة</string>
+    <string name="d_irq">ينقل مقاطعات الشبكة إلى الأنوية الكبيرة.</string>
+    <string name="t_ksoft">تعزيز ksoftirqd</string>
+    <string name="d_ksoft">يرفع أولوية خيوط softirq الخاصة بالشبكة.</string>
+    <string name="t_wifips">تذبذب Wi-Fi منخفض</string>
+    <string name="d_wifips">يوقف توفير طاقة Wi-Fi.</string>
+    <string name="t_conntrack">تحسين conntrack</string>
+    <string name="d_conntrack">مهل أقصر وجدول أكبر. تُستعاد قيم النواة الافتراضية عند الإيقاف.</string>
+    <string name="t_tc">التحكم في حركة البيانات</string>
+    <string name="d_tc">CAKE، أو fq_codel مع نطاقات أولوية، على الواجهة النشطة.</string>
+    <string name="merge_networks">الشبكات</string>
+    <string name="merge_networks_desc">الواجهات النشطة التي يمكن دمجها — اضغط على إحداها لتحديد حد السرعة.</string>
+    <string name="merge_none">لم يتم اكتشاف أي شبكات</string>
+    <string name="merge_no_limit">بلا حد</string>
+    <string name="merge_options">الخيارات</string>
+    <string name="merge_limit">حد السرعة: %1$s</string>
+    <string name="merge_limit_unit">ميجابت/ثانية (0 = بلا حد)</string>
+    <string name="merge_even_split">تقسيم متساوٍ</string>
+    <string name="merge_even_split_desc">توزيع الاتصالات بالتساوي بدلًا من حسب السرعة.</string>
+    <string name="merge_use_all">استخدام كل الشبكات</string>
+    <string name="merge_use_all_desc">إبقاء IPv6 مفعّلًا على كل شبكة.</string>
+    <string name="merge_auto_pause">إيقاف مؤقت تلقائي</string>
+    <string name="merge_auto_pause_desc">إيقاف الدمج مؤقتًا أثناء عمل شبكة واحدة فقط.</string>
+    <string name="merge_boot">التشغيل عند الإقلاع</string>
+    <string name="merge_boot_desc">يحتاج موافقة VPN مرة واحدة.</string>
+    <string name="merge_vpn_note">يعمل الدمج كـ VPN، لذا لا يمكن تشغيله مع VPN آخر.</string>
+    <string name="cancel">إلغاء</string>
+    <string name="apps_search">البحث في التطبيقات</string>
+    <string name="apps_user">المستخدم</string>
+    <string name="apps_system">النظام</string>
+    <string name="apps_block">حظر</string>
+    <string name="apps_boost">تعزيز</string>
+    <string name="settings_theme">السمة</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="settings_dynamic">الألوان الديناميكية</string>
+    <string name="settings_background">العمل في الخلفية</string>
+    <string name="settings_background_desc">يبقي خادم الضبط يعمل مع إشعار.</string>
+    <string name="settings_log">سجل النشاط</string>
+    <string name="log_export">تصدير</string>
+    <string name="log_clear">مسح</string>
+    <string name="log_empty">لا يوجد نشاط بعد</string>
+    <string name="home_card_connection">الاتصال</string>
+    <string name="home_card_connection_online">متصل</string>
+    <string name="home_card_connection_offline">غير متصل</string>
+    <string name="home_card_root">صلاحية الروت</string>
+    <string name="home_card_root_ok">ممنوحة</string>
+    <string name="home_card_root_missing">غير متوفرة</string>
+    <string name="home_device_model">طراز الجهاز</string>
+    <string name="home_device_version">إصدار PingPimp</string>
+    <string name="home_device_android">إصدار أندرويد</string>
+    <string name="home_device_kernel">النواة</string>
+    <string name="home_device_chipset">المعالج</string>
+    <string name="home_score_summary">النتيجة %1$d · %2$d مللي ثانية · فقد %3$d%%</string>
+    <string name="dev_github">GitHub</string>
+    <string name="dev_telegram">Telegram</string>
+    <string name="home_footer">صُنع بـ ♥ بواسطة \@fuckyoustan</string>
+    <string-array name="banner_messages">
+        <item>تلوم التأخير؟ يبدو أن المشكلة في مهاراتك فعلًا.</item>
+        <item>بينغ منخفض لدرجة أنني أتنبأ بالمستقبل.</item>
+        <item>اتصالي رسميًا أكثر استقرارًا من صحتي النفسية.</item>
+        <item>يظنون أنني أستخدم سكربت. لا، هذا PingPimp يقوم بعمله.</item>
+        <item>تخيل أن تتأخر في 2026. ليس أنا.</item>
+        <item>أطلب منك لمس العشب، لكن البينغ لديك مرتفع جدًا لعرضه أصلًا.</item>
+        <item>PingPimp يعمل، العقل متوقف، وما زلت أحمل هذا الفريق.</item>
+        <item>لو كان بإمكان PingPimp تحسين قراراتي في الحياة…</item>
+        <item>بينغي أقل من معدلي الدراسي الآن. نقبل بذلك.</item>
+        <item>مدعوم من PingPimp. أعذارك لم تعد صالحة رسميًا.</item>
+        <item>تأخير؟ عذرًا، لا أتحدث لغة «واي فاي ماكدونالدز».</item>
+        <item>أعمل بالكافيين الخالص وفقدان حزم 0%.</item>
+        <item>بكاء الأعداء في المحادثة العامة هو موسيقاي المفضلة.</item>
+        <item>اتصال سلس، ولعب فوضوي. توازن مثالي.</item>
+        <item>PingPimp: يحوّل السكربت كيدز إلى آلهة منذ اليوم الأول.</item>
+    </string-array>
+    <string name="log_save">حفظ السجل</string>
+    <string name="log_save_desc">حفظ ملف السجل في التخزين الداخلي أو مجلد Download.</string>
+    <string name="log_share">مشاركة السجل</string>
+    <string name="log_share_desc">إرسال ملف السجل عبر تطبيق آخر.</string>
+    <string name="log_clear_row">مسح السجل</string>
+    <string name="log_clear_desc">حذف السجل المكتوب حتى الآن.</string>
+    <string name="log_saved_to">حُفظ السجل في %1$s</string>
+    <string name="log_save_failed">فشل حفظ ملف السجل.</string>
+    <string name="log_cleared">تم مسح السجل.</string>
+    <string name="apps_no_apps">لا توجد تطبيقات</string>
+    <string name="apps_label_system">النظام</string>
+    <string name="apps_label_blocked">محظور</string>
+    <string name="apps_label_boosted">مُعزَّز</string>
+    <string name="apps_loading">جارٍ تحميل التطبيقات…</string>
+    <string name="apps_filter">تصفية</string>
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_banner">بانر مخصص</string>
+    <string name="settings_banner_desc">ضع صورتك الخاصة كبانر للصفحة الرئيسية.</string>
+    <string name="banner_upload">رفع</string>
+    <string name="banner_reset">إعادة تعيين</string>
+    <string name="banner_updated">تم تحديث البانر.</string>
+    <string name="banner_reset_done">أُعيد البانر إلى الافتراضي.</string>
+    <string name="banner_too_large">الملف كبير جدًا. الحد الأقصى 5 ميغابايت.</string>
+    <string name="banner_bad_format">تنسيق غير مدعوم. استخدم JPG أو PNG أو WebP أو GIF.</string>
+    <string name="banner_failed">فشل تعيين البانر.</string>
+    <string name="settings_floating_nav">شريط تنقل عائم</string>
+    <string name="settings_floating_nav_desc">الشريط السفلي يطفو ويختفي عند التمرير.</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_language_desc">يتبع لغة الجهاز افتراضيًا.</string>
+    <string name="language_title">اختر اللغة</string>
+    <string name="language_system">افتراضي النظام</string>
+    <string name="home_root_value_ok">OK</string>
+    <string name="home_root_value_missing">NO</string>
+    <string name="home_root_value_checking">…</string>
+</resources>
