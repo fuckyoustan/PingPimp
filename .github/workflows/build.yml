@@ -10,6 +10,9 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      # Needed to publish the GitHub Release on tag builds.
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -30,10 +33,16 @@ jobs:
       - name: Release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Release APK will be signed with the release key."
+          else
+            echo "::warning::Signing secrets incomplete (need ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Release APK falls back to the ephemeral CI debug key."
           fi
       - name: Build APKs
         env:
@@ -41,6 +50,14 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug assembleRelease
+      - name: Show signing certificate
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort | tail -1)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk || true
+          else
+            echo "apksigner not found; skipping certificate check"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: apks
@@ -48,3 +65,15 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+      - name: Stage release APK
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          mkdir -p release-out
+          cp app/build/outputs/apk/release/app-release.apk "release-out/PingPimp-${GITHUB_REF_NAME}.apk"
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-out/*.apk
+          generate_release_notes: true
+          fail_on_unmatched_files: true
