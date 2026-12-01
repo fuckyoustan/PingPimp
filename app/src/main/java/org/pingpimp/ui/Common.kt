@@ -109,7 +109,7 @@ object Motion {
 val ScreenMargin = 16.dp
 
 /** Vertical gap between grouped cards, as in the WebUI stylesheet. */
-val CardGap = 14.dp
+val CardGap = 12.dp
 
 /**
  * Corner shape of row [index] inside a group of [count] rows, following the
@@ -498,24 +498,30 @@ fun InfoPopupCard(title: String, text: String, onDismiss: () -> Unit) {
 /* -------------------------------------------------- Reference-style stat card */
 
 /**
- * The reference screenshot's icon badge: a six-petal flower/scallop shape,
- * drawn as the union of a center circle and six petal circles so no extra
- * shape library is needed.
+ * The reference design's default icon badge: a six-petal flower/scallop
+ * shape, drawn as the union of a center circle and six petal circles so no
+ * extra shape library is needed.
  */
-private val FlowerBadgeShape = object : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density): Outline =
-        Outline.Generic(blobPath(size, petals = 6, center = 0.46f, distance = 0.38f, petal = 0.42f))
-}
+private val FlowerBadgeShape = blobShape(petals = 6, center = 0.46f, distance = 0.38f, petal = 0.42f)
+
+/** Connection card badge: the reference's soft 10-sided scalloped circle (burst). */
+val BurstBadgeShape = blobShape(petals = 10, center = 0.58f, distance = 0.34f, petal = 0.30f)
+
+/** Root card badge: the reference's 4-lobed clover / pinched squircle. */
+val CloverBadgeShape = blobShape(petals = 4, center = 0.30f, distance = 0.36f, petal = 0.40f)
 
 /**
  * The card-corner M3E scallop ("cookie"): the same petal-union technique with
- * eight softer lobes — the decoration the reference screenshot's cards keep
- * at their top-right end. The stat cards draw it at 104dp, about a sixth
- * larger than the original 88dp, and let it turn slowly ([InfoStatCard]).
+ * eight softer lobes — the decoration the reference cards keep at their
+ * top-right end. The stat cards draw it as a static wave about half the tile
+ * wide, bleeding off the rounded corner ([InfoStatCard]).
  */
-private val ScallopShape = object : Shape {
+private val ScallopShape = blobShape(petals = 8, center = 0.62f, distance = 0.42f, petal = 0.30f)
+
+/** Builds a [Shape] from [blobPath] so the whole blob family shares one factory. */
+private fun blobShape(petals: Int, center: Float, distance: Float, petal: Float): Shape = object : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density): Outline =
-        Outline.Generic(blobPath(size, petals = 8, center = 0.62f, distance = 0.42f, petal = 0.30f))
+        Outline.Generic(blobPath(size, petals, center, distance, petal))
 }
 
 /**
@@ -540,7 +546,12 @@ private fun blobPath(size: Size, petals: Int, center: Float, distance: Float, pe
     return native.asComposePath()
 }
 
-/** Flower-shaped tonal icon badge used by the reference-style stat cards. */
+/**
+ * Flower-shaped tonal icon badge used by the reference-style stat cards.
+ * The organic background blob slowly turns (12s per lap, linear) while the
+ * glyph on top stays upright and legible — the card's corner scallop is the
+ * calm, static part (see [InfoStatCard]).
+ */
 @Composable
 fun FlowerBadge(
     @DrawableRes icon: Int,
@@ -548,10 +559,15 @@ fun FlowerBadge(
     container: Color = MaterialTheme.colorScheme.primaryContainer,
     content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     badgeSize: Dp = 56.dp,
+    shape: Shape = FlowerBadgeShape,
 ) {
-    // Static by design: the badge background carries no animation, no color
-    // crossfade and no spin — the card's corner scallop is the part that
-    // moves (see [InfoStatCard]), so the icon stays calm and legible.
+    val badgeSpin = rememberInfiniteTransition(label = "badgeSpin")
+    val badgeAngle by badgeSpin.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 12_000, easing = LinearEasing)),
+        label = "badgeAngle",
+    )
     Box(
         modifier = modifier.size(badgeSize),
         contentAlignment = Alignment.Center,
@@ -559,13 +575,14 @@ fun FlowerBadge(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(container, FlowerBadgeShape),
+                .graphicsLayer { rotationZ = badgeAngle }
+                .background(container, shape),
         )
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
             tint = content,
-            modifier = Modifier.size(badgeSize * 0.55f),
+            modifier = Modifier.size(badgeSize * 0.50f),
         )
     }
 }
@@ -808,14 +825,15 @@ fun SheetOptionRow(
 }
 
 /**
- * A stat card in the reference screenshot's style ("Android version" /
- * "Security update"): a perfect rounded square — the card always keeps a 1:1
- * ratio, so the side-by-side pair reads as two balanced tiles. Inside, the
- * metrics scale with the tile: the icon's flower badge sits top-left and
- * stays perfectly still, the corner scallop bleeds off the top-right end and
- * keeps slowly turning, and a small label, a big light-weight value that
- * animates on change and muted supporting text stay pinned to the bottom on
- * the 28dp-cornered surface.
+ * A stat card in the reference design's style ("Android version" /
+ * "Security update"): a near-square tile that keeps its side equal so the
+ * side-by-side pair reads as two balanced tiles (the guide's content-based
+ * height option — its 48dp badge plus 36-40sp value need every dp a square
+ * offers on half-width phone tiles). Inside, the icon's organic badge sits
+ * top-left and slowly turns while its glyph stays upright, the corner
+ * scallop is a static wave that hugs the rounded top-right corner, and a
+ * small label, a big regular-weight value that animates on change and muted
+ * supporting text stay pinned to the bottom on the 28dp-cornered surface.
  */
 @Composable
 fun InfoStatCard(
@@ -827,62 +845,61 @@ fun InfoStatCard(
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
     iconContainer: Color = MaterialTheme.colorScheme.primaryContainer,
     iconContent: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    badgeShape: Shape = FlowerBadgeShape,
     onClick: (() -> Unit)? = null,
 ) {
-    // The corner scallop is the card's only moving part: it turns slowly and
-    // continuously (12s per lap, linear) so the tile feels alive, while the
-    // icon badge itself carries no animation at all.
-    val scallopSpin = rememberInfiniteTransition(label = "scallopSpin")
-    val scallopAngle by scallopSpin.animateFloat(
-        initialValue = 16f,
-        targetValue = 376f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 12_000, easing = LinearEasing)),
-        label = "scallopAngle",
-    )
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            // Every metric is a fraction of the square's side, so the tile
-            // stays balanced from small phones to tablets: the badge gets
-            // noticeably larger than the old fixed 40dp (about 50dp on a
-            // typical phone and capped at 64dp), and the hero value grows
-            // with the tile too.
-            val side = maxHeight
-            val inset = side * 0.085f
-            val badge = (side * 0.27f).coerceAtMost(64.dp)
-            val hero = (side.value * 0.185f).coerceAtMost(42f)
+            // Every metric is a fraction of the tile, so the pair stays
+            // balanced from small phones to tablets: the badge lands at the
+            // guide's 48dp with a 24dp glyph on a typical phone (capped at
+            // 60dp), the hero value grows with the tile (capped at 40sp),
+            // and the corner wave covers about half the card's width.
+            val inset = maxWidth * 0.085f
+            val badge = (maxWidth * 0.30f).coerceAtMost(60.dp)
+            val hero = (maxWidth.value * 0.21f).coerceAtMost(40f)
+            val scallopW = maxWidth * 0.52f
+            val scallopH = maxWidth * 0.47f
+            // The corner scallop is static by design: it hugs the top-right
+            // corner and is cut cleanly by the card's rounded shape, while
+            // the icon badge above is the card's only moving part.
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = 28.dp, y = (-33).dp)
-                    .size(104.dp)
-                    .graphicsLayer { rotationZ = scallopAngle }
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, ScallopShape),
+                    .offset(x = scallopW * 0.10f, y = -scallopH * 0.14f)
+                    .size(width = scallopW, height = scallopH)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, ScallopShape),
             )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(inset),
-                verticalArrangement = Arrangement.spacedBy(
-                    space = (side.value * 0.05f).coerceAtMost(10f).dp,
-                ),
             ) {
-                FlowerBadge(icon = icon, container = iconContainer, content = iconContent, badgeSize = badge)
+                FlowerBadge(
+                    icon = icon,
+                    container = iconContainer,
+                    content = iconContent,
+                    badgeSize = badge,
+                    shape = badgeShape,
+                )
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = stringResource(label),
                     fontSize = 14.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(6.dp))
                 AnimatedContent(
                     targetState = value,
                     transitionSpec = {
@@ -901,18 +918,19 @@ fun InfoStatCard(
                         text = v,
                         fontSize = hero.sp,
                         lineHeight = (hero * 1.1f).sp,
-                        fontWeight = FontWeight.Light,
+                        fontWeight = FontWeight.Normal,
                         color = animatedValueColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = secondary,
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 15.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

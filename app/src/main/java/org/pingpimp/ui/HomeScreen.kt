@@ -241,8 +241,7 @@ private fun ConnectionCard(
         icon = if (online) R.drawable.ic_wifi else R.drawable.ic_cell,
         modifier = modifier,
         valueColor = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-        iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-        iconContent = MaterialTheme.colorScheme.onSecondaryContainer,
+        badgeShape = BurstBadgeShape,
     )
 }
 
@@ -272,6 +271,7 @@ private fun RootCard(root: RootState, onRecheck: () -> Unit, modifier: Modifier 
         icon = R.drawable.ic_lock,
         modifier = modifier,
         valueColor = valueColor,
+        badgeShape = CloverBadgeShape,
         onClick = onRecheck,
     )
 }
@@ -324,8 +324,9 @@ private fun IdentityRow(model: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // The M3E badge: the same rotating scalloped flower container the
-        // stat cards use, so the device identity reads as one family with them.
+        // The M3E badge: a rotating scalloped flower container from the same
+        // blob family as the stat cards' burst/clover badges, so the device
+        // identity reads as one family with them.
         FlowerBadge(icon = R.drawable.ic_phone, badgeSize = 48.dp)
         Column {
             Text(
