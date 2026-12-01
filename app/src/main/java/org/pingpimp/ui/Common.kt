@@ -229,7 +229,7 @@ fun OptionRow(
     @DrawableRes icon: Int? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    info: (@StringRes Int)? = null,
+    @StringRes info: Int? = null,
     onClick: (() -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
@@ -284,7 +284,7 @@ fun SwitchRow(
     checked: Boolean,
     enabled: Boolean = true,
     @DrawableRes icon: Int? = null,
-    info: (@StringRes Int)? = null,
+    @StringRes info: Int? = null,
     onChange: (Boolean) -> Unit,
 ) {
     Row(
@@ -592,7 +592,7 @@ fun <T> SheetListRow(
     enabled: Boolean = true,
     sheetTitle: String? = null,
     @StringRes description: Int? = null,
-    info: (@StringRes Int)? = null,
+    @StringRes info: Int? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     val currentLabel = entries.firstOrNull { it.first == current }?.second
