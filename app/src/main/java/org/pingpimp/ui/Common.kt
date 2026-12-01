@@ -4,10 +4,14 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -18,7 +22,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,6 +58,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +66,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
@@ -77,6 +83,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -501,28 +508,100 @@ fun InfoPopupCard(title: String, text: String, onDismiss: () -> Unit) {
     }
 }
 
+/* ------------------------------------------------------ AZenith-style swap */
+
+/** Shared duration so the value crossfade, its blur and the color stay in step. */
+private const val BlurCrossfadeMillis = 600
+
+/** Blur radius the value crossfade passes through on its way in or out. */
+private val BlurCrossfadeRadius = 6.dp
+
+/**
+ * AZenith's BlurCrossfadeText, ported for the stat cards' hero value: the
+ * outgoing string blurs away while fading out, the incoming one resolves
+ * from the same blur while fading in, so a stat change reads as one soft
+ * motion instead of a hard glyph swap. The blur is per-content — each side
+ * of the crossfade owns its own animatable — and the screen's very first
+ * composition renders sharp instead of visibly resolving from a blur.
+ */
+@Composable
+private fun BlurCrossfadeText(
+    text: String,
+    color: Color,
+    fontSize: TextUnit,
+    lineHeight: TextUnit,
+) {
+    val firstComposition = remember { mutableStateOf(true) }
+    AnimatedContent(
+        targetState = text,
+        transitionSpec = {
+            // Let the hero's bounds travel between the two strings instead
+            // of snapping to the new width in a single frame.
+            fadeIn(animationSpec = tween(BlurCrossfadeMillis)) togetherWith
+                fadeOut(animationSpec = tween(BlurCrossfadeMillis)) using
+                SizeTransform(clip = false) { _, _ -> tween(BlurCrossfadeMillis) }
+        },
+        label = "statValue",
+    ) { v ->
+        val arriving = transition.targetState != EnterExitState.PostExit
+        val blur = remember {
+            Animatable(
+                initialValue = if (arriving && !firstComposition.value) BlurCrossfadeRadius else 0.dp,
+                typeConverter = Dp.VectorConverter,
+            )
+        }
+        LaunchedEffect(arriving) {
+            if (firstComposition.value) {
+                firstComposition.value = false
+                return@LaunchedEffect
+            }
+            blur.animateTo(
+                targetValue = if (arriving) 0.dp else BlurCrossfadeRadius,
+                animationSpec = tween(BlurCrossfadeMillis),
+            )
+        }
+        Text(
+            text = v,
+            color = color,
+            fontSize = fontSize,
+            lineHeight = lineHeight,
+            fontWeight = FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.blur(
+                radius = blur.value,
+                edgeTreatment = BlurredEdgeTreatment.Unbounded,
+            ),
+        )
+    }
+}
+
 /* -------------------------------------------------- Reference-style stat card */
 
 /**
  * The reference design's default icon badge: a six-petal flower/scallop
  * shape, drawn as the union of a center circle and six petal circles so no
- * extra shape library is needed.
+ * extra shape library is needed. The petals reach the box edge
+ * (distance + petal = 1.0), so the ink fills the badge's declared size.
  */
-private val FlowerBadgeShape = blobShape(petals = 6, center = 0.46f, distance = 0.38f, petal = 0.42f)
+private val FlowerBadgeShape = blobShape(petals = 6, center = 0.575f, distance = 0.475f, petal = 0.525f)
 
-/** Connection card badge: the reference's soft 10-sided scalloped circle (burst). */
-val BurstBadgeShape = blobShape(petals = 10, center = 0.58f, distance = 0.34f, petal = 0.30f)
+/** Connection card badge: a scallop circle with five soft, smooth petals. */
+val ScallopBadgeShape = blobShape(petals = 5, center = 0.82f, distance = 0.56f, petal = 0.44f)
 
 /** Root card badge: the reference's 4-lobed clover / pinched squircle. */
-val CloverBadgeShape = blobShape(petals = 4, center = 0.30f, distance = 0.36f, petal = 0.40f)
+val CloverBadgeShape = blobShape(petals = 4, center = 0.395f, distance = 0.474f, petal = 0.526f)
 
 /**
  * The card-corner M3E scallop ("cookie"): the same petal-union technique with
  * eight softer lobes — the decoration the reference cards keep at their
- * top-right end. The stat cards draw it as a static wave about half the tile
- * wide, bleeding off the rounded corner ([InfoStatCard]).
+ * top-right end. The stat cards draw it at 78% of the tile with the blob's
+ * center pinned on the card's top-right corner and the ink filling the whole
+ * 78% box, so exactly one 90° quadrant of the scallop — a quarter of its own
+ * size, not a quarter of the card's — is all that shows inside the rounded
+ * clip ([InfoStatCard]).
  */
-private val ScallopShape = blobShape(petals = 8, center = 0.62f, distance = 0.42f, petal = 0.30f)
+private val ScallopShape = blobShape(petals = 8, center = 0.86f, distance = 0.58f, petal = 0.42f)
 
 /** Builds a [Shape] from [blobPath] so the whole blob family shares one factory. */
 private fun blobShape(petals: Int, center: Float, distance: Float, petal: Float): Shape = object : Shape {
@@ -532,7 +611,9 @@ private fun blobShape(petals: Int, center: Float, distance: Float, petal: Float)
 
 /**
  * One blob of [petals] circles unioned around a center circle — the scalloped
- * M3E cookie family, drawn without an extra shape dependency.
+ * M3E cookie family, drawn without an extra shape dependency. Every member
+ * is proportioned so [distance] + [petal] = 1.0: the ink reaches the box's
+ * edge and the shape fills its declared size instead of undersizing it.
  */
 private fun blobPath(size: Size, petals: Int, center: Float, distance: Float, petal: Float): Path {
     val native = android.graphics.Path()
@@ -837,16 +918,16 @@ fun SheetOptionRow(
  * height option — its 48dp badge plus 36-40sp value need every dp a square
  * offers on half-width phone tiles). Inside, the icon's organic badge sits
  * top-left and slowly turns while its glyph stays upright, the corner
- * scallop is a static wave that hugs the rounded top-right corner, and a
- * small label, a big regular-weight value that animates on change and an
- * optional muted supporting line stay pinned to the bottom on the
- * 28dp-cornered surface.
+ * scallop is a static quarter-disc bleeding off the rounded top-right
+ * corner, and a small label under a big regular-weight value that swaps
+ * with the AZenith blur crossfade stays pinned to the bottom on the
+ * 28dp-cornered surface. Tapping squishes the whole tile with an
+ * expressive spring instead of the default square ripple.
  */
 @Composable
 fun InfoStatCard(
     @StringRes label: Int,
     value: String,
-    secondary: String? = null,
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
@@ -855,32 +936,58 @@ fun InfoStatCard(
     badgeShape: Shape = FlowerBadgeShape,
     onClick: (() -> Unit)? = null,
 ) {
+    // AZenith's expressive press: the tile squishes on a bouncy spring
+    // (0.52 damping, 500 stiffness) and the default indication is switched
+    // off, so the rounded card never flashes a square ripple again.
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = 0.52f, stiffness = 500f),
+        label = "statCardPress",
+    )
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                }
+            ),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             // Every metric is a fraction of the tile, so the pair stays
             // balanced from small phones to tablets: the badge lands at the
             // guide's 48dp with a 24dp glyph on a typical phone (capped at
             // 60dp), the hero value grows with the tile (capped at 40sp),
-            // and the corner wave's visible quarter is cut at the corner.
+            // and the corner scallop spans 78% of the card's width.
             val inset = maxWidth * 0.085f
             val badge = (maxWidth * 0.30f).coerceAtMost(60.dp)
             val hero = (maxWidth.value * 0.21f).coerceAtMost(40f)
-            // The corner scallop is static by design: a blob 78% of the tile
-            // whose center sits exactly on the top-right corner, so only its
-            // bottom-left quarter shows — cut cleanly by the card's rounded
-            // corner — while the icon badge is the card's only moving part.
+            // The scallop itself is 78% of the tile, but its center sits
+            // exactly on the card's top-right corner, so the rounded clip
+            // unmasks only one 90° quadrant of it: a quarter of the
+            // scallop's own size, not a quarter of the card. It stays
+            // static by design while the badge above is the only moving
+            // part.
             val scallop = maxWidth * 0.78f
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = scallop / 2, y = -scallop / 2)
+                    .offset(x = scallop * 0.5f, y = -scallop * 0.5f)
                     .size(scallop)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest, ScallopShape),
             )
@@ -907,41 +1014,17 @@ fun InfoStatCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
-                AnimatedContent(
-                    targetState = value,
-                    transitionSpec = {
-                        (fadeIn(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) +
-                            slideInVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) { it / 4 })
-                            .togetherWith(fadeOut(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)))
-                    },
-                    label = "statValue",
-                ) { v ->
-                    val animatedValueColor by animateColorAsState(
-                        targetValue = valueColor,
-                        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
-                        label = "statValueColor",
-                    )
-                    Text(
-                        text = v,
-                        fontSize = hero.sp,
-                        lineHeight = (hero * 1.1f).sp,
-                        fontWeight = FontWeight.Normal,
-                        color = animatedValueColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (!secondary.isNullOrBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = secondary,
-                        fontSize = 13.sp,
-                        lineHeight = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                val animatedValueColor by animateColorAsState(
+                    targetValue = valueColor,
+                    animationSpec = tween(BlurCrossfadeMillis),
+                    label = "statValueColor",
+                )
+                BlurCrossfadeText(
+                    text = value,
+                    color = animatedValueColor,
+                    fontSize = hero.sp,
+                    lineHeight = (hero * 1.1f).sp,
+                )
             }
         }
     }

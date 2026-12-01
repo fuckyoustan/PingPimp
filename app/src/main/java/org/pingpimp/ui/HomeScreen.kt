@@ -238,16 +238,19 @@ private fun ConnectionCard(
         icon = if (online) R.drawable.ic_wifi else R.drawable.ic_cell,
         modifier = modifier,
         valueColor = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-        badgeShape = BurstBadgeShape,
+        badgeShape = ScallopBadgeShape,
     )
 }
 
 @Composable
 private fun RootCard(root: RootState, onRecheck: () -> Unit, modifier: Modifier = Modifier) {
     val (value, valueColor) = when (root) {
-        RootState.CHECKING -> stringResource(R.string.home_root_value_checking) to MaterialTheme.colorScheme.onSurfaceVariant
-        RootState.GRANTED -> stringResource(R.string.home_root_value_ok) to MaterialTheme.colorScheme.primary
-        RootState.MISSING -> stringResource(R.string.home_root_value_missing) to MaterialTheme.colorScheme.error
+        RootState.CHECKING -> stringResource(R.string.home_root_value_checking) to
+            MaterialTheme.colorScheme.onSurfaceVariant
+        RootState.GRANTED -> stringResource(R.string.home_root_value_ok) to
+            MaterialTheme.colorScheme.primary
+        RootState.MISSING -> stringResource(R.string.home_root_value_missing) to
+            MaterialTheme.colorScheme.error
     }
     InfoStatCard(
         label = R.string.home_card_root,
