@@ -14,15 +14,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.pingpimp.MainActivity
 import org.pingpimp.PingPimpApp
 import org.pingpimp.R
 
-/** Keeps the tweak daemon alive. At boot it also runs the boot sequence before the daemon loop. */
+/**
+ * Keeps the tweak daemon alive. At boot it also runs the boot sequence before
+ * the daemon loop. While it runs it shows a silent status notification that
+ * names the preset Smart Auto is on; the Settings tab can hide that
+ * notification, in which case the service steps out of the foreground and
+ * keeps tuning without a status icon.
+ */
 class TweakService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
+    private var notifyJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -31,13 +40,39 @@ class TweakService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForeground(NOTIF_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        val engine = (application as PingPimpApp).engine
+        // Always enter the foreground first: a startForegroundService() start
+        // demands it. When the user hides the status notification we step
+        // right back out, so the contract is honoured without an icon.
+        startForeground(NOTIF_ID, notification(null), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        if (engine.store.config.value.hideNotification) hideNotification()
         if (job?.isActive != true) {
-            val engine = (application as PingPimpApp).engine
             val boot = intent?.action == ACTION_BOOT
             job = scope.launch {
                 if (boot) engine.boot()
                 engine.runDaemon()
+            }
+        }
+        if (notifyJob?.isActive != true) {
+            notifyJob = scope.launch {
+                // Follow the hide toggle and the announced preset live: the
+                // notification only gets re-posted when its content really
+                // changed, not on every status tick.
+                combine(engine.status, engine.store.config) { s, c ->
+                    Triple(c.hideNotification, c.autoMode, s.autoActivity ?: c.preset)
+                }.distinctUntilChanged().collect { (hidden, auto, preset) ->
+                    if (hidden) {
+                        hideNotification()
+                    } else {
+                        runCatching {
+                            startForeground(
+                                NOTIF_ID,
+                                notification(if (auto) preset else null),
+                                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                            )
+                        }
+                    }
+                }
             }
         }
         return START_STICKY
@@ -48,7 +83,14 @@ class TweakService : Service() {
         super.onDestroy()
     }
 
-    private fun notification(): Notification {
+    /** Leaves the foreground and drops the status notification entirely. */
+    private fun hideNotification() {
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
+    }
+
+    /** [autoPreset] names the preset Smart Auto currently runs, or null outside Smart Auto. */
+    private fun notification(autoPreset: Preset?): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.tweak_channel), NotificationManager.IMPORTANCE_LOW),
@@ -57,9 +99,20 @@ class TweakService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_power)
             .setContentTitle(getString(R.string.tweak_title))
+            .apply { autoPreset?.let { setContentText(getString(R.string.notif_auto_preset, getString(it.label())) } }
             .setContentIntent(open)
             .setOngoing(true)
             .build()
+    }
+
+    private fun Preset.label(): Int = when (this) {
+        Preset.DEFAULT -> R.string.preset_default
+        Preset.GAME -> R.string.preset_game
+        Preset.DOWNLOAD -> R.string.preset_download
+        Preset.STREAMING -> R.string.preset_streaming
+        Preset.SOCIAL -> R.string.preset_social
+        Preset.BROWSING -> R.string.preset_browsing
+        Preset.OUTDOOR -> R.string.preset_outdoor
     }
 
     companion object {

@@ -34,6 +34,7 @@ class AdaptiveEngine(
     private val kernel: KernelTuner,
     private val firewall: AppFirewall,
     private val log: TweakLog,
+    private val store: SettingsStore,
 ) {
     private val _status = MutableStateFlow(EngineStatus())
     val status: StateFlow<EngineStatus> = _status.asStateFlow()
@@ -137,23 +138,26 @@ class AdaptiveEngine(
 
     private suspend fun applyActivity(act: Preset) {
         kernel.applyPreset(act)
+        val tcp = when (act) {
+            Preset.GAME -> kernel.setTcp("westwood", "bbr", "cubic")
+            Preset.DOWNLOAD, Preset.STREAMING -> kernel.setTcp("bbr", "cubic", "reno")
+            else -> kernel.setTcp("cubic", "bbr", "reno")
+        }
+        // Smart Auto owns the preset and TCP rows while it is on: keep the
+        // stored values in step with what was just applied so the disabled
+        // rows read the live state, and the manual setup resumes from it
+        // when Smart Auto is turned off.
+        store.update { it.copy(preset = act, tcpAlgo = tcp.orEmpty()) }
         when (act) {
             Preset.GAME -> {
-                kernel.setTcp("westwood", "bbr", "cubic")
                 kernel.setNicOffloadOff(true)
                 kernel.setIrqAffinity(true)
                 kernel.setKsoftBoost(true)
                 kernel.prioritizeRadioDaemons()
                 kernel.initTrafficControl("game")
             }
-            Preset.DOWNLOAD, Preset.STREAMING -> {
-                kernel.setTcp("bbr", "cubic", "reno")
-                restoreHardware()
-            }
-            else -> {
-                kernel.setTcp("cubic", "bbr", "reno")
-                restoreHardware()
-            }
+            Preset.DOWNLOAD, Preset.STREAMING -> restoreHardware()
+            else -> restoreHardware()
         }
     }
 

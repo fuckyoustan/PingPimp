@@ -55,6 +55,8 @@ data class TweakConfig(
     val isolated: Set<String> = emptySet(),
     val boosted: Set<String> = emptySet(),
     val runInBackground: Boolean = true,
+    /** Hide the tuning daemon's silent status notification while it runs. */
+    val hideNotification: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     /** App language tag; [Language.SYSTEM] follows the device language. */

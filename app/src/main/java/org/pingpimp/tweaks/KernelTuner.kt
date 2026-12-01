@@ -50,17 +50,17 @@ class KernelTuner(
     suspend fun currentTcp(): String =
         shell.run("cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null").output.trim()
 
-    /** Sets the first algorithm in [candidates] that the kernel offers. */
-    suspend fun setTcp(vararg candidates: String): Boolean {
+    /** Sets the first algorithm in [candidates] the kernel offers; returns it, or null when none could be set. */
+    suspend fun setTcp(vararg candidates: String): String? {
         val available = availableTcp()
         for (algo in candidates) {
             if (algo in available && shell.run("echo '$algo' > /proc/sys/net/ipv4/tcp_congestion_control").ok) {
                 log.add("TCP congestion control: $algo")
-                return true
+                return algo
             }
         }
         log.add("TCP congestion control: none of ${candidates.joinToString()} could be set", LogStatus.FAILED)
-        return false
+        return null
     }
 
     suspend fun setNicOffloadOff(off: Boolean) {

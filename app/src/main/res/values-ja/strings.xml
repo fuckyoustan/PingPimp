@@ -8,6 +8,7 @@
     <string name="stop">停止</string>
     <string name="tweak_channel">チューニング</string>
     <string name="tweak_title">PingPimpがネットワークを調整中</string>
+    <string name="notif_auto_preset">スマートオート: %1$s</string>
     <string name="nav_home">ホーム</string>
     <string name="nav_tweaks">チューニング</string>
     <string name="nav_merge">統合</string>
@@ -99,6 +100,8 @@
     <string name="settings_dynamic">ダイナミックカラー</string>
     <string name="settings_background">バックグラウンドで実行</string>
     <string name="settings_background_desc">通知付きでチューニングデーモンを維持します。</string>
+    <string name="settings_hide_notif">サイレント通知を非表示</string>
+    <string name="settings_hide_notif_desc">ステータス通知なしでチューニングデーモンを実行します。非表示の間はAndroidに早めに停止される場合があります。</string>
     <string name="settings_log">アクティビティログ</string>
     <string name="log_export">エクスポート</string>
     <string name="log_clear">クリア</string>

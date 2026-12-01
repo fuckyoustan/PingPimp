@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -20,6 +21,7 @@ import org.pingpimp.merge.MergeVpnService
 import org.pingpimp.tweaks.AppRule
 import org.pingpimp.tweaks.BannerStore
 import org.pingpimp.tweaks.Language
+import org.pingpimp.tweaks.LogStatus
 import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
 import org.pingpimp.tweaks.TweakService
@@ -113,6 +115,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (on) TweakService.start(app) else TweakService.stop(app)
     }
 
+    /** Hides (or restores) the daemon's silent status notification while it runs. */
+    fun setHideNotification(on: Boolean) {
+        store.update { it.copy(hideNotification = on) }
+    }
+
     fun setTheme(mode: org.pingpimp.tweaks.ThemeMode) = store.update { it.copy(theme = mode) }
     fun setDynamicColor(on: Boolean) = store.update { it.copy(dynamicColor = on) }
 
@@ -153,52 +160,123 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun clearLog() = engine.log.clear()
 
     /**
-     * Writes the log file where the user can grab it: the shared Download
-     * folder on API 29+, otherwise the app's external files dir. Returns the
-     * display path of the saved file, or null when the write failed. Same
-     * one-shot semantics as the WebUI "Save Log" button: no realtime view.
+     * Writes the log where the user can grab it: the shared Download folder
+     * on API 29+ via MediaStore (pending-file protocol), the app's external
+     * files dir on older Androids. Returns the display path, or null when the
+     * write failed — the caller then offers the system save dialog, so the
+     * log is never lost to a picky MediaProvider.
      */
     suspend fun saveLog(context: Context): String? = withContext(Dispatchers.IO) {
         val text = engine.log.exportText()
-        try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val resolver = context.contentResolver
-                // Replace any earlier export so the file is always Download/PingPimp.log.
-                resolver.query(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    arrayOf(MediaStore.MediaColumns._ID),
-                    "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?",
-                    arrayOf(Environment.DIRECTORY_DOWNLOADS + "/", "PingPimp.log"),
-                    null,
-                )?.use { cursor ->
-                    while (cursor.moveToNext()) {
-                        val id = cursor.getLong(0)
-                        resolver.delete(
-                            MediaStore.Downloads.EXTERNAL_CONTENT_URI.buildUpon().appendPath(id.toString()).build(),
-                            null,
-                            null,
-                        )
-                    }
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                downloadUri(context, "PingPimp.log")?.let {
+                    return@withContext "${Environment.DIRECTORY_DOWNLOADS}/PingPimp.log"
                 }
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, "PingPimp.log")
-                    put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                // The canonical name may be wedged (owned by another app or a
+                // stale pending row): fall back to a fresh timestamped name.
+                val stamped = "PingPimp-${System.currentTimeMillis()}.log"
+                downloadUri(context, stamped)?.let {
+                    return@withContext "${Environment.DIRECTORY_DOWNLOADS}/$stamped"
                 }
-                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: return@withContext null
-                resolver.openOutputStream(uri)?.use { out ->
-                    out.write(text.toByteArray())
-                    out.flush()
-                } ?: return@withContext null
-                "${Environment.DIRECTORY_DOWNLOADS}/PingPimp.log"
-            } else {
+                null
+            } catch (e: Exception) {
+                engine.log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+                null
+            }
+        } else {
+            try {
                 val dir = context.getExternalFilesDir(null) ?: return@withContext null
                 val file = File(dir, "PingPimp.log")
                 file.writeText(text)
                 file.absolutePath
+            } catch (e: Exception) {
+                engine.log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+                null
             }
+        }
+    }
+
+    /**
+     * Inserts [name] into the shared Download collection, writes the export
+     * while the row is still pending (so no scanner races the write), then
+     * publishes it. Replaces our own earlier export of the same name first.
+     * Returns the finished URI, or null if this device's MediaProvider
+     * refuses the write for any reason.
+     */
+    private fun downloadUri(context: Context, name: String): Uri? {
+        val resolver = context.contentResolver
+        // Replace our own earlier export; foreign files with the same name
+        // are left alone and the system renames ours instead.
+        runCatching {
+            resolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?",
+                arrayOf(Environment.DIRECTORY_DOWNLOADS + "/", name),
+                null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(0)
+                    resolver.delete(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI.buildUpon().appendPath(id.toString()).build(),
+                        null,
+                        null,
+                    )
+                }
+            }
+        }
+        return runCatching {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return@runCatching null
+            val written = runCatching {
+                resolver.openOutputStream(uri)?.use { out ->
+                    out.write(engine.log.exportText().toByteArray())
+                    out.flush()
+                } != null
+            }.getOrDefault(false)
+            if (written) {
+                resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+                uri
+            } else {
+                resolver.delete(uri, null, null)
+                null
+            }
+        }.getOrNull()
+    }
+
+    /** Writes the export into a URI the system save dialog handed back. */
+    suspend fun writeLogTo(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        try {
+            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(engine.log.exportText().toByteArray()) } != null
         } catch (e: Exception) {
+            engine.log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+            false
+        }
+    }
+
+    /** A display name for a URI the system save dialog returned. */
+    suspend fun savedName(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment ?: "PingPimp.log"
+    }
+
+    /** Copies the export into the cache so it can be shared as a file attachment. */
+    suspend fun prepareSharedLog(context: Context): File? = withContext(Dispatchers.IO) {
+        try {
+            val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+            val file = File(dir, "PingPimp.log")
+            file.writeText(engine.log.exportText())
+            file
+        } catch (e: Exception) {
+            engine.log.add("Share log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
             null
         }
     }

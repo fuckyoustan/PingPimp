@@ -8,6 +8,7 @@
     <string name="stop">Остановить</string>
     <string name="tweak_channel">Твики</string>
     <string name="tweak_title">PingPimp настраивает вашу сеть</string>
+    <string name="notif_auto_preset">Умный авто: %1$s</string>
     <string name="nav_home">Главная</string>
     <string name="nav_tweaks">Твики</string>
     <string name="nav_merge">Объединение</string>
@@ -99,6 +100,8 @@
     <string name="settings_dynamic">Динамические цвета</string>
     <string name="settings_background">Работа в фоне</string>
     <string name="settings_background_desc">Держит демон настройки активным с уведомлением.</string>
+    <string name="settings_hide_notif">Скрыть тихое уведомление</string>
+    <string name="settings_hide_notif_desc">Запускать демон настройки без уведомления о состоянии. Пока оно скрыто, система может остановить его раньше.</string>
     <string name="settings_log">Журнал активности</string>
     <string name="log_export">Экспорт</string>
     <string name="log_clear">Очистить</string>

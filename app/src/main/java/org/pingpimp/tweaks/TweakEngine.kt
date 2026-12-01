@@ -21,7 +21,7 @@ class TweakEngine(
     private val kernel = KernelTuner(shell, scripts, store, log)
     private val firewall = AppFirewall(context, shell, log)
     private val dns = DnsController(shell, probe, log)
-    private val adaptive = AdaptiveEngine(context, shell, probe, kernel, firewall, log)
+    private val adaptive = AdaptiveEngine(context, shell, probe, kernel, firewall, log, store)
     private val lock = Mutex()
 
     val status = adaptive.status

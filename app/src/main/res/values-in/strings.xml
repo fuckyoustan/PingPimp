@@ -8,6 +8,7 @@
     <string name="stop">Berhenti</string>
     <string name="tweak_channel">Tweak</string>
     <string name="tweak_title">PingPimp sedang mengoptimalkan jaringan</string>
+    <string name="notif_auto_preset">Smart Auto: %1$s</string>
     <string name="nav_home">Beranda</string>
     <string name="nav_merge">Gabung</string>
     <string name="nav_apps">Aplikasi</string>
@@ -91,6 +92,8 @@
     <string name="settings_dynamic">Warna dinamis</string>
     <string name="settings_background">Jalan di latar belakang</string>
     <string name="settings_background_desc">Menjaga daemon tetap hidup dengan notifikasi.</string>
+    <string name="settings_hide_notif">Sembunyikan notifikasi senyap</string>
+    <string name="settings_hide_notif_desc">Jalankan daemon tuning tanpa notifikasi statusnya. Saat disembunyikan, Android bisa menghentikannya lebih cepat.</string>
     <string name="settings_log">Log aktivitas</string>
     <string name="log_export">Ekspor</string>
     <string name="log_clear">Hapus</string>

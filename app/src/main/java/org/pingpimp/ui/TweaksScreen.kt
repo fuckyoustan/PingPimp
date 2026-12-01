@@ -89,6 +89,9 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
                 SheetListRow(
                     title = R.string.tweaks_tcp,
                     icon = R.drawable.ic_bolt,
+                    // Smart Auto drives TCP alongside the preset, so the row
+                    // reads back the live value and locks while it is on.
+                    enabled = !config.autoMode,
                     current = config.tcpAlgo,
                     entries = buildList {
                         add("" to stringResource(R.string.tcp_kernel_default))
@@ -268,8 +271,11 @@ private fun DnsSheet(current: String, onDismiss: () -> Unit, onPick: (String) ->
                     )
                 }
             }
+            // The sheet's option list reads as cards in the close button's
+            // tone, separated by the same hairline gaps as page cards.
             GroupedCard(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                container = MaterialTheme.colorScheme.surfaceContainerHighest,
                 rows = optionRows,
             )
         }

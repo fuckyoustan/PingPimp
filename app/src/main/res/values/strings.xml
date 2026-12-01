@@ -9,6 +9,7 @@
     <string name="stop">Stop</string>
     <string name="tweak_channel">Tweaks</string>
     <string name="tweak_title">PingPimp is tuning your network</string>
+    <string name="notif_auto_preset">Smart Auto: %1$s</string>
     <string name="nav_home">Home</string>
     <string name="nav_tweaks">Tweaks</string>
     <string name="nav_merge">Merge</string>
@@ -101,6 +102,8 @@
     <string name="settings_dynamic">Dynamic color</string>
     <string name="settings_background">Run in background</string>
     <string name="settings_background_desc">Keeps the tuning daemon alive with a notification.</string>
+    <string name="settings_hide_notif">Hide silent notification</string>
+    <string name="settings_hide_notif_desc">Run the tuning daemon without its status notification. Android may stop it sooner while it is hidden.</string>
     <string name="settings_log">Activity log</string>
     <string name="log_export">Export</string>
     <string name="log_clear">Clear</string>

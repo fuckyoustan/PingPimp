@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.launch
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
@@ -54,13 +55,30 @@ import org.pingpimp.tweaks.ThemeMode
  * The language row follows the WebUI picker; the default is the system
  * language. The log section works like the WebUI: it only lists options, and
  * pressing Save writes the log file into the Download folder (or the app's
- * external storage on old Androids) — there is no realtime log viewer.
+ * external storage on old Androids) — there is no realtime log viewer. When
+ * the device's media store refuses the write, the system save dialog takes
+ * over so the log still lands somewhere the user can reach it.
  */
 @Composable
 fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
     val config by vm.config.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    // Last-resort save path: the system save dialog always writes wherever
+    // the user points it, whatever the MediaStore thinks of direct writes.
+    val savePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val message = if (vm.writeLogTo(context, uri)) {
+                    context.getString(R.string.log_saved_to, vm.savedName(context, uri))
+                } else {
+                    context.getString(R.string.log_save_failed)
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     val bannerPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -108,20 +126,23 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                 modifier = Modifier.padding(top = 8.dp, start = ScreenMargin, end = ScreenMargin),
                 rows = listOf(
                     {
-                        OptionRow(
-                            title = R.string.settings_banner,
-                            description = R.string.settings_banner_desc,
-                            icon = R.drawable.ic_image,
-                        )
-                    },
-                    {
-                        BannerActions(
-                            onUpload = { bannerPicker.launch("image/*") },
-                            onReset = {
-                                vm.resetCustomBanner(context)
-                                Toast.makeText(context, context.getString(R.string.banner_reset_done), Toast.LENGTH_SHORT).show()
-                            },
-                        )
+                        // The banner option and its Upload/Reset actions form
+                        // one block: no divider between them, only a single
+                        // one separating the banner section from the rows below.
+                        Column {
+                            OptionRow(
+                                title = R.string.settings_banner,
+                                description = R.string.settings_banner_desc,
+                                icon = R.drawable.ic_image,
+                            )
+                            BannerActions(
+                                onUpload = { bannerPicker.launch("image/*") },
+                                onReset = {
+                                    vm.resetCustomBanner(context)
+                                    Toast.makeText(context, context.getString(R.string.banner_reset_done), Toast.LENGTH_SHORT).show()
+                                },
+                            )
+                        }
                     },
                     {
                         SwitchRow(
@@ -151,6 +172,16 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             icon = R.drawable.ic_power,
                         ) {
                             vm.setRunInBackground(it)
+                        }
+                    },
+                    {
+                        SwitchRow(
+                            R.string.settings_hide_notif,
+                            R.string.settings_hide_notif_desc,
+                            config.hideNotification,
+                            icon = R.drawable.ic_close,
+                        ) {
+                            vm.setHideNotification(it)
                         }
                     },
                 ),
@@ -194,9 +225,17 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             onClick = {
                                 scope.launch {
                                     val path = vm.saveLog(context)
-                                    val message = path?.let { context.getString(R.string.log_saved_to, it) }
-                                        ?: context.getString(R.string.log_save_failed)
-                                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                    if (path != null) {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.log_saved_to, path),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    } else {
+                                        // MediaStore refused; the system save
+                                        // dialog decides the destination.
+                                        savePicker.launch("PingPimp.log")
+                                    }
                                 }
                             },
                             trailingContent = { Chevron() },
@@ -208,10 +247,30 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             description = R.string.log_share_desc,
                             icon = R.drawable.ic_share,
                             onClick = {
-                                val send = Intent(Intent.ACTION_SEND)
-                                    .setType("text/plain")
-                                    .putExtra(Intent.EXTRA_TEXT, vm.exportLog().takeLast(100_000))
-                                context.startActivity(Intent.createChooser(send, null))
+                                scope.launch {
+                                    val file = vm.prepareSharedLog(context)
+                                    if (file == null) {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.log_save_failed),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                        return@launch
+                                    }
+                                    val uri = FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        file,
+                                    )
+                                    val send = Intent(Intent.ACTION_SEND)
+                                        .setType("text/plain")
+                                        .putExtra(Intent.EXTRA_STREAM, uri)
+                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    context.startActivity(
+                                        Intent.createChooser(send, null)
+                                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                                    )
+                                }
                             },
                             trailingContent = { Chevron() },
                         )

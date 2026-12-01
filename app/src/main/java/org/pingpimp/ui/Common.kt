@@ -139,8 +139,9 @@ fun groupRowShape(index: Int, count: Int, outer: androidx.compose.ui.unit.Dp = 1
 }
 
 /**
- * A grouped list container: rows sit on `surfaceContainerLow` and share one
- * rounded silhouette, the way the WebUI groups related rows.
+ * A grouped list container: rows sit on [container] (surfaceContainerLow by
+ * default) and share one rounded silhouette, the way the WebUI groups related
+ * rows. The 2dp hairline gaps between rows read as the card's dividers.
  */
 @Composable
 fun GroupedCard(
@@ -148,6 +149,7 @@ fun GroupedCard(
     modifier: Modifier = Modifier,
     outer: androidx.compose.ui.unit.Dp = 16.dp,
     inner: androidx.compose.ui.unit.Dp = 5.dp,
+    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
 ) {
     if (rows.isEmpty()) return
     Column(
@@ -159,7 +161,7 @@ fun GroupedCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(groupRowShape(index, rows.size, outer, inner))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                    .background(container),
             ) {
                 row()
             }
@@ -796,8 +798,12 @@ fun <T> VenSheetPicker(
                     .padding(start = 16.dp, end = 16.dp, top = 4.dp),
             ) { tool() }
         }
+        // The dropdown list sits on the same tone as the header's round close
+        // button, so the options read as cards; the hairline gaps between
+        // them keep the divider style the page cards use.
         GroupedCard(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            container = MaterialTheme.colorScheme.surfaceContainerHighest,
             rows = entries.map { (value, text) ->
                 {
                     SheetOptionRow(
@@ -948,7 +954,9 @@ fun InfoStatCard(
     )
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // The same surface as the other page cards, so the pair blends with
+        // the rest of the UI; the corner scallop keeps its own, higher tone.
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
