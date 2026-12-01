@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -47,69 +48,56 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
     var dnsTarget by remember { mutableStateOf<DnsTarget?>(null) }
 
     LazyColumn(contentPadding = contentPadding(pad)) {
-        item { SectionHeader(R.string.tweaks_preset) }
-        item {
-            GroupedCard(
-                modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = listOf {
-                    SheetListRow(
-                        title = R.string.tweaks_preset,
-                        icon = R.drawable.ic_tune,
-                        enabled = !config.autoMode,
-                        current = config.preset,
-                        entries = Preset.entries.map { it to stringResource(it.label()) },
-                        onPick = { vm.setPreset(it) },
-                        description = R.string.tweaks_preset_desc,
-                    )
-                },
-            )
-        }
-
+        // The tab reads top-down as three blocks: Smart Auto first (it governs
+        // everything below), then the network trio — preset, TCP, DNS — in one
+        // grouped card, then the manual kernel tweaks.
         item { SectionHeader(R.string.tweaks_auto) }
         item {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = listOf {
-                    SwitchRow(R.string.tweaks_auto, R.string.tweaks_auto_desc, config.autoMode, icon = R.drawable.ic_star) {
+                    SwitchRow(
+                        R.string.tweaks_auto,
+                        R.string.tweaks_auto_desc,
+                        config.autoMode,
+                        icon = R.drawable.ic_star,
+                        info = R.string.tweaks_auto_info,
+                    ) {
                         vm.setAutoMode(it)
                     }
                 },
             )
         }
 
-        item { SectionHeader(R.string.tweaks_toggles) }
-        item {
-            GroupedCard(
-                modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = Toggle.entries.map { t ->
-                    { SwitchRow(t.title(), t.description(), config.isOn(t), icon = t.icon()) { vm.setToggle(t, it) } }
-                },
-            )
-        }
-
-        item { SectionHeader(R.string.tweaks_tcp) }
-        item {
-            GroupedCard(
-                modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = listOf {
-                    SheetListRow(
-                        title = R.string.tweaks_tcp,
-                        icon = R.drawable.ic_bolt,
-                        current = config.tcpAlgo,
-                        entries = buildList {
-                            add("" to stringResource(R.string.tcp_kernel_default))
-                            tcp.forEach { algo -> add(algo to algo) }
-                        },
-                        onPick = { vm.setTcp(it) },
-                        description = R.string.tweaks_tcp_desc,
-                    )
-                },
-            )
-        }
-
-        item { SectionHeader(R.string.tweaks_dns) }
+        item { SectionHeader(R.string.tweaks_preset) }
         item {
             val rows = mutableListOf<@Composable () -> Unit>()
+            rows += {
+                SheetListRow(
+                    title = R.string.tweaks_preset,
+                    icon = R.drawable.ic_tune,
+                    enabled = !config.autoMode,
+                    current = config.preset,
+                    entries = Preset.entries.map { it to stringResource(it.label()) },
+                    onPick = { vm.setPreset(it) },
+                    description = R.string.tweaks_preset_desc,
+                    info = R.string.tweaks_preset_info,
+                )
+            }
+            rows += {
+                SheetListRow(
+                    title = R.string.tweaks_tcp,
+                    icon = R.drawable.ic_bolt,
+                    current = config.tcpAlgo,
+                    entries = buildList {
+                        add("" to stringResource(R.string.tcp_kernel_default))
+                        tcp.forEach { algo -> add(algo to algo) }
+                    },
+                    onPick = { vm.setTcp(it) },
+                    description = R.string.tweaks_tcp_desc,
+                    info = R.string.tweaks_tcp_info,
+                )
+            }
             if (config.autoMode) {
                 rows += { DnsRow(R.string.dns_wifi, config.dnsWifi, R.drawable.ic_wifi) { dnsTarget = DnsTarget.WIFI } }
                 rows += { DnsRow(R.string.dns_mobile, config.dnsMobile, R.drawable.ic_cell) { dnsTarget = DnsTarget.MOBILE } }
@@ -117,6 +105,16 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
                 rows += { DnsRow(R.string.dns_manual, config.dnsManual, R.drawable.ic_globe) { dnsTarget = DnsTarget.MANUAL } }
             }
             GroupedCard(modifier = Modifier.padding(horizontal = ScreenMargin), rows = rows)
+        }
+
+        item { SectionHeader(R.string.tweaks_toggles) }
+        item {
+            GroupedCard(
+                modifier = Modifier.padding(horizontal = ScreenMargin),
+                rows = Toggle.entries.map { t ->
+                    { SwitchRow(t.title(), t.description(), config.isOn(t), icon = t.icon(), info = t.info()) { vm.setToggle(t, it) } }
+                },
+            )
         }
     }
 
@@ -151,7 +149,18 @@ private fun DnsRow(@StringRes label: Int, host: String, icon: Int, onClick: () -
         supportingContent = {
             Text(if (host == TweakConfig.DNS_DEFAULT) stringResource(R.string.dns_default) else host)
         },
-        trailingContent = { Chevron() },
+        trailingContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                InfoHintButton(
+                    title = stringResource(label),
+                    text = stringResource(R.string.tweaks_dns_info),
+                )
+                Chevron()
+            }
+        },
         onClick = onClick,
     )
 }
@@ -161,9 +170,13 @@ private fun DnsSheet(current: String, onDismiss: () -> Unit, onPick: (String) ->
     var query by remember { mutableStateOf("") }
     var custom by remember { mutableStateOf("") }
     val providers = remember(query) {
-        DnsProviders.all.filter { (id, host) ->
-            host.isNotEmpty() && (query.isBlank() || id.contains(query, true) || host.contains(query, true))
-        }
+        // Alphabetical by provider name; the System default row is rendered
+        // separately above this list, so it always stays pinned on top.
+        DnsProviders.all
+            .filter { (id, host) ->
+                host.isNotEmpty() && (query.isBlank() || id.contains(query, true) || host.contains(query, true))
+            }
+            .sortedBy { it.first }
     }
     // VenForce-style sheet: the picker slides away before the choice lands.
     val sheetState = rememberModalBottomSheetState()
@@ -226,6 +239,9 @@ private fun DnsSheet(current: String, onDismiss: () -> Unit, onPick: (String) ->
                     onClick = { pick(custom) },
                     enabled = custom.contains('.'),
                     shape = RoundedCornerShape(percent = 50),
+                    // Same height as the M3 text field beside it, so the apply
+                    // button reads as one control with the custom host column.
+                    modifier = Modifier.height(56.dp),
                 ) {
                     Text(stringResource(R.string.ok))
                 }

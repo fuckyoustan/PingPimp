@@ -73,7 +73,6 @@
     <string name="t_tc">Kawalan trafik</string>
     <string name="d_tc">CAKE, atau fq_codel dengan jalur keutamaan, pada antara muka aktif.</string>
     <string name="merge_networks">Rangkaian</string>
-    <string name="merge_networks_desc">Antara muka aktif yang boleh digabungkan — ketik untuk menetapkan had kelajuan.</string>
     <string name="merge_none">Tiada rangkaian dikesan</string>
     <string name="merge_no_limit">Tiada had</string>
     <string name="merge_options">Pilihan</string>
@@ -81,8 +80,6 @@
     <string name="merge_limit_unit">Mbit/s (0 = tiada had)</string>
     <string name="merge_even_split">Pembahagian sama rata</string>
     <string name="merge_even_split_desc">Membahagikan sambungan sama rata, bukan mengikut kelajuan.</string>
-    <string name="merge_use_all">Guna semua rangkaian</string>
-    <string name="merge_use_all_desc">Kekalkan IPv6 pada setiap rangkaian.</string>
     <string name="merge_auto_pause">Jeda automatik</string>
     <string name="merge_auto_pause_desc">Jeda gabungan semasa hanya satu rangkaian berfungsi.</string>
     <string name="merge_boot">Mula semasa but</string>
@@ -172,4 +169,32 @@
     <string name="home_root_value_ok">OK</string>
     <string name="home_root_value_missing">NO</string>
     <string name="home_root_value_checking">…</string>
+
+    <!-- v12.8.0: option info popups + dynamic color description -->
+    <string name="settings_dynamic_desc">Warnakan aplikasi daripada kertas dinding anda, gaya Material You.</string>
+    <string name="tweaks_auto_info">Smart Auto memerhati aplikasi di hadapan dan memilih set penalaan yang sesuai — latensi rendah untuk permainan, daya pemprosesan untuk muat turun. Semasa aktif, pratetap rangkaian mengikutinya dan DNS Wi-Fi/selular dipisahkan.</string>
+    <string name="tweaks_preset_info">Pratetap ialah himpunan penalaan kernel dan rangkaian yang sedia untuk satu kegunaan: Permainan kekalkan latensi rendah, Muat Turun utamakan daya pemprosesan, Penstriman dan Sosial imbangkan kedua-duanya, Pelayaran dan Lalai kekal dekat dengan kernel, Luar Rumah ditala untuk isyarat lemah.</string>
+    <string name="tweaks_tcp_info">Kawalan kesesakan menentukan seberapa pantas TCP boleh menghantar dan bagaimana ia bertindak balas terhadap kehilangan. Sesetengah algoritma mengejar daya pemprosesan (BBR), yang lain keadilan (Cubic). Pilih yang sesuai dengan rangkaian anda, atau kekalkan lalai kernel.</string>
+    <string name="tweaks_dns_info">DNS peribadi menyulitkan semua pertanyaan melalui DNS-over-TLS. Tetapkan satu hos agar penyelesai sama di semua tempat, atau hos berbeza untuk Wi-Fi dan selular. Lalai sistem kekal menggunakan apa yang OS gunakan.</string>
+    <string name="info_net_state">Mematikan perakaunan netstats, imbasan Wi-Fi yang sentiasa berjalan dan log kernel rangkaian yang terperinci. Jimat sedikit CPU dan bateri; pengira data dalam aplikasi lain mungkin berhenti dikemas kini.</string>
+    <string name="info_saver">Mengehadkan data latar belakang dan kadar masuk supaya tiada aplikasi boleh memenuhi talian anda. Berguna pada sambungan berkuota atau lemah; penstriman dan muat turun mungkin perlahan.</string>
+    <string name="info_ipv6">Mematikan IPv6 supaya semua sambungan kembali ke IPv4. Memperbaiki aplikasi yang tersekat pada rangkaian IPv6 rosak. Semasa boot hanya sysctl disentuh.</string>
+    <string name="info_nic">Mematikan GRO/GSO, cantuman paket kernel pada antara muka rangkaian. Paket diproses satu demi satu: CPU sedikit lebih sibuk tetapi latensi lebih rendah dan agihan lebih adil.</string>
+    <string name="info_irq">Memindahkan gangguan rangkaian ke teras besar tempat prestasi berada, bukan dibiarkan pada teras kecil. Paling ketara pada cip berbilang teras di bawah bebanan.</string>
+    <string name="info_ksoft">Menaikkan keutamaan bebenang ksoftirqd yang mengosongkan baris gilir softirq rangkaian, supaya paket yang menunggu segera dikendalikan apabila CPU sibuk.</string>
+    <string name="info_wifips">Mematikan penjimatan kuasa Wi-Fi supaya radio tidak tidur di antara paket. Bateri sedikit lebih habis, tetapi lonjakan latensi akibat penjimatan kuasa hilang.</string>
+    <string name="info_conntrack">Menala jadual penjejakan sambungan: tamat masa lebih pendek untuk koneksi mati dan jadual lebih besar, supaya sambungan baru kekal berfungsi di bawah bebanan berat. Nilai kernel kembali apabila dimatikan.</string>
+    <string name="info_tc">Membentuk trafik pada antara muka aktif dengan CAKE, atau fq_codel dengan jalur keutamaan. Baris gilir kekal pendek di bawah bebanan supaya ping stabil semasa memuat turun.</string>
+    <string name="info_even_split">Secara lalai sambungan tersebar merentasi rangkaian bergabung mengikut kelajuan. Pembahagian sama rata memberi setiap antara muka bilangan sambungan yang sama, jadi tiada talian terbiar.</string>
+    <string name="info_auto_pause">Apabila hanya satu rangkaian aktif, tiada apa untuk digabungkan dan VPN hanya membazirkan bateri. Jeda sendiri meletakkan penggabungan sehingga rangkaian kedua kembali.</string>
+    <string name="info_boot">Memulakan penggabungan secara automatik selepas boot. Android meminta izin VPN sekali sahaja — jika anda membatalkannya, buka aplikasi dan jalankan penggabungan sekali untuk memberikannya semula.</string>
+    <string name="info_theme">Cerah, gelap, atau ikut tetapan siang-malam sistem. Gelap menggunakan palet gelap pada semua skrin termasuk jalur sepanduk.</string>
+    <string name="info_banner">Menggantikan sepanduk laman utama dengan mana-mana gambar anda: JPG, PNG, WebP atau GIF, sehingga 5 MB. Set semula memulangkan seni asal.</string>
+    <string name="info_floating_nav">Bar bawah menjadi kapsul terapung yang menyorok diri ketika anda menatal ke bawah dan kembali ketika menatal ke atas, memberi lebih ruang pada senarai.</string>
+    <string name="info_dynamic">Mewarnakan semula seluruh aplikasi daripada warna kertas dinding anda, gaya Material You. Perlukan Android 12 atau lebih baru; di bawah itu palet terbina dalam digunakan.</string>
+    <string name="info_background">Mengekalkan daemon penalaan hidup selepas anda keluar dari aplikasi, dengan pemberitahuan senyap supaya Android tidak mematikannya. Mematikannya menghentikan perkhidmatan.</string>
+    <string name="info_language">Pilih bahasa aplikasi. Lalai sistem mengikut peranti; pilihan lain terus diterapkan tanpa mula semula.</string>
+    <string name="info_log_save">Menulis seluruh log aktiviti ke folder Download berkongsi sebagai PingPimp.log pada Android 10 ke atas, jika tidak ke storan aplikasi sendiri.</string>
+    <string name="info_log_share">Membuka hela kongsi sistem dengan 100 KB terakhir log sebagai teks biasa, sedia ditampal ke mana-mana.</string>
+    <string name="info_log_clear">Memadam semua yang log kumpulkan setakat ini. Tidak boleh diundur — simpan atau kongsi dahulu jika diperlukan.</string>
 </resources>

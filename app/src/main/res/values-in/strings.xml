@@ -65,7 +65,6 @@
     <string name="t_tc">Kontrol trafik</string>
     <string name="d_tc">CAKE, atau fq_codel dengan band prioritas, pada antarmuka aktif.</string>
     <string name="merge_networks">Jaringan</string>
-    <string name="merge_networks_desc">Antarmuka yang aktif dan bisa digabung — ketuk salah satu untuk mengatur batas kecepatan.</string>
     <string name="merge_none">Tidak ada jaringan terdeteksi</string>
     <string name="merge_no_limit">Tanpa batas</string>
     <string name="merge_options">Opsi</string>
@@ -73,8 +72,6 @@
     <string name="merge_limit_unit">Mbit/s (0 = tanpa batas)</string>
     <string name="merge_even_split">Bagi rata</string>
     <string name="merge_even_split_desc">Bagi koneksi sama rata, bukan berdasarkan kecepatan.</string>
-    <string name="merge_use_all">Pakai semua jaringan</string>
-    <string name="merge_use_all_desc">Biarkan IPv6 aktif di setiap jaringan.</string>
     <string name="merge_auto_pause">Jeda otomatis</string>
     <string name="merge_auto_pause_desc">Jeda penggabungan saat hanya satu jaringan yang bekerja.</string>
     <string name="merge_boot">Mulai saat boot</string>
@@ -178,4 +175,32 @@
     <string name="home_root_value_ok">OK</string>
     <string name="home_root_value_missing">NO</string>
     <string name="home_root_value_checking">…</string>
+
+    <!-- v12.8.0: option info popups + dynamic color description -->
+    <string name="settings_dynamic_desc">Warnai aplikasi dari wallpaper-mu, ala Material You.</string>
+    <string name="tweaks_auto_info">Smart Auto memantau aplikasi di depan layar dan memilih set tweak yang pas — latensi rendah untuk game, throughput untuk unduhan. Saat aktif, preset jaringan mengikutinya dan DNS Wi-Fi/seluler dipisah.</string>
+    <string name="tweaks_preset_info">Preset adalah bundel siap pakai dari tweak kernel dan jaringan untuk satu kebutuhan: Game menjaga latensi tetap rendah, Unduh mengutamakan throughput, Streaming dan Sosial menyeimbangkan keduanya, Browsing dan Bawaan dekat dengan kernel, Luar Ruangan untuk sinyal lemah.</string>
+    <string name="tweaks_tcp_info">Kontrol kemacetan menentukan seberapa cepat TCP boleh mengirim dan bagaimana ia bereaksi terhadap kehilangan paket. Sebagian algoritma mengejar throughput (BBR), yang lain keadilan (Cubic). Pilih yang cocok dengan jaringanmu, atau pakai bawaan kernel.</string>
+    <string name="tweaks_dns_info">DNS privat mengenkripsi semua permintaan lewat DNS-over-TLS. Atur satu host agar resolvernya sama di mana saja, atau host berbeda untuk Wi-Fi dan seluler. Bawaan sistem memakai apa pun yang sudah dipakai OS.</string>
+    <string name="info_net_state">Mematikan akuntansi netstats, pemindaian Wi-Fi yang selalu jalan, dan log kernel jaringan yang verbose. Menghemat sedikit CPU dan baterai; penghitung data di aplikasi lain bisa berhenti diperbarui.</string>
+    <string name="info_saver">Membatasi data latar belakang dan laju ingress agar tidak ada aplikasi yang memenuhi link-mu. Berguna di koneksi berkuota atau lemah; streaming dan unduhan bisa melambat.</string>
+    <string name="info_ipv6">Mematikan IPv6 agar semua koneksi jatuh ke IPv4. Memperbaiki aplikasi yang tersendat di jaringan dengan IPv6 rusak. Saat boot hanya sysctl yang diubah, tidak ada yang lain.</string>
+    <string name="info_nic">Mematikan GRO/GSO, penggabungan paket kernel pada antarmuka jaringan. Paket diproses satu per satu: CPU sedikit lebih sibuk, tetapi latensi lebih rendah dan pacing lebih adil.</string>
+    <string name="info_irq">Memindahkan interupsi jaringan ke core besar tempat performa berada, alih-alih dibiarkan di core kecil. Paling terasa di chipset multi-core saat beban tinggi.</string>
+    <string name="info_ksoft">Menaikkan prioritas thread ksoftirqd yang menguras antrean softirq jaringan, sehingga paket yang menunggu lebih cepat ditangani saat CPU sibuk.</string>
+    <string name="info_wifips">Mematikan hemat daya Wi-Fi agar radio tidak tidur di sela paket. Baterai sedikit lebih boros, tetapi lonjakan latensi akibat hemat daya hilang.</string>
+    <string name="info_conntrack">Menyetel tabel conntrack: timeout lebih pendek untuk koneksi mati dan tabel lebih besar, sehingga koneksi baru tetap lancar saat beban tinggi. Nilai kernel kembali saat dimatikan.</string>
+    <string name="info_tc">Membentuk trafik pada antarmuka aktif dengan CAKE, atau fq_codel dengan band prioritas. Menjaga antrean tetap pendek saat beban tinggi sehingga ping stabil saat mengunduh.</string>
+    <string name="info_even_split">Secara bawaan koneksi tersebar di jaringan gabungan berdasarkan kecepatannya. Bagi rata memberikan jumlah koneksi yang sama ke tiap antarmuka, jadi tidak ada link yang menganggur.</string>
+    <string name="info_auto_pause">Saat hanya satu jaringan yang aktif, tidak ada yang bisa digabung dan VPN hanya memakan baterai. Jeda otomatis memarkir penggabungan sampai jaringan kedua kembali.</string>
+    <string name="info_boot">Memulai penggabungan otomatis setelah boot. Android meminta izin VPN sekali — kalau kamu mencabutnya, buka aplikasi dan jalankan penggabungan sekali untuk memberi izin lagi.</string>
+    <string name="info_theme">Terang, gelap, atau ikuti pengaturan siang-malam sistem. Gelap memakai palet gelap di semua layar, termasuk strip banner.</string>
+    <string name="info_banner">Mengganti banner beranda dengan gambar apa pun yang kamu suka: JPG, PNG, WebP, atau GIF, maksimum 5 MB. Reset mengembalikan gambar bawaan.</string>
+    <string name="info_floating_nav">Bilah bawah berubah jadi pil mengapung yang menyembunyikan diri saat kamu menggulir ke bawah dan kembali saat menggulir ke atas, memberi ruang lebih untuk daftar.</string>
+    <string name="info_dynamic">Mewarnai ulang seluruh aplikasi dari warna wallpaper-mu, ala Material You. Butuh Android 12 ke atas; di bawah itu palet bawaan yang dipakai.</string>
+    <string name="info_background">Menjaga daemon penyetelan tetap hidup setelah kamu keluar dari aplikasi, dengan notifikasi tenang agar Android tidak mematikannya. Mematikannya akan menghentikan layanan.</string>
+    <string name="info_language">Pilih bahasa aplikasi. Bawaan sistem mengikuti perangkat; pilihan lain langsung diterapkan tanpa mulai ulang.</string>
+    <string name="info_log_save">Menulis seluruh log aktivitas ke folder Download bersama sebagai PingPimp.log di Android 10 ke atas, atau ke penyimpanan aplikasi di bawah itu.</string>
+    <string name="info_log_share">Membuka lembar berbagi sistem dengan 100 KB terakhir dari log sebagai teks biasa, siap ditempel ke mana saja.</string>
+    <string name="info_log_clear">Menghapus semua yang sudah dikumpulkan log sejauh ini. Tidak bisa dibatalkan — simpan atau bagikan dulu kalau masih dibutuhkan.</string>
 </resources>

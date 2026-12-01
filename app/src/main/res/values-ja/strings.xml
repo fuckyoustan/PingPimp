@@ -73,7 +73,6 @@
     <string name="t_tc">トラフィック制御</string>
     <string name="d_tc">アクティブなインターフェースにCAKE、または優先バンド付きfq_codelを適用します。</string>
     <string name="merge_networks">ネットワーク</string>
-    <string name="merge_networks_desc">統合できる有効なインターフェース。タップして速度制限を設定できます。</string>
     <string name="merge_none">ネットワークが検出されません</string>
     <string name="merge_no_limit">無制限</string>
     <string name="merge_options">オプション</string>
@@ -81,8 +80,6 @@
     <string name="merge_limit_unit">Mbit/s (0 = 無制限)</string>
     <string name="merge_even_split">均等分割</string>
     <string name="merge_even_split_desc">速度ではなく、接続を均等に分配します。</string>
-    <string name="merge_use_all">すべてのネットワークを使用</string>
-    <string name="merge_use_all_desc">すべてのネットワークでIPv6を維持します。</string>
     <string name="merge_auto_pause">自動一時停止</string>
     <string name="merge_auto_pause_desc">ネットワークが1つだけ動作している間は統合を一時停止します。</string>
     <string name="merge_boot">起動時に開始</string>
@@ -172,4 +169,32 @@
     <string name="home_root_value_ok">OK</string>
     <string name="home_root_value_missing">NO</string>
     <string name="home_root_value_checking">…</string>
+
+    <!-- v12.8.0: option info popups + dynamic color description -->
+    <string name="settings_dynamic_desc">壁紙からアプリ全体を着色するMaterial Youスタイル。</string>
+    <string name="tweaks_auto_info">Smart Autoは前面アプリを監視し、それに合う調整セットを自動で選びます——ゲームなら低遅延、ダウンロードならスループット優先。有効中はネットワークプリセットがそれに従い、Wi-FiとモバイルのDNSは別々に設定されます。</string>
+    <string name="tweaks_preset_info">プリセットは、目的別にまとめたカーネルとネットワークの調整の束です。ゲームは遅延重視、ダウンロードはスループット重視、動画とSNSはそのバランス、標準とブラウジングはカーネル準拠、屋外は電波の弱い環境向け。</string>
+    <string name="tweaks_tcp_info">輻輳制御はTCPがどれだけ速く送れるか、パケットロスにどう反応するかを決めます。スループットを追うアルゴリズム（BBR）もあれば公平性重視（Cubic）もあります。回線に合うものを選ぶか、カーネル標準のままに。</string>
+    <string name="tweaks_dns_info">プライベートDNSはすべての名前解決をDNS-over-TLSで暗号化します。ホストを1つ設定すればどこでも同じリゾルバ、Wi-Fiとモバイルで別々にも設定可能。システム標準はOSの設定をそのまま使います。</string>
+    <string name="info_net_state">netstatsの集計、常時動作するWi-Fiスキャン、冗長なネットワークログを無効化します。CPUとバッテリーを少し節約できますが、他アプリのデータカウンターは更新されなくなることがあります。</string>
+    <string name="info_saver">バックグラウンドデータを制限し受信レートに上限を設けて、どのアプリも回線を埋め尽くせないようにします。従量制や弱い回線で有効。ストリーミングやダウンロードは遅くなるかもしれません。</string>
+    <string name="info_ipv6">IPv6を無効化してすべての接続をIPv4へ戻します。壊れたIPv6環境で引っかかるアプリを直します。起動時に触るのはsysctlだけです。</string>
+    <string name="info_nic">ネットワークインターフェースのGRO/GSO（パケット統合）を無効化します。パケットは1つずつ処理され、CPU負荷はわずかに増えますが、遅延は下がり分配も公平になります。</string>
+    <string name="info_irq">ネットワーク割り込みを小核ではなく性能のある大核へ移します。マルチコアSoCが高負荷のときに最も効きます。</string>
+    <string name="info_ksoft">ネットワークのsoftirqキューを処理するksoftirqdスレッドの優先度を上げ、CPUが忙しいときも滞留パケットが早く捌かれるようにします。</string>
+    <string name="info_wifips">Wi-Fiの省電力を無効化し、無線がパケットの合間にスリープしないようにします。バッテリーはやや減りますが、省電力が引き起こす遅延スパイクは消えます。</string>
+    <string name="info_conntrack">コネクション追跡テーブルを調整します：死んだエントリのタイムアウト短縮とテーブル拡大で、高負荷でも新しい接続が失敗しなくなります。オフにすればカーネル標準値へ戻ります。</string>
+    <string name="info_tc">アクティブなインターフェースの送出トラフィックをCAKE、または優先帯付きfq_codelで整流します。負荷がかかってもキューを短く保ち、ダウンロード中もpingが安定します。</string>
+    <string name="info_even_split">既定では接続は統合した回線の速度比で分散します。均等分割は各インターフェースに同数の接続を割り当てるので、遊ぶ回線がなくなります。</string>
+    <string name="info_auto_pause">稼働中の回線が1本しかないときは統合する意味がなく、VPNを回す分バッテリーを消耗します。自動一時停止は2本目の回線が戻るまで統合を待機させます。</string>
+    <string name="info_boot">起動後に自動で統合を開始します。AndroidはVPNの同意を一度だけ求めます——取り消した場合はアプリを開いて一度統合を開始し、再度許可してください。</string>
+    <string name="info_theme">ライト、ダーク、またはシステムの昼夜設定に追従。ダークはバナーストリップも含め全画面でダークパレットを使います。</string>
+    <string name="info_banner">ホームのバナーを好きな画像に差し替えられます：JPG・PNG・WebP・GIF、最大5MB。リセットで同梱のアートワークに戻ります。</string>
+    <string name="info_floating_nav">下部バーが浮遊カプセルになり、下へスクロールすると隠れ、上へスクロールすると戻ってきて、リストに余白を与えます。</string>
+    <string name="info_dynamic">壁紙の色からアプリ全体を再着色するMaterial Youスタイル。Android 12以降が必要で、それ未満では内蔵パレットが使われます。</string>
+    <string name="info_background">アプリを離れた後も調整デーモンを存続させ、Androidに強制停止されないよう静かな通知を残します。オフにするとサービスは停止します。</string>
+    <string name="info_language">アプリの言語を選択します。システム標準は端末に追従し、それ以外の選択は再起動なしで即座に適用されます。</string>
+    <string name="info_log_save">アクティビティログ全体を、Android 10以降では共有DownloadフォルダにPingPimp.logとして書き出し、それ未満ではアプリ専用ストレージに書き出します。</string>
+    <string name="info_log_share">システムの共有シートを開き、ログの末尾100KBをプレーンテキストとして添付します。</string>
+    <string name="info_log_clear">これまでにログが収集したすべてを削除します。取り消せません——必要なら先に保存か共有を。</string>
 </resources>

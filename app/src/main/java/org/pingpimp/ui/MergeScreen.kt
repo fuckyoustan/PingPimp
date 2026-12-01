@@ -26,9 +26,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -54,7 +52,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.util.Locale
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
@@ -83,7 +80,6 @@ fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues
     val phase by Engine.phase.collectAsState()
     val stats by vm.mergeStats.collectAsState()
     val even by vm.evenSplit.collectAsState()
-    val all by vm.useAllNetworks.collectAsState()
     val pause by vm.autoPause.collectAsState()
     val boot by vm.startOnBoot.collectAsState()
     var editing by remember { mutableStateOf<Stats?>(null) }
@@ -102,26 +98,6 @@ fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues
             ) {
                 Column {
                     SectionHeader(R.string.merge_networks)
-                    // The section's short description as its own grouped card
-                    // sitting above the network list it explains.
-                    GroupedCard(
-                        modifier = Modifier.padding(horizontal = ScreenMargin),
-                        rows = listOf {
-                            GroupedRow(
-                                leadingContent = { OptionIcon(R.drawable.ic_info) },
-                                headlineContent = {
-                                    Text(
-                                        text = stringResource(R.string.merge_networks_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontSize = 13.sp,
-                                        lineHeight = 18.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                },
-                            )
-                        },
-                    )
-                    Spacer(Modifier.height(CardGap))
                     GroupedCard(
                         modifier = Modifier.padding(horizontal = ScreenMargin),
                         rows = if (stats.isEmpty()) {
@@ -151,22 +127,35 @@ fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues
                 modifier = Modifier.padding(horizontal = ScreenMargin),
                 rows = listOf(
                     {
-                        SwitchRow(R.string.merge_even_split, R.string.merge_even_split_desc, even, icon = R.drawable.ic_merge) {
+                        SwitchRow(
+                            R.string.merge_even_split,
+                            R.string.merge_even_split_desc,
+                            even,
+                            icon = R.drawable.ic_merge,
+                            info = R.string.info_even_split,
+                        ) {
                             vm.setEvenSplit(it)
                         }
                     },
                     {
-                        SwitchRow(R.string.merge_use_all, R.string.merge_use_all_desc, all, icon = R.drawable.ic_globe) {
-                            vm.setUseAllNetworks(it)
-                        }
-                    },
-                    {
-                        SwitchRow(R.string.merge_auto_pause, R.string.merge_auto_pause_desc, pause, icon = R.drawable.ic_bolt) {
+                        SwitchRow(
+                            R.string.merge_auto_pause,
+                            R.string.merge_auto_pause_desc,
+                            pause,
+                            icon = R.drawable.ic_bolt,
+                            info = R.string.info_auto_pause,
+                        ) {
                             vm.setAutoPause(it)
                         }
                     },
                     {
-                        SwitchRow(R.string.merge_boot, R.string.merge_boot_desc, boot, icon = R.drawable.ic_power) {
+                        SwitchRow(
+                            R.string.merge_boot,
+                            R.string.merge_boot_desc,
+                            boot,
+                            icon = R.drawable.ic_power,
+                            info = R.string.info_boot,
+                        ) {
                             vm.setStartOnBoot(it)
                         }
                     },

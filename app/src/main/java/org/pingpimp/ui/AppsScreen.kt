@@ -5,12 +5,19 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.util.LruCache
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,13 +30,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -199,6 +206,9 @@ fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
     val config by vm.config.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showSystem by rememberSaveable { mutableStateOf(false) }
+    // The AZenith pattern: rows are plain list items, and the isolate/boost
+    // actions only exist for the one app the user has tapped open.
+    var expandedPkg by rememberSaveable { mutableStateOf<String?>(null) }
     val shown = remember(apps, query, showSystem) {
         apps.filter {
             (showSystem || !it.system) &&
@@ -279,7 +289,14 @@ fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
                         .clip(groupRowShape(index, shown.size, outer = 26.dp, inner = 4.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
-                    AppItemRow(app, config) { rule, on ->
+                    AppItemRow(
+                        app = app,
+                        config = config,
+                        expanded = expandedPkg == app.packageName,
+                        onToggle = {
+                            expandedPkg = if (expandedPkg == app.packageName) null else app.packageName
+                        },
+                    ) { rule, on ->
                         vm.setAppRule(rule, app.packageName, on)
                     }
                 }
@@ -288,64 +305,115 @@ fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
     }
 }
 
+/**
+ * One app row in the AZenith list style: 60dp icon, a bold label, the package
+ * name, and the status chips — no inline action controls. Tapping the row
+ * expands it with the M3E emphasized expand motion and only then shows the
+ * isolate/boost actions, the way AZenith keeps its rows clean until an app
+ * is actually selected.
+ */
 @Composable
 private fun AppItemRow(
     app: AppEntry,
     config: TweakConfig,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     onRule: (AppRule, Boolean) -> Unit,
 ) {
     val blocked = app.packageName in config.isolated
     val boosted = app.packageName in config.boosted
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.padding(end = 16.dp)) {
-            AppIconImage(app, size = 60.dp)
-        }
-        Column(
-            modifier = Modifier.weight(1f),
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = app.label,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = app.packageName,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(modifier = Modifier.padding(top = 4.dp)) {
-                if (app.system) {
-                    LabelText(stringResource(R.string.apps_label_system), MaterialTheme.colorScheme.secondary)
-                }
-                if (blocked) {
-                    LabelText(stringResource(R.string.apps_label_blocked), MaterialTheme.colorScheme.error)
-                }
-                if (boosted) {
-                    LabelText(stringResource(R.string.apps_label_boosted), MaterialTheme.colorScheme.primary)
+            Box(modifier = Modifier.padding(end = 16.dp)) {
+                AppIconImage(app, size = 60.dp)
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 8.dp),
+            ) {
+                Text(
+                    text = app.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = app.packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(modifier = Modifier.padding(top = 4.dp)) {
+                    if (app.system) {
+                        LabelText(stringResource(R.string.apps_label_system), MaterialTheme.colorScheme.secondary)
+                    }
+                    if (blocked) {
+                        LabelText(stringResource(R.string.apps_label_blocked), MaterialTheme.colorScheme.error)
+                    }
+                    if (boosted) {
+                        LabelText(stringResource(R.string.apps_label_boosted), MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
+            // The expand affordance: the chevron swings 180° with a spring when
+            // the row opens, and settles back pointing down when it closes.
+            val chevronAngle by animateFloatAsState(
+                targetValue = if (expanded) 180f else 0f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium,
+                ),
+                label = "expandChevron",
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(20.dp)
+                    .graphicsLayer { rotationZ = chevronAngle },
+            )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = blocked,
-                onClick = { onRule(AppRule.ISOLATE, !blocked) },
-                label = { Text(stringResource(R.string.apps_block)) },
-            )
-            FilterChip(
-                selected = boosted,
-                onClick = { onRule(AppRule.BOOST, !boosted) },
-                label = { Text(stringResource(R.string.apps_boost)) },
-            )
+        // Isolate/boost appear only after the row is tapped open.
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) +
+                expandVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)),
+            exit = fadeOut(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)) +
+                shrinkVertically(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                MorphToggleButton(
+                    text = stringResource(R.string.apps_block),
+                    icon = R.drawable.ic_close,
+                    selected = blocked,
+                    onClick = { onRule(AppRule.ISOLATE, !blocked) },
+                    modifier = Modifier.weight(1f),
+                )
+                MorphToggleButton(
+                    text = stringResource(R.string.apps_boost),
+                    icon = R.drawable.ic_bolt,
+                    selected = boosted,
+                    onClick = { onRule(AppRule.BOOST, !boosted) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
