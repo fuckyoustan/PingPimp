@@ -100,9 +100,15 @@ object Motion {
     /** The default for most M3 transitions. */
     val Emphasized = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
+    /** AZenith's heavier settle for push/pop screen moves (upstream Transitions.kt). */
+    val ZenithDecelerate = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.85f, 0.7f, 1f)
+
     const val DurationShort4 = 200
     const val DurationMedium2 = 300
     const val DurationMedium3 = 350
+
+    /** AZenith's screen transition duration — 450ms at 1x animation scale. */
+    const val ZenithTransition = 450
 }
 
 /** Screen margin used by grouped cards and chip rows. */
@@ -832,14 +838,15 @@ fun SheetOptionRow(
  * offers on half-width phone tiles). Inside, the icon's organic badge sits
  * top-left and slowly turns while its glyph stays upright, the corner
  * scallop is a static wave that hugs the rounded top-right corner, and a
- * small label, a big regular-weight value that animates on change and muted
- * supporting text stay pinned to the bottom on the 28dp-cornered surface.
+ * small label, a big regular-weight value that animates on change and an
+ * optional muted supporting line stay pinned to the bottom on the
+ * 28dp-cornered surface.
  */
 @Composable
 fun InfoStatCard(
     @StringRes label: Int,
     value: String,
-    secondary: String,
+    secondary: String? = null,
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
@@ -861,20 +868,20 @@ fun InfoStatCard(
             // balanced from small phones to tablets: the badge lands at the
             // guide's 48dp with a 24dp glyph on a typical phone (capped at
             // 60dp), the hero value grows with the tile (capped at 40sp),
-            // and the corner wave covers about half the card's width.
+            // and the corner wave's visible quarter is cut at the corner.
             val inset = maxWidth * 0.085f
             val badge = (maxWidth * 0.30f).coerceAtMost(60.dp)
             val hero = (maxWidth.value * 0.21f).coerceAtMost(40f)
-            val scallopW = maxWidth * 0.52f
-            val scallopH = maxWidth * 0.47f
-            // The corner scallop is static by design: it hugs the top-right
-            // corner and is cut cleanly by the card's rounded shape, while
-            // the icon badge above is the card's only moving part.
+            // The corner scallop is static by design: a blob 78% of the tile
+            // whose center sits exactly on the top-right corner, so only its
+            // bottom-left quarter shows — cut cleanly by the card's rounded
+            // corner — while the icon badge is the card's only moving part.
+            val scallop = maxWidth * 0.78f
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = scallopW * 0.10f, y = -scallopH * 0.14f)
-                    .size(width = scallopW, height = scallopH)
+                    .offset(x = scallop / 2, y = -scallop / 2)
+                    .size(scallop)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest, ScallopShape),
             )
             Column(
@@ -924,15 +931,17 @@ fun InfoStatCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = secondary,
-                    fontSize = 13.sp,
-                    lineHeight = 15.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (!secondary.isNullOrBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = secondary,
+                        fontSize = 13.sp,
+                        lineHeight = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

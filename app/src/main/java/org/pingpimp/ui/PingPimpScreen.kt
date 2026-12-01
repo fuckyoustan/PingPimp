@@ -16,8 +16,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -133,24 +133,45 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
             }
         },
     ) { pad ->
-        // Screens slide a fifth of the window height with the MD3 emphasized
-        // curves: decelerate for the arriving screen, accelerate for the one
-        // leaving, so the switch reads as one continuous movement.
+        // Screen changes follow AZenith's push/pop language (upstream
+        // Transitions.kt): the arriving tab enters from half the width and
+        // scales up from 0.92 while the leaving one recedes a quarter of the
+        // width (parallax); going back mirrors it. 450ms, AZenith's heavier
+        // decelerate curve for entries and the shared accelerate curve for
+        // exits.
         AnimatedContent(
             targetState = dest,
             modifier = Modifier,
             transitionSpec = {
                 val forward = initialState.ordinal < targetState.ordinal
-                val enter = fadeIn(
-                    animationSpec = tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate),
-                ) + slideInVertically(
-                    animationSpec = tween(Motion.DurationMedium3, easing = Motion.EmphasizedDecelerate),
-                ) { full -> if (forward) full / 20 else -full / 20 }
-                val exit = fadeOut(
-                    animationSpec = tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate),
-                ) + slideOutVertically(
-                    animationSpec = tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate),
-                ) { full -> if (forward) -full / 24 else full / 24 }
+                val enter = slideInHorizontally(
+                    animationSpec = tween(Motion.ZenithTransition, easing = Motion.ZenithDecelerate),
+                    initialOffsetX = { if (forward) it / 2 else -it / 4 },
+                ) + scaleIn(
+                    animationSpec = tween(Motion.ZenithTransition, easing = Motion.ZenithDecelerate),
+                    initialScale = if (forward) 0.92f else 0.95f,
+                ) + fadeIn(
+                    animationSpec = tween(
+                        Motion.ZenithTransition / 2,
+                        easing = if (forward) Motion.EmphasizedAccelerate else Motion.ZenithDecelerate,
+                    ),
+                )
+                val exitSlide = slideOutHorizontally(
+                    animationSpec = tween(Motion.ZenithTransition, easing = Motion.EmphasizedAccelerate),
+                    targetOffsetX = { if (forward) -it / 4 else it / 2 },
+                )
+                val exit = if (forward) {
+                    exitSlide + fadeOut(
+                        animationSpec = tween(Motion.ZenithTransition / 2, easing = Motion.EmphasizedAccelerate),
+                    )
+                } else {
+                    exitSlide + scaleOut(
+                        animationSpec = tween(Motion.ZenithTransition, easing = Motion.EmphasizedAccelerate),
+                        targetScale = 0.92f,
+                    ) + fadeOut(
+                        animationSpec = tween(Motion.ZenithTransition / 2, easing = Motion.EmphasizedAccelerate),
+                    )
+                }
                 (enter togetherWith exit).using(SizeTransform(clip = false))
             },
             label = "screen",
