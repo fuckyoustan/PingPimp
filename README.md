@@ -13,7 +13,6 @@
 
 | | |
 |---|---|
-| Version | 12.0.0 |
 | Min SDK | Android 8.0 (API 26) |
 | Target SDK | Android 16 (API 36) |
 | Languages | Kotlin · Go |
