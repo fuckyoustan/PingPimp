@@ -99,7 +99,7 @@ class TweakService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_power)
             .setContentTitle(getString(R.string.tweak_title))
-            .apply { autoPreset?.let { setContentText(getString(R.string.notif_auto_preset, getString(it.label())) } }
+            .apply { autoPreset?.let { setContentText(getString(R.string.notif_auto_preset, getString(it.label()))) } }
             .setContentIntent(open)
             .setOngoing(true)
             .build()
