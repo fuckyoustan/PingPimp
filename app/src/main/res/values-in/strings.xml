@@ -194,13 +194,4 @@
     <string name="info_even_split">Secara bawaan koneksi tersebar di jaringan gabungan berdasarkan kecepatannya. Bagi rata memberikan jumlah koneksi yang sama ke tiap antarmuka, jadi tidak ada link yang menganggur.</string>
     <string name="info_auto_pause">Saat hanya satu jaringan yang aktif, tidak ada yang bisa digabung dan VPN hanya memakan baterai. Jeda otomatis memarkir penggabungan sampai jaringan kedua kembali.</string>
     <string name="info_boot">Memulai penggabungan otomatis setelah boot. Android meminta izin VPN sekali — kalau kamu mencabutnya, buka aplikasi dan jalankan penggabungan sekali untuk memberi izin lagi.</string>
-    <string name="info_theme">Terang, gelap, atau ikuti pengaturan siang-malam sistem. Gelap memakai palet gelap di semua layar, termasuk strip banner.</string>
-    <string name="info_banner">Mengganti banner beranda dengan gambar apa pun yang kamu suka: JPG, PNG, WebP, atau GIF, maksimum 5 MB. Reset mengembalikan gambar bawaan.</string>
-    <string name="info_floating_nav">Bilah bawah berubah jadi pil mengapung yang menyembunyikan diri saat kamu menggulir ke bawah dan kembali saat menggulir ke atas, memberi ruang lebih untuk daftar.</string>
-    <string name="info_dynamic">Mewarnai ulang seluruh aplikasi dari warna wallpaper-mu, ala Material You. Butuh Android 12 ke atas; di bawah itu palet bawaan yang dipakai.</string>
-    <string name="info_background">Menjaga daemon penyetelan tetap hidup setelah kamu keluar dari aplikasi, dengan notifikasi tenang agar Android tidak mematikannya. Mematikannya akan menghentikan layanan.</string>
-    <string name="info_language">Pilih bahasa aplikasi. Bawaan sistem mengikuti perangkat; pilihan lain langsung diterapkan tanpa mulai ulang.</string>
-    <string name="info_log_save">Menulis seluruh log aktivitas ke folder Download bersama sebagai PingPimp.log di Android 10 ke atas, atau ke penyimpanan aplikasi di bawah itu.</string>
-    <string name="info_log_share">Membuka lembar berbagi sistem dengan 100 KB terakhir dari log sebagai teks biasa, siap ditempel ke mana saja.</string>
-    <string name="info_log_clear">Menghapus semua yang sudah dikumpulkan log sejauh ini. Tidak bisa dibatalkan — simpan atau bagikan dulu kalau masih dibutuhkan.</string>
 </resources>

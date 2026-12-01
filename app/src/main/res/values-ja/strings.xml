@@ -188,13 +188,4 @@
     <string name="info_even_split">既定では接続は統合した回線の速度比で分散します。均等分割は各インターフェースに同数の接続を割り当てるので、遊ぶ回線がなくなります。</string>
     <string name="info_auto_pause">稼働中の回線が1本しかないときは統合する意味がなく、VPNを回す分バッテリーを消耗します。自動一時停止は2本目の回線が戻るまで統合を待機させます。</string>
     <string name="info_boot">起動後に自動で統合を開始します。AndroidはVPNの同意を一度だけ求めます——取り消した場合はアプリを開いて一度統合を開始し、再度許可してください。</string>
-    <string name="info_theme">ライト、ダーク、またはシステムの昼夜設定に追従。ダークはバナーストリップも含め全画面でダークパレットを使います。</string>
-    <string name="info_banner">ホームのバナーを好きな画像に差し替えられます：JPG・PNG・WebP・GIF、最大5MB。リセットで同梱のアートワークに戻ります。</string>
-    <string name="info_floating_nav">下部バーが浮遊カプセルになり、下へスクロールすると隠れ、上へスクロールすると戻ってきて、リストに余白を与えます。</string>
-    <string name="info_dynamic">壁紙の色からアプリ全体を再着色するMaterial Youスタイル。Android 12以降が必要で、それ未満では内蔵パレットが使われます。</string>
-    <string name="info_background">アプリを離れた後も調整デーモンを存続させ、Androidに強制停止されないよう静かな通知を残します。オフにするとサービスは停止します。</string>
-    <string name="info_language">アプリの言語を選択します。システム標準は端末に追従し、それ以外の選択は再起動なしで即座に適用されます。</string>
-    <string name="info_log_save">アクティビティログ全体を、Android 10以降では共有DownloadフォルダにPingPimp.logとして書き出し、それ未満ではアプリ専用ストレージに書き出します。</string>
-    <string name="info_log_share">システムの共有シートを開き、ログの末尾100KBをプレーンテキストとして添付します。</string>
-    <string name="info_log_clear">これまでにログが収集したすべてを削除します。取り消せません——必要なら先に保存か共有を。</string>
 </resources>

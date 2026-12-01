@@ -97,7 +97,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                         },
                         onPick = { vm.setTheme(it) },
                         description = R.string.settings_theme_desc,
-                        info = R.string.info_theme,
                     )
                 },
             )
@@ -113,7 +112,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             title = R.string.settings_banner,
                             description = R.string.settings_banner_desc,
                             icon = R.drawable.ic_image,
-                            info = R.string.info_banner,
                         )
                     },
                     {
@@ -131,7 +129,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             R.string.settings_floating_nav_desc,
                             config.floatingNav,
                             icon = R.drawable.ic_navbar,
-                            info = R.string.info_floating_nav,
                         ) {
                             vm.setFloatingNav(it)
                         }
@@ -142,7 +139,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             R.string.settings_dynamic_desc,
                             config.dynamicColor,
                             icon = R.drawable.ic_palette,
-                            info = R.string.info_dynamic,
                         ) {
                             vm.setDynamicColor(it)
                         }
@@ -153,7 +149,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             R.string.settings_background_desc,
                             config.runInBackground,
                             icon = R.drawable.ic_power,
-                            info = R.string.info_background,
                         ) {
                             vm.setRunInBackground(it)
                         }
@@ -174,7 +169,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                         current = config.language,
                         entries = Language.OPTIONS.map { tag -> tag to stringResource(languageLabel(tag)) },
                         description = R.string.settings_language_desc,
-                        info = R.string.info_language,
                         onPick = { tag ->
                             if (tag != config.language) {
                                 vm.setLanguage(tag)
@@ -197,7 +191,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             title = R.string.log_save,
                             description = R.string.log_save_desc,
                             icon = R.drawable.ic_save,
-                            info = R.string.info_log_save,
                             onClick = {
                                 scope.launch {
                                     val path = vm.saveLog(context)
@@ -214,7 +207,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             title = R.string.log_share,
                             description = R.string.log_share_desc,
                             icon = R.drawable.ic_share,
-                            info = R.string.info_log_share,
                             onClick = {
                                 val send = Intent(Intent.ACTION_SEND)
                                     .setType("text/plain")
@@ -229,7 +221,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                             title = R.string.log_clear_row,
                             description = R.string.log_clear_desc,
                             icon = R.drawable.ic_delete,
-                            info = R.string.info_log_clear,
                             onClick = {
                                 vm.clearLog()
                                 Toast.makeText(context, context.getString(R.string.log_cleared), Toast.LENGTH_SHORT).show()

@@ -246,15 +246,28 @@ fun OptionRow(
             OptionIcon(icon = it, tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column(Modifier.weight(1f)) {
-            Text(
-                text = titleText,
-                style = MaterialTheme.typography.bodyLarge,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // The info mark rides inside the title line, right after the text,
+            // so it reads as part of the option's name instead of competing
+            // with the trailing control.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = titleText,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                info?.let {
+                    InfoHintButton(
+                        title = titleText,
+                        text = stringResource(it),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
             description?.let {
                 Text(
                     text = stringResource(it),
@@ -266,9 +279,6 @@ fun OptionRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
-        info?.let {
-            InfoHintButton(title = titleText, text = stringResource(it))
         }
         trailingContent?.let {
             Box(contentAlignment = Alignment.Center) { it() }
@@ -304,13 +314,23 @@ fun SwitchRow(
             OptionIcon(icon = it, tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.bodyLarge,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                info?.let {
+                    InfoHintButton(
+                        title = stringResource(title),
+                        text = stringResource(it),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
             description?.let {
                 Text(
                     text = stringResource(it),
@@ -322,9 +342,6 @@ fun SwitchRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
-        info?.let {
-            InfoHintButton(title = stringResource(title), text = stringResource(it))
         }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
@@ -387,8 +404,9 @@ fun Chevron() {
 /* ---------------------------------------------------- Option info popup */
 
 /**
- * The small round info mark every option row carries. Tapping it opens a
- * popup card ([InfoPopupCard]) with the option's full description, so long
+ * The VenForce WebUI `.hi` info mark: a small 20dp round button with a 13dp
+ * glyph that sits right beside the option's title. Tapping it opens a popup
+ * card ([InfoPopupCard]) with the option's full description, so long
  * explanations never have to fit inside the row itself.
  */
 @Composable
@@ -396,7 +414,7 @@ fun InfoHintButton(title: String, text: String, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
-            .size(30.dp)
+            .size(20.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .clickable { open = true },
@@ -406,7 +424,7 @@ fun InfoHintButton(title: String, text: String, modifier: Modifier = Modifier) {
             painter = painterResource(R.drawable.ic_info),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(13.dp),
         )
     }
     if (open) {
@@ -490,6 +508,17 @@ private val FlowerBadgeShape = object : Shape {
 }
 
 /**
+ * The card-corner M3E scallop ("cookie"): the same petal-union technique with
+ * eight softer lobes — the decoration the reference screenshot's cards keep
+ * at their top-right end. The stat cards draw it at 104dp, about a sixth
+ * larger than the original 88dp, and let it turn slowly ([InfoStatCard]).
+ */
+private val ScallopShape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density): Outline =
+        Outline.Generic(blobPath(size, petals = 8, center = 0.62f, distance = 0.42f, petal = 0.30f))
+}
+
+/**
  * One blob of [petals] circles unioned around a center circle — the scalloped
  * M3E cookie family, drawn without an extra shape dependency.
  */
@@ -520,29 +549,9 @@ fun FlowerBadge(
     content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     badgeSize: Dp = 56.dp,
 ) {
-    // The tonal background crossfades with the MD3 emphasized curve, and the
-    // glyph itself pops in/out with a spring, so a state change (online /
-    // offline, root granted...) reads as one continuous animated badge.
-    val containerColor by animateColorAsState(
-        targetValue = container,
-        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
-        label = "badgeContainer",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = content,
-        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
-        label = "badgeContent",
-    )
-    // M3E motion: the scalloped background keeps turning slowly while the
-    // glyph stays upright, so the badge reads as a living shape rather than a
-    // static tile.
-    val spin = rememberInfiniteTransition(label = "badgeSpin")
-    val angle by spin.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 12_000, easing = LinearEasing)),
-        label = "badgeAngle",
-    )
+    // Static by design: the badge background carries no animation, no color
+    // crossfade and no spin — the card's corner scallop is the part that
+    // moves (see [InfoStatCard]), so the icon stays calm and legible.
     Box(
         modifier = modifier.size(badgeSize),
         contentAlignment = Alignment.Center,
@@ -550,26 +559,14 @@ fun FlowerBadge(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .graphicsLayer { rotationZ = angle }
-                .background(containerColor, FlowerBadgeShape),
+                .background(container, FlowerBadgeShape),
         )
-        AnimatedContent(
-            targetState = icon,
-            transitionSpec = {
-                (scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) +
-                    fadeIn(tween(Motion.DurationShort4))) togetherWith
-                    (scaleOut(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) +
-                        fadeOut(tween(Motion.DurationShort4)))
-            },
-            label = "badgeIcon",
-        ) { res ->
-            Icon(
-                painter = painterResource(res),
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(badgeSize * 0.55f),
-            )
-        }
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(badgeSize * 0.55f),
+        )
     }
 }
 
@@ -610,14 +607,24 @@ fun <T> SheetListRow(
             tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(title),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(title),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                info?.let {
+                    InfoHintButton(
+                        title = stringResource(title),
+                        text = stringResource(it),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
             description?.let {
                 Text(
                     text = stringResource(it),
@@ -629,9 +636,6 @@ fun <T> SheetListRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
-        info?.let {
-            InfoHintButton(title = stringResource(title), text = stringResource(it))
         }
         Text(
             text = currentLabel,
@@ -756,22 +760,21 @@ fun SheetOptionRow(
     modifier: Modifier = Modifier,
     supporting: String? = null,
 ) {
-    // The exact metrics of the tweaks option rows (20dp side padding, 15dp
-    // vertical padding, 16sp/500 label, 13sp supporting text), so a sheet's
-    // list reads as the same option card family as the screen behind it.
+    // The VenForce WebUI sheet row: the dropdown list keeps its own calm
+    // metrics (16dp side padding, 12dp vertical padding, 16sp label), so it
+    // reads as the reference sheet's list, not as a settings option card.
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .heightIn(min = 52.dp)
-            .padding(start = 20.dp, end = 20.dp, top = 15.dp, bottom = 15.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -807,11 +810,12 @@ fun SheetOptionRow(
 /**
  * A stat card in the reference screenshot's style ("Android version" /
  * "Security update"): a perfect rounded square — the card always keeps a 1:1
- * ratio, so the side-by-side pair reads as two balanced tiles. The flower
- * badge is the tile's hero: it sits at the top-right corner at half the
- * card's size and keeps slowly turning, while the small label, the big
- * light-weight value that animates on change, and the muted supporting text
- * stay pinned to the bottom on the 28dp-cornered surface.
+ * ratio, so the side-by-side pair reads as two balanced tiles. Inside, the
+ * metrics scale with the tile: the icon's flower badge sits top-left and
+ * stays perfectly still, the corner scallop bleeds off the top-right end and
+ * keeps slowly turning, and a small label, a big light-weight value that
+ * animates on change and muted supporting text stay pinned to the bottom on
+ * the 28dp-cornered surface.
  */
 @Composable
 fun InfoStatCard(
@@ -825,6 +829,16 @@ fun InfoStatCard(
     iconContent: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     onClick: (() -> Unit)? = null,
 ) {
+    // The corner scallop is the card's only moving part: it turns slowly and
+    // continuously (12s per lap, linear) so the tile feels alive, while the
+    // icon badge itself carries no animation at all.
+    val scallopSpin = rememberInfiniteTransition(label = "scallopSpin")
+    val scallopAngle by scallopSpin.animateFloat(
+        initialValue = 16f,
+        targetValue = 376f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 12_000, easing = LinearEasing)),
+        label = "scallopAngle",
+    )
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -835,22 +849,21 @@ fun InfoStatCard(
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             // Every metric is a fraction of the square's side, so the tile
-            // stays balanced from small phones to tablets. The flower badge
-            // owns the top-right corner at half the tile's side (capped so a
-            // tablet tile does not go absurd) and bleeds just a few percent
-            // past the card's edge, the way the corner decorations do.
+            // stays balanced from small phones to tablets: the badge gets
+            // noticeably larger than the old fixed 40dp (about 50dp on a
+            // typical phone and capped at 64dp), and the hero value grows
+            // with the tile too.
             val side = maxHeight
             val inset = side * 0.085f
-            val badge = (side * 0.5f).coerceAtMost(140.dp)
+            val badge = (side * 0.27f).coerceAtMost(64.dp)
             val hero = (side.value * 0.185f).coerceAtMost(42f)
-            FlowerBadge(
-                icon = icon,
-                container = iconContainer,
-                content = iconContent,
-                badgeSize = badge,
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = side * 0.05f, y = -(side * 0.09f)),
+                    .offset(x = 28.dp, y = (-33).dp)
+                    .size(104.dp)
+                    .graphicsLayer { rotationZ = scallopAngle }
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, ScallopShape),
             )
             Column(
                 modifier = Modifier
@@ -860,6 +873,7 @@ fun InfoStatCard(
                     space = (side.value * 0.05f).coerceAtMost(10f).dp,
                 ),
             ) {
+                FlowerBadge(icon = icon, container = iconContainer, content = iconContent, badgeSize = badge)
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = stringResource(label),

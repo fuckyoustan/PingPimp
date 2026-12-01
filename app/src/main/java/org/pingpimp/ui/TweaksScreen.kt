@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.pingpimp.MainViewModel
@@ -145,22 +146,25 @@ private enum class DnsTarget { MANUAL, WIFI, MOBILE }
 private fun DnsRow(@StringRes label: Int, host: String, icon: Int, onClick: () -> Unit) {
     GroupedRow(
         leadingContent = { OptionIcon(icon) },
-        headlineContent = { Text(stringResource(label)) },
-        supportingContent = {
-            Text(if (host == TweakConfig.DNS_DEFAULT) stringResource(R.string.dns_default) else host)
-        },
-        trailingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+        headlineContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(label),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
                 InfoHintButton(
                     title = stringResource(label),
                     text = stringResource(R.string.tweaks_dns_info),
+                    modifier = Modifier.padding(start = 6.dp),
                 )
-                Chevron()
             }
         },
+        supportingContent = {
+            Text(if (host == TweakConfig.DNS_DEFAULT) stringResource(R.string.dns_default) else host)
+        },
+        trailingContent = { Chevron() },
         onClick = onClick,
     )
 }

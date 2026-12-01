@@ -209,13 +209,4 @@
     <string name="info_even_split">By default connections spread across the merged networks by their speed. Even split hands the same number of connections to each interface instead, so neither link sits idle.</string>
     <string name="info_auto_pause">While only one network is up there is nothing to merge, and running the VPN costs battery. Pause by itself parks the merge until a second network comes back.</string>
     <string name="info_boot">Starts the merge automatically after boot. Android demands VPN consent once — if you revoked it, open the app and start the merge once to grant it again.</string>
-    <string name="info_theme">Light, dark, or follow the system\'s day-night setting. Dark uses the dark palette on every screen, including the banner strip.</string>
-    <string name="info_banner">Replaces the home banner with any picture you like: JPG, PNG, WebP or GIF, up to 5 MB. Reset returns to the bundled artwork.</string>
-    <string name="info_floating_nav">The bottom bar becomes a floating pill that tucks away while you scroll down and returns when you scroll up, giving the list more room.</string>
-    <string name="info_dynamic">Re-tints the whole app from your wallpaper colours, Material You style. Needs Android 12 or newer; below that the built-in palette is used.</string>
-    <string name="info_background">Keeps the tuning daemon alive after you leave the app, with a quiet notification so Android does not kill it. Turning it off stops the service.</string>
-    <string name="info_language">Choose the app language. System default follows the device; any other choice applies immediately, without a restart.</string>
-    <string name="info_log_save">Writes the whole activity log to the shared Download folder as PingPimp.log on Android 10 or newer, otherwise into the app\'s own storage.</string>
-    <string name="info_log_share">Opens the system share sheet with the last 100 KB of the log as plain text, ready to paste anywhere.</string>
-    <string name="info_log_clear">Deletes everything the log has collected so far. It cannot be undone — save or share it first if you need it.</string>
 </resources>

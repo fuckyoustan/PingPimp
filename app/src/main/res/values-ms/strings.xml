@@ -188,13 +188,4 @@
     <string name="info_even_split">Secara lalai sambungan tersebar merentasi rangkaian bergabung mengikut kelajuan. Pembahagian sama rata memberi setiap antara muka bilangan sambungan yang sama, jadi tiada talian terbiar.</string>
     <string name="info_auto_pause">Apabila hanya satu rangkaian aktif, tiada apa untuk digabungkan dan VPN hanya membazirkan bateri. Jeda sendiri meletakkan penggabungan sehingga rangkaian kedua kembali.</string>
     <string name="info_boot">Memulakan penggabungan secara automatik selepas boot. Android meminta izin VPN sekali sahaja — jika anda membatalkannya, buka aplikasi dan jalankan penggabungan sekali untuk memberikannya semula.</string>
-    <string name="info_theme">Cerah, gelap, atau ikut tetapan siang-malam sistem. Gelap menggunakan palet gelap pada semua skrin termasuk jalur sepanduk.</string>
-    <string name="info_banner">Menggantikan sepanduk laman utama dengan mana-mana gambar anda: JPG, PNG, WebP atau GIF, sehingga 5 MB. Set semula memulangkan seni asal.</string>
-    <string name="info_floating_nav">Bar bawah menjadi kapsul terapung yang menyorok diri ketika anda menatal ke bawah dan kembali ketika menatal ke atas, memberi lebih ruang pada senarai.</string>
-    <string name="info_dynamic">Mewarnakan semula seluruh aplikasi daripada warna kertas dinding anda, gaya Material You. Perlukan Android 12 atau lebih baru; di bawah itu palet terbina dalam digunakan.</string>
-    <string name="info_background">Mengekalkan daemon penalaan hidup selepas anda keluar dari aplikasi, dengan pemberitahuan senyap supaya Android tidak mematikannya. Mematikannya menghentikan perkhidmatan.</string>
-    <string name="info_language">Pilih bahasa aplikasi. Lalai sistem mengikut peranti; pilihan lain terus diterapkan tanpa mula semula.</string>
-    <string name="info_log_save">Menulis seluruh log aktiviti ke folder Download berkongsi sebagai PingPimp.log pada Android 10 ke atas, jika tidak ke storan aplikasi sendiri.</string>
-    <string name="info_log_share">Membuka hela kongsi sistem dengan 100 KB terakhir log sebagai teks biasa, sedia ditampal ke mana-mana.</string>
-    <string name="info_log_clear">Memadam semua yang log kumpulkan setakat ini. Tidak boleh diundur — simpan atau kongsi dahulu jika diperlukan.</string>
 </resources>
