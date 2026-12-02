@@ -3,8 +3,9 @@ for f in /data/misc/wifi/wpa_supplicant.conf /data/misc/wifi/*/wpa_supplicant.co
     [ -f "$f" ] && CONF="$f" && break
 done
 if [ -n "$CONF" ]; then
-    grep -q "p2p_disabled=1" "$CONF" || echo "p2p_disabled=1" >> "$CONF"
-    grep -q "ap_scan=1" "$CONF" || echo "ap_scan=1" >> "$CONF"
+# p2p_disabled=1 is deliberately NOT written anymore: on devices whose
+# hotspot runs as a P2P Group Owner it breaks client connections entirely.
+grep -q "ap_scan=1" "$CONF" || echo "ap_scan=1" >> "$CONF"
     echo "WPA patched $CONF"
 else
     echo "WPA absent"

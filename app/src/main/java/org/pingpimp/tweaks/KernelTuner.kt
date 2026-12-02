@@ -79,8 +79,10 @@ class KernelTuner(
 
     suspend fun setIrqAffinity(pinned: Boolean) {
         val out = scripts.run("irq.sh", if (pinned) "pin" else "restore").output
-        val failed = out.substringAfter("RESULT ", "1").trim().startsWith("1")
-        val label = if (pinned) "Set IRQ affinity to big cores" else "Restored IRQ affinity to all cores"
+        val parts = out.substringAfter("RESULT ", "1 ff").trim().split(" ")
+        val failed = parts.getOrNull(0) == "1"
+        val mask = parts.getOrNull(1) ?: "?"
+        val label = if (pinned) "IRQ affinity pinned to perf cores (mask 0x$mask)" else "IRQ affinity restored (mask 0x$mask)"
         log.add(label, if (failed) LogStatus.FAILED else LogStatus.SUCCESS)
     }
 
@@ -91,13 +93,14 @@ class KernelTuner(
         log.add(label, if (failed) LogStatus.FAILED else LogStatus.SUCCESS)
     }
 
-    /** [lowJitter] = Wi-Fi power save off. */
+    /** [lowJitter] = Wi-Fi power save off. Only client-mode interfaces are touched (see wifips.sh). */
     suspend fun setWifiLowJitter(lowJitter: Boolean) {
         val out = scripts.run("wifips.sh", if (lowJitter) "off" else "on").output
         val name = "Wi-Fi Low-Jitter"
         when {
             out.contains("UNSUPPORTED") -> log.add("$name: iw not available", LogStatus.SKIP)
-            out.startsWith("OK") -> log.add("$name: power_save ${if (lowJitter) "disabled" else "restored"}")
+            out.startsWith("OK") -> log.add("$name: power_save ${if (lowJitter) "disabled" else "restored"} on ${out.removePrefix("OK ").trim()}")
+            out.startsWith("SKIP") -> log.add("$name: no client Wi-Fi interface (hotspot active?)", LogStatus.INFO)
             else -> log.add("$name: driver rejected", LogStatus.SKIP)
         }
     }
@@ -119,10 +122,23 @@ class KernelTuner(
                     if (v.isNotEmpty()) store.putRuntime("ct_$k", v)
                 }
             }
-            val target = mapOf("max" to "32768", "tcp_est" to "600", "tcp_tw" to "30", "udp" to "15", "udp_stream" to "60")
+            // The table is never shrunk below the kernel default: a lowered max
+            // overflows with background QUIC plus tethered clients, and the kernel
+            // then drops packets outright - the hotspot stops accepting flows.
+            // Timeouts stay at or above kernel defaults so NAT flows of hotspot
+            // clients do not expire mid-session (established 3600 s vs 5-day kernel
+            // default still keeps the table lean).
+            val defMax = store.runtime("ct_max")?.toIntOrNull() ?: 32768
+            val target = mapOf(
+                "max" to defMax.coerceAtLeast(65536).toString(),
+                "tcp_est" to "3600",
+                "tcp_tw" to "60",
+                "udp" to "30",
+                "udp_stream" to "120",
+            )
             val script = files.entries.joinToString("\n") { (k, f) -> "echo '${target.getValue(k)}' > $dir/$f 2>/dev/null" }
             shell.run(script)
-            log.add("ConnTrack optimization applied")
+            log.add("ConnTrack optimization applied (max never below default)")
         } else {
             if (files.keys.all { store.runtime("ct_$it") == null }) {
                 log.add("ConnTrack: no backup to restore", LogStatus.SKIP)
@@ -192,10 +208,10 @@ class KernelTuner(
     }
 
     suspend fun clearTrafficControl() {
-        shell.run(
-            "for p in /sys/class/net/*; do n=\"\${p##*/}\"; [ \"\$n\" = lo ] && continue; " +
-                "tc qdisc del dev \"\$n\" root 2>/dev/null; done",
-        )
+        // tclear.sh skips live SoftAP interfaces on purpose.
+        val out = scripts.run("tclear.sh").output
+        val n = out.substringAfter("CLEARED ", "0").trim().toIntOrNull() ?: 0
+        log.add("Traffic control cleared on $n interfaces")
     }
 
     suspend fun bootMisc() {

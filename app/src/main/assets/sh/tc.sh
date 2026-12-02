@@ -1,6 +1,14 @@
 # $1 = activity (game|...), $2 = fq_codel limit, $3 = fq_codel flows
-IFACE=$(ip route get 1.1.1.1 2>/dev/null | awk '{print $5}' | head -n1)
-if [ -z "$IFACE" ]; then
+# Shapes the interface carrying the default route. Field 5 of "ip route get"
+# is NOT the interface (it is the gateway/table/src), so parse the token
+# after "dev" instead. A live SoftAP is never shaped: DHCP and association
+# traffic of tethered clients must not pass through a shaper.
+IFACE=$(ip route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit }}')
+ap_iface() {
+    T=$(iw dev "$1" info 2>/dev/null | awk '$1 == "type" { print $2; exit }')
+    case "$T" in AP|AP_VLAN|P2P-GO) return 0 ;; *) return 1 ;; esac
+}
+if [ -z "$IFACE" ] || ap_iface "$IFACE"; then
     echo "NOIFACE"
 else
     ACT="$1"
