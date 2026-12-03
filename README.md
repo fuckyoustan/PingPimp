@@ -60,21 +60,6 @@
 └── .github/workflows/build.yml # CI: builds engine + APK
 ```
 
-## Installation
-
-PingPimp requires a rooted Android device (Android 10+).
-
-1. Download the latest `PingPimp-vX.X.zip` from the [Releases](../../releases) page.
-2. Open your Root Manager (**KernelSU**, **Magisk**, or **APatch**).
-3. Go to the Modules tab and select `Install from storage`.
-4. Flash the `.zip` file and reboot your device.
-5. **How to use:** Open your Root Manager app, go to the Modules section, and tap on **PingPimp** to open the WebUI dashboard.
-
-## Compatibility
-* **Root:** KernelSU (Recommended for WebUI), Magisk, or APatch.
-* **OS:** Android 10 and above.
-* **Architecture:** ARM64
-
 ## Community & Support
 Got a question, bug report, or just want to hang out with fellow flashaholics? Join our community:
 
