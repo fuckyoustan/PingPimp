@@ -3,6 +3,10 @@
 # is NOT the interface (it is the gateway/table/src), so parse the token
 # after "dev" instead. A live SoftAP is never shaped: DHCP and association
 # traffic of tethered clients must not pass through a shaper.
+#
+# txqueuelen is deliberately NOT written here anymore: adapt() owns it. The
+# old 500/1000 here fought the 2000/3000 there and re-inflated the queue on
+# every tick - bufferbloat by tug of war.
 IFACE=$(ip route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit }}')
 ap_iface() {
     T=$(iw dev "$1" info 2>/dev/null | awk '$1 == "type" { print $2; exit }')
@@ -13,9 +17,12 @@ if [ -z "$IFACE" ] || ap_iface "$IFACE"; then
 else
     ACT="$1"
     if [ "$ACT" = "game" ]; then
-        LIMIT=64; FLOWS=128; INTERVAL=10ms; TARGET=1ms; TXQ=500
+        # Stay near stock fq_codel: the old target 1ms interval 10ms limit 64
+        # dropped perfectly good packets on Wi-Fi/cellular and read as lag
+        # spikes on every burst.
+        LIMIT=256; FLOWS=512; INTERVAL=50ms; TARGET=5ms
     else
-        LIMIT="$2"; FLOWS="$3"; INTERVAL=100ms; TARGET=5ms; TXQ=1000
+        LIMIT="$2"; FLOWS="$3"; INTERVAL=100ms; TARGET=5ms
     fi
     tc qdisc del dev $IFACE root 2>/dev/null
     if tc qdisc add dev lo root cake >/dev/null 2>&1; then
@@ -25,12 +32,16 @@ else
         HAS_CAKE=0
     fi
     if [ "$HAS_CAKE" -eq 1 ]; then
-        if [ "$ACT" = "game" ]; then
-            tc qdisc add dev $IFACE root handle 1: cake besteffort nat diffserv4 bandwidth 50mbit raw 2>/dev/null || \
-            tc qdisc add dev $IFACE root handle 1: cake besteffort nat 2>/dev/null
-        else
-            tc qdisc add dev $IFACE root handle 1: cake besteffort nat 2>/dev/null
-        fi
+        # diffserv (not besteffort) so the DSCP 46 marks of boosted apps land
+        # in CAKE's priority tin - besteffort ignored them, which made the
+        # whole boost path inert. No bandwidth keyword either: the old
+        # hard 50mbit game cap throttled every link faster than that; CAKE's
+        # flow isolation + AQM work fine unshaped.
+        tc qdisc add dev $IFACE root handle 1: cake diffserv4 nat 2>/dev/null || \
+        tc qdisc add dev $IFACE root handle 1: cake nat 2>/dev/null || \
+        tc qdisc add dev $IFACE root handle 1: cake 2>/dev/null
+        # fw MARK steering only works on the classful prio tree below; under
+        # CAKE the mark is inert (kept so both paths share one filter set).
         tc filter add dev $IFACE parent 1: protocol ip prio 1 handle 0x40000000/0x40000000 fw flowid 1:1 2>/dev/null
         tc filter add dev $IFACE parent 1: protocol ipv6 prio 1 handle 0x40000000/0x40000000 fw flowid 1:1 2>/dev/null
         tc filter add dev $IFACE parent 1: protocol ip prio 2 u32 match ip tos 0xb8 0xfc flowid 1:1 2>/dev/null
@@ -46,6 +57,4 @@ else
         tc filter add dev $IFACE parent 1: protocol ip prio 3 u32 match ip protocol 6 0xff match u8 0x10 0xff at 33 flowid 1:1 2>/dev/null
         echo "FQCODEL $IFACE $LIMIT $TARGET"
     fi
-    ifconfig "$IFACE" txqueuelen "$TXQ" 2>/dev/null
-    ip link set "$IFACE" txqueuelen "$TXQ" 2>/dev/null
 fi

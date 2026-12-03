@@ -4,11 +4,24 @@
 if ! command -v ethtool >/dev/null 2>&1; then
     echo "UNSUPPORTED"
 else
-    APS=$(iw dev 2>/dev/null | awk '
-        $1 == "Interface" { n = $2 }
-        $1 == "type" && ($2 == "AP" || $2 == "AP_VLAN" || $2 == "P2P-GO") { if (n != "") print n }
-    ')
+    APS=""
+    if command -v iw >/dev/null 2>&1; then
+        APS=$(iw dev 2>/dev/null | awk '
+            $1 == "Interface" { n = $2 }
+            $1 == "type" && ($2 == "AP" || $2 == "AP_VLAN" || $2 == "P2P-GO") { if (n != "") print n }
+        ')
+    fi
+    # Without iw the SoftAP interfaces are invisible: wlan* (which may well be
+    # the hotspot itself) is skipped so the tethering path is never disturbed.
     is_ap() { for a in $APS; do [ "$a" = "$1" ] && return 0; done; return 1; }
+    skip_iface() {
+        if [ -n "$APS" ]; then
+            is_ap "$1" && return 0
+            return 1
+        fi
+        case "$1" in wlan*) return 0 ;; esac
+        return 1
+    }
     if [ "$1" = "off" ]; then V=off; else V=on; fi
     ok=0
     total=0
@@ -18,7 +31,7 @@ else
             wlan*|eth*|rmnet*|ccmni*|radio*) ;;
             *) continue ;;
         esac
-        is_ap "$n" && continue
+        skip_iface "$n" && continue
         total=$((total + 1))
         ethtool -K "$n" gro $V gso $V 2>/dev/null && ok=$((ok + 1))
     done
