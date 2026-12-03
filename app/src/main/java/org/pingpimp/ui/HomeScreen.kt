@@ -200,6 +200,7 @@ private fun ConnectionCard(
         modifier = modifier,
         valueColor = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
         badgeShape = ScallopBadgeShape,
+        cornerShape = CornerScallopShape,
     )
 }
 
@@ -220,6 +221,7 @@ private fun RootCard(root: RootState, onRecheck: () -> Unit, modifier: Modifier 
         modifier = modifier,
         valueColor = valueColor,
         badgeShape = CloverBadgeShape,
+        cornerShape = CornerCloverShape,
         onClick = onRecheck,
     )
 }

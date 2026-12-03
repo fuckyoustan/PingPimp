@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -593,10 +594,30 @@ val ScallopBadgeShape = blobShape(petals = 5, center = 0.82f, distance = 0.56f, 
 /** Root card badge: the reference's 4-lobed clover / pinched squircle. */
 val CloverBadgeShape = blobShape(petals = 4, center = 0.395f, distance = 0.474f, petal = 0.526f)
 
+/**
+ * Connection card corner scallop: the same five-petal icon-background blob
+ * as [ScallopBadgeShape], rotated so one petal aims straight at the card's
+ * top-right corner. [InfoStatCard] shows only 70% of it.
+ */
+val CornerScallopShape = blobShape(petals = 5, center = 0.82f, distance = 0.56f, petal = 0.44f, rotationDeg = -45f)
+
+/**
+ * Root card corner scallop: the same four-petal clover as [CloverBadgeShape],
+ * rotated so one petal points into the card's top-right corner while the
+ * other three petals stay whole inside the tile.
+ */
+val CornerCloverShape = blobShape(petals = 4, center = 0.395f, distance = 0.474f, petal = 0.526f, rotationDeg = -45f)
+
 /** Builds a [Shape] from [blobPath] so the whole blob family shares one factory. */
-private fun blobShape(petals: Int, center: Float, distance: Float, petal: Float): Shape = object : Shape {
+private fun blobShape(
+    petals: Int,
+    center: Float,
+    distance: Float,
+    petal: Float,
+    rotationDeg: Float = 0f,
+): Shape = object : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density): Outline =
-        Outline.Generic(blobPath(size, petals, center, distance, petal))
+        Outline.Generic(blobPath(size, petals, center, distance, petal, rotationDeg))
 }
 
 /**
@@ -605,14 +626,24 @@ private fun blobShape(petals: Int, center: Float, distance: Float, petal: Float)
  * is proportioned so [distance] + [petal] = 1.0: the ink reaches the box's
  * edge and the shape fills its declared size instead of undersizing it.
  */
-private fun blobPath(size: Size, petals: Int, center: Float, distance: Float, petal: Float): Path {
+private fun blobPath(
+    size: Size,
+    petals: Int,
+    center: Float,
+    distance: Float,
+    petal: Float,
+    rotationDeg: Float = 0f,
+): Path {
     val native = android.graphics.Path()
     val cx = size.width / 2f
     val cy = size.height / 2f
     val r = min(size.width, size.height) / 2f
     native.addCircle(cx, cy, r * center, android.graphics.Path.Direction.CW)
+    // Canvas angles grow clockwise with y pointing down, so -45 degrees is
+    // the top-right diagonal — the one a corner blob aims a petal along.
+    val base = Math.toRadians(rotationDeg.toDouble())
     repeat(petals) { i ->
-        val angle = 2.0 * Math.PI * i / petals
+        val angle = base + 2.0 * Math.PI * i / petals
         val px = (cx + r * distance * Math.cos(angle)).toFloat()
         val py = (cy + r * distance * Math.sin(angle)).toFloat()
         val petalCircle = android.graphics.Path().apply { addCircle(px, py, r * petal, android.graphics.Path.Direction.CW) }
@@ -912,7 +943,8 @@ fun SheetOptionRow(
  * height option — its 48dp badge plus 36-40sp value need every dp a square
  * offers on half-width phone tiles). Inside, the icon's organic badge sits
  * top-left and slowly turns while its glyph stays upright, the top-right
- * corner blooms the same scallop family as that icon background — the
+ * corner blooms the same scallop family as that icon background at 70%
+ * visibility — the
  * connection card carries the 5-petal scallop, the root card the 4-lobe
  * clover — tone-on-tone and perfectly still, and a small
  * label under a big regular-weight value that swaps
@@ -930,6 +962,7 @@ fun InfoStatCard(
     iconContainer: Color = MaterialTheme.colorScheme.primaryContainer,
     iconContent: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     badgeShape: Shape = FlowerBadgeShape,
+    cornerShape: Shape = FlowerBadgeShape,
     onClick: (() -> Unit)? = null,
 ) {
     // AZenith's expressive press: the tile squishes on a bouncy spring
@@ -966,29 +999,33 @@ fun InfoStatCard(
                 }
             ),
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // The card face clips its decor to the surface's own rounded shape:
+        // the corner scallop deliberately bleeds past the top and right
+        // edges, and only what is inside the 28dp-rounded tile survives —
+        // the blob reads as if it grows out of the corner itself.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))) {
             // Every metric is a fraction of the tile, so the pair stays
             // balanced from small phones to tablets: the badge lands at the
             // guide's 48dp with a 24dp glyph on a typical phone (capped at
             // 60dp), the hero value grows with the tile (capped at 40sp),
-            // and the corner scallop spans 45% of the card's width.
+            // and the corner scallop spans 48% of the card's width.
             val inset = maxWidth * 0.085f
             val badge = (maxWidth * 0.30f).coerceAtMost(60.dp)
             val hero = (maxWidth.value * 0.21f).coerceAtMost(40f)
-            // The corner scallop follows the icon badge's own shape family,
-            // so the card blooms the exact silhouette of its icon background:
-            // the 5-petal scallop on the connection card, the 4-lobe clover
-            // on the root card. The blob fills its square box to the edges
-            // (distance + petal = 1.0), so a flush top-end placement makes the
-            // petals kiss the card's top and right edges and the 28dp corner
-            // clip trims the corner-side lobes - the flower grows out of the
-            // rounded corner, exactly like the badge grows out of itself.
-            val corner = maxWidth * 0.45f
+            // The corner scallop: the card's own icon-background blob — the
+            // 5-petal scallop on the connection card, the 4-lobe clover on
+            // the root card — rotated so one petal aims into the corner. The
+            // box is 68% of the tile and is pushed 30% of itself (20% of the
+            // tile) past the card's top and right edges: exactly 70% of the
+            // blob's size stays inside, the clip trims the rest away, and
+            // the corner-aimed petal leads the bloom out of the corner point.
+            val scallop = maxWidth * 0.68f
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(corner)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, badgeShape),
+                    .offset(x = scallop * 0.30f, y = -scallop * 0.30f)
+                    .size(scallop)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, cornerShape),
             )
             Column(
                 modifier = Modifier
