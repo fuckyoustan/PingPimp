@@ -273,11 +273,11 @@ private fun DnsSheet(current: String, onDismiss: () -> Unit, onPick: (String) ->
                     )
                 }
             }
-            // The sheet's option list reads as cards in the close button's
-            // tone, separated by the same hairline gaps as page cards.
+            // The sheet's option list reads as the same surface-container
+            // cards the pages use, separated by the same hairline gaps.
             GroupedCard(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                container = MaterialTheme.colorScheme.surfaceContainer,
                 rows = optionRows,
             )
         }

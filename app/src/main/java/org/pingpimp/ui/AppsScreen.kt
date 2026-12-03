@@ -169,9 +169,11 @@ private fun LabelText(text: String, color: Color) {
 }
 
 /**
- * The System/User filter as M3E shape-morphing toggle buttons
- * (m3.material.io/components/buttons): round at rest, morphing toward a
- * square while pressed, and settling square with a check when selected.
+ * The System/User filter as the WebUI module-tab pair (its Zygisk / Native
+ * buttons): two 48dp segments 6dp apart, each filling half the row. The flat
+ * surface-container-high tab carries the 26dp outer / 16dp inner silhouette,
+ * the active side fills with the primary color and springs its check in
+ * ahead of the label.
  */
 @Composable
 private fun AppFilterButtons(
@@ -181,20 +183,20 @@ private fun AppFilterButtons(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        MorphToggleButton(
+        SegmentTabButton(
             text = stringResource(R.string.apps_user),
-            icon = R.drawable.ic_android,
             selected = !showSystem,
             onClick = { if (showSystem) onPick(false) },
+            side = SegmentSide.FIRST,
             modifier = Modifier.weight(1f),
         )
-        MorphToggleButton(
+        SegmentTabButton(
             text = stringResource(R.string.apps_system),
-            icon = R.drawable.ic_core,
             selected = showSystem,
             onClick = { if (!showSystem) onPick(true) },
+            side = SegmentSide.LAST,
             modifier = Modifier.weight(1f),
         )
     }
@@ -281,7 +283,7 @@ fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
             }
         } else {
             itemsIndexed(shown, key = { _, app -> app.packageName }) { index, app ->
-                // AZenith group silhouette: 26dp outer corners, 4dp inner.
+                // WebUI group silhouette: 28dp outer corners, 7dp inner.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -292,8 +294,8 @@ fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
                                 stiffness = Spring.StiffnessLow,
                             ),
                         )
-                        .clip(groupRowShape(index, shown.size, outer = 26.dp, inner = 4.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                        .clip(groupRowShape(index, shown.size))
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
                 ) {
                     AppItemRow(
                         app = app,

@@ -126,9 +126,9 @@ val CardGap = 12.dp
 
 /**
  * Corner shape of row [index] inside a group of [count] rows, following the
- * WebUI group tokens: 16dp outer corners, 5dp inner corners.
+ * WebUI group tokens: 28dp outer corners, 7dp inner corners.
  */
-fun groupRowShape(index: Int, count: Int, outer: androidx.compose.ui.unit.Dp = 16.dp, inner: androidx.compose.ui.unit.Dp = 5.dp): Shape {
+fun groupRowShape(index: Int, count: Int, outer: androidx.compose.ui.unit.Dp = 28.dp, inner: androidx.compose.ui.unit.Dp = 7.dp): Shape {
     return when {
         count <= 1 -> RoundedCornerShape(outer)
         index == 0 && index == count - 1 -> RoundedCornerShape(outer)
@@ -139,7 +139,7 @@ fun groupRowShape(index: Int, count: Int, outer: androidx.compose.ui.unit.Dp = 1
 }
 
 /**
- * A grouped list container: rows sit on [container] (surfaceContainerLow by
+ * A grouped list container: rows sit on [container] (surfaceContainer by
  * default) and share one rounded silhouette, the way the WebUI groups related
  * rows. The 2dp hairline gaps between rows read as the card's dividers.
  */
@@ -147,9 +147,9 @@ fun groupRowShape(index: Int, count: Int, outer: androidx.compose.ui.unit.Dp = 1
 fun GroupedCard(
     rows: List<@Composable () -> Unit>,
     modifier: Modifier = Modifier,
-    outer: androidx.compose.ui.unit.Dp = 16.dp,
-    inner: androidx.compose.ui.unit.Dp = 5.dp,
-    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    outer: androidx.compose.ui.unit.Dp = 28.dp,
+    inner: androidx.compose.ui.unit.Dp = 7.dp,
+    container: Color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
     if (rows.isEmpty()) return
     Column(
@@ -458,7 +458,9 @@ fun InfoHintButton(title: String, text: String, modifier: Modifier = Modifier) {
 fun InfoPopupCard(title: String, text: String, onDismiss: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        // The WebUI dialog surface: cards that float above the page sit one
+        // tone higher than the surface-container page cards.
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
@@ -792,7 +794,7 @@ fun <T> SheetListRow(
  * sheet with a grab handle, a bold header carrying the setting name and a
  * round close button, optional [tools] between the header and the list, and
  * the options rendered with the exact same grouped-card silhouette the main
- * screens use (rows on surfaceContainerLow with 16dp/5dp grouped corners and
+ * screens use (rows on surfaceContainer with 28dp/7dp grouped corners and
  * hairline gaps) with a check springing in on the active entry. Picking an
  * option slides the sheet away first, the way the WebUI sheet does.
  */
@@ -817,12 +819,12 @@ fun <T> VenSheetPicker(
                     .padding(start = 16.dp, end = 16.dp, top = 4.dp),
             ) { tool() }
         }
-        // The dropdown list sits on the same tone as the header's round close
-        // button, so the options read as cards; the hairline gaps between
-        // them keep the divider style the page cards use.
+        // The dropdown list sits on the page-card tone so the options read
+        // as the same surface-container cards every page uses; the hairline
+        // gaps between them keep the divider style the page cards use.
         GroupedCard(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-            container = MaterialTheme.colorScheme.surfaceContainerHighest,
+            container = MaterialTheme.colorScheme.surfaceContainer,
             rows = entries.map { (value, text) ->
                 {
                     SheetOptionRow(
@@ -977,9 +979,10 @@ fun InfoStatCard(
     )
     Surface(
         shape = RoundedCornerShape(28.dp),
-        // The same surface as the other page cards, so the pair blends with
-        // the rest of the UI; the corner scallop keeps its own, higher tone.
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        // The same surface as the WebUI page cards (surface-container), so
+        // the pair blends with the rest of the UI; the corner scallop keeps
+        // its own, higher tone.
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
@@ -1171,6 +1174,134 @@ fun MorphToggleButton(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/* ----------------------------------------------- WebUI module-tab segment button */
+
+/**
+ * Position of a button inside a WebUI segment pair: [FIRST] rounds its
+ * leading (outer) corners, [LAST] its trailing ones, and a button without a
+ * side keeps all four — the asymmetric silhouette the WebUI module tabs use.
+ */
+enum class SegmentSide { FIRST, LAST }
+
+/**
+ * The YukiZygisk WebUI module tab (its Zygisk / Native pair): a 48dp-tall
+ * segment that fills its half of the row. At rest it is a flat
+ * surface-container-high shape whose outer corners sit at 26dp while the
+ * inner pair stays 16dp; the selected tab fills with the primary color, every
+ * corner settles to 26dp, and an 18dp check scales in ahead of the label —
+ * the check slot is always reserved so the label never shifts, the way the
+ * WebUI keeps the span in flow at zero opacity. A press squishes the whole
+ * segment to 96%, the WebUI's :active scale.
+ */
+@Composable
+fun SegmentTabButton(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    side: SegmentSide? = null,
+    enabled: Boolean = true,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "segmentScale",
+    )
+    // The inner corners travel 16dp -> 26dp as the tab is selected; the outer
+    // pair is already 26dp, so the shape opens toward the selected silhouette
+    // the same way the WebUI transitions its border-radius.
+    val innerCorner by animateFloatAsState(
+        targetValue = if (selected) 26f else 16f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        label = "segmentCorner",
+    )
+    val container by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "segmentContainer",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
+        label = "segmentContent",
+    )
+    val shape = when (side) {
+        SegmentSide.FIRST -> RoundedCornerShape(
+            topStart = 26.dp,
+            topEnd = innerCorner.dp,
+            bottomEnd = innerCorner.dp,
+            bottomStart = 26.dp,
+        )
+
+        SegmentSide.LAST -> RoundedCornerShape(
+            topStart = innerCorner.dp,
+            topEnd = 26.dp,
+            bottomEnd = 26.dp,
+            bottomStart = innerCorner.dp,
+        )
+
+        null -> RoundedCornerShape(26.dp)
+    }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interaction,
+        shape = shape,
+        color = container,
+        contentColor = contentColor,
+        modifier = modifier
+            .height(48.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+    ) {
+        // The reserved check slot: opacity eases over the WebUI's short motion
+        // while the glyph springs from .7 to full size.
+        val checkAlpha by animateFloatAsState(
+            targetValue = if (selected) 1f else 0f,
+            animationSpec = tween(Motion.DurationShort4),
+            label = "segmentCheckAlpha",
+        )
+        val checkScale by animateFloatAsState(
+            targetValue = if (selected) 1f else 0.7f,
+            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+            label = "segmentCheckScale",
+        )
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .graphicsLayer {
+                        alpha = checkAlpha
+                        scaleX = checkScale
+                        scaleY = checkScale
+                    },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

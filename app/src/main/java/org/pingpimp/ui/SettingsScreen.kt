@@ -14,16 +14,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -307,35 +300,29 @@ private fun languageLabel(tag: String): Int = when (tag) {
     else -> R.string.language_system
 }
 
-/** The WebUI `pp-banner-actions` row: Upload and Reset side by side. */
+/** The WebUI module-tab pair (Zygisk / Native style): Upload and Reset side by side. */
 @Composable
 private fun BannerActions(onUpload: () -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        FilledTonalButton(
+        SegmentTabButton(
+            text = stringResource(R.string.banner_upload),
+            selected = false,
             onClick = onUpload,
-            modifier = Modifier
-                .weight(1f)
-                .height(44.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_upload), contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.banner_upload))
-        }
-        FilledTonalButton(
+            side = SegmentSide.FIRST,
+            modifier = Modifier.weight(1f),
+        )
+        SegmentTabButton(
+            text = stringResource(R.string.banner_reset),
+            selected = false,
             onClick = onReset,
-            modifier = Modifier
-                .weight(1f)
-                .height(44.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.banner_reset))
-        }
+            side = SegmentSide.LAST,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

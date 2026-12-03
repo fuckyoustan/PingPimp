@@ -200,8 +200,8 @@ fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues
 @Composable
 private fun MergeAboutCard(modifier: Modifier = Modifier) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(28.dp),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = ScreenMargin),

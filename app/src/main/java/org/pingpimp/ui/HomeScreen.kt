@@ -107,7 +107,7 @@ private fun Banner(customBanner: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ScreenMargin)
-            .clip(RoundedCornerShape(16.dp)),
+            .clip(RoundedCornerShape(28.dp)),
     ) {
         if (custom != null) {
             AsyncImage(
@@ -348,8 +348,8 @@ private const val TELEGRAM_WEB_URL = "https://t.me/EverythingAboutArchive"
 private fun DevCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = ScreenMargin),

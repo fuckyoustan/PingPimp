@@ -98,7 +98,7 @@ internal object DnsProviders {
         "mullvad-nonfiltering" to "doh.mullvad.net",
         "mullvad-adblock" to "adblock.doh.mullvad.net",
         "arapurayil" to "dns.arapurayil.com",
-        "OpenBLD" to "ric.openbld.net",
+        "openbld" to "ric.openbld.net",
         "dandelionsprout" to "dandelionsprout.asuscomm.com",
     )
 }
