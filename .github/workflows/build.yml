@@ -43,6 +43,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Make scripts executable
         run: chmod +x gradlew scripts/*.sh release/telegram/*.sh
+      - name: Go engine unit tests
+        run: |
+          cd golib
+          go vet ./...
+          go test ./...
       - name: Build Go engine (gomobile)
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"

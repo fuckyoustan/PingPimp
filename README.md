@@ -27,12 +27,13 @@
 
 ## PingPimp vs The Rest
 
-| Feature | PingPimp | Other Modules |
+| Feature | PingPimp | Other tweak apps |
 | :--- | :--- | :--- |
-| **Interface** | Gorgeous Material You | Terminal / Volume Keys only |
+| **Interface** | Gorgeous Material You | Terminal / cryptic sliders |
 | **App Targeting** | Yes (Select specific apps to boost/isolate) | No (Applies globally, causing instability) |
-| **Mechanism** | Real `iptables` & Kernel-level routing | Placebo `build.prop` edits |
+| **Mechanism** | Real `iptables` & kernel-level routing | Placebo `build.prop` edits |
 | **Flexibility** | Change tweaks on the fly | Requires rebooting every time |
+| **Reversibility** | Vendor values are backed up and restored | Leftovers survive uninstall |
 
 ## Features
 
@@ -67,7 +68,11 @@ Got a question, bug report, or just want to hang out with fellow flashaholics? J
 [![Telegram Group](https://img.shields.io/badge/Telegram-Group-2CA5E0.svg?style=for-the-badge&logo=telegram)](https://t.me/EverythingAboutArchiveGroup)
 
 ## Disclaimer & Credits
-PingPimp messes with core Linux networking tables. While it is designed to be completely safe and reversible (just uncheck a toggle or uninstall the module), I am not responsible for thermonuclear wars, missed alarms, or you getting banned from your favorite game (though you won't, because we don't touch game files).
+PingPimp messes with core Linux networking tables. It is designed to be reversible: tweaks
+back up the values they change and restore them when switched off, and uninstalling the app
+removes everything except sysctl values already restored on the way out. I am not responsible
+for thermonuclear wars, missed alarms, or you getting banned from your favorite game (though
+you won't, because we don't touch game files).
 
 ---
 <div align="center">
