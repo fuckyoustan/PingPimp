@@ -50,6 +50,27 @@ class AdaptiveEngine(
     var activity: Preset? = null
         private set
 
+    // --- adapt() throttling state -------------------------------------------
+    private var cachedHealth: LinkHealth? = null
+    private var healthAt = 0L
+    private var lastHwAt = 0L
+    private var lastTcKey: String? = null
+    private var wifiPsIface: String? = null
+
+    /**
+     * Link measurement, cached at [HEALTH_INTERVAL_MS]. Called from the daemon OUTSIDE the
+     * engine lock: the old code ran `ping -c 4` while holding the lock every 30 s, so every
+     * user toggle and every network change waited behind a ping, and the radio was woken
+     * far more often than the score actually needed.
+     */
+    suspend fun measureHealth() {
+        val now = SystemClock.elapsedRealtime()
+        if (cachedHealth == null || now - healthAt >= HEALTH_INTERVAL_MS) {
+            cachedHealth = probe.health()
+            healthAt = now
+        }
+    }
+
     suspend fun adapt(config: TweakConfig, vpn: String, ap: String = "") {
         val iface = probe.defaultInterface()
         if (iface == null) {
@@ -64,7 +85,7 @@ class AdaptiveEngine(
         // clients on several drivers.
         val apIfaces = ap.split(' ').filter { it.isNotBlank() }.toSet()
         val ifaceIsAp = iface in apIfaces
-        val health = probe.health()
+        val health = cachedHealth ?: probe.health().also { cachedHealth = it; healthAt = SystemClock.elapsedRealtime() }
         val retrans = probe.retransmitPercent()
         val score = probe.score(health, retrans)
         val isWifi = iface.startsWith("wlan")
@@ -98,11 +119,32 @@ class AdaptiveEngine(
             }
             shell.run("ip link set dev '$iface' txqueuelen $txq")
         }
-        kernel.applyHwTweak(firewall, config.boosted)
-        if (config.isOn(Toggle.TRAFFIC_CONTROL)) {
-            kernel.initTrafficControl(activity?.id ?: "default", active.fqLimit, active.fqFlows)
+        // RPS/XPS writes are idempotent: re-running the whole script every 30 s
+        // was pure shell/iptables churn. Refresh every 5 minutes instead.
+        val now = SystemClock.elapsedRealtime()
+        if (lastHwAt == 0L || now - lastHwAt >= HW_INTERVAL_MS) {
+            kernel.applyHwTweak(firewall, config.boosted)
+            lastHwAt = now
         }
-        if (config.isOn(Toggle.WIFI_LOW_JITTER)) kernel.setWifiLowJitter(true)
+        if (config.isOn(Toggle.TRAFFIC_CONTROL)) {
+            // Shape only when the combination that defines the shaper actually
+            // changed: the old code tore down and rebuilt the qdisc on every
+            // single tick, which both spammed the log and dropped the odd burst.
+            val act = activity?.id ?: "default"
+            val tcKey = "$act|${active.name}|$iface"
+            if (tcKey != lastTcKey) {
+                kernel.initTrafficControl(act, active.fqLimit, active.fqFlows)
+                lastTcKey = tcKey
+            }
+        } else {
+            lastTcKey = null
+        }
+        // power_save off is a per-interface state: once per interface is
+        // enough, not a radio command every 30 seconds.
+        if (config.isOn(Toggle.WIFI_LOW_JITTER) && wifiPsIface != iface) {
+            kernel.setWifiLowJitter(true)
+            wifiPsIface = iface
+        }
 
         _status.value = EngineStatus(
             online = true, iface = iface, score = score, rttMs = health.rttMs, lossPct = health.lossPct,
@@ -122,7 +164,12 @@ class AdaptiveEngine(
 
         val fg = probe.foregroundPackage()
         var found = classify(fg)
-        if (found != Preset.GAME && speed > DOWNLOAD_BYTES_PER_SEC) found = Preset.DOWNLOAD
+        if (speed > DOWNLOAD_BYTES_PER_SEC) {
+            // Sustained bulk receive beats the foreground class - including a
+            // game that is patching or streaming assets: it needs throughput
+            // tuning then, not the latency-tuned GAME set.
+            found = Preset.DOWNLOAD
+        }
 
         if (found != candidate) {
             candidate = found
@@ -139,37 +186,50 @@ class AdaptiveEngine(
     fun reset() {
         activity = null
         candidate = null
+        lastTcKey = null
     }
 
     private suspend fun applyActivity(act: Preset) {
         kernel.applyPreset(act)
-        val tcp = when (act) {
+        when (act) {
             Preset.GAME -> kernel.setTcp("westwood", "bbr", "cubic")
             Preset.DOWNLOAD, Preset.STREAMING -> kernel.setTcp("bbr", "cubic", "reno")
             else -> kernel.setTcp("cubic", "bbr", "reno")
         }
-        // Smart Auto owns the preset and TCP rows while it is on: keep the
-        // stored values in step with what was just applied so the disabled
-        // rows read the live state, and the manual setup resumes from it
-        // when Smart Auto is turned off.
-        store.update { it.copy(preset = act, tcpAlgo = tcp.orEmpty()) }
+        // Smart Auto deliberately does NOT persist preset/TCP picks into the
+        // stored config: they are live-only, the user's manual rows keep their
+        // values, and turning Smart Auto off re-applies the stored setup
+        // (see setAutoMode). The old store.update made Smart Auto overwrite
+        // manual choices silently.
         when (act) {
             Preset.GAME -> {
                 kernel.setNicOffloadOff(true)
                 kernel.setIrqAffinity(true)
                 kernel.setKsoftBoost(true)
-                kernel.prioritizeRadioDaemons()
-                kernel.initTrafficControl("game")
+                kernel.prioritizeRadioDaemons(true)
+                shapeNow("game")
             }
-            Preset.DOWNLOAD, Preset.STREAMING -> restoreHardware()
             else -> restoreHardware()
         }
     }
 
+    /** Shape immediately (Smart Auto activity change), and remember the key so the next adapt() does not repeat it. */
+    private suspend fun shapeNow(activityId: String) {
+        if (!store.config.value.isOn(Toggle.TRAFFIC_CONTROL)) return
+        val active = profile ?: Profile.LOW_LATENCY
+        kernel.initTrafficControl(activityId, active.fqLimit, active.fqFlows)
+        lastTcKey = "$activityId|${active.name}|${probe.defaultInterface().orEmpty()}"
+    }
+
     private suspend fun restoreHardware() {
-        kernel.setNicOffloadOff(false)
-        kernel.setIrqAffinity(false)
-        kernel.setKsoftBoost(false)
+        val c = store.config.value
+        // Manual toggles win: a tweak the user turned on themselves stays on
+        // when Smart Auto leaves game mode. Previously this silently reverted
+        // the kernel state while the UI still showed the toggle as "on".
+        if (!c.isOn(Toggle.NIC_OFFLOAD_OFF)) kernel.setNicOffloadOff(false)
+        if (!c.isOn(Toggle.IRQ_AFFINITY)) kernel.setIrqAffinity(false)
+        if (!c.isOn(Toggle.KSOFT_BOOST)) kernel.setKsoftBoost(false)
+        kernel.prioritizeRadioDaemons(false)
     }
 
     private fun classify(pkg: String): Preset {
@@ -194,6 +254,8 @@ class AdaptiveEngine(
     private companion object {
         const val DOWNLOAD_BYTES_PER_SEC = 512_000L
         const val CONFIRM_MS = 5_000L
+        const val HEALTH_INTERVAL_MS = 60_000L
+        const val HW_INTERVAL_MS = 300_000L
         val STREAMING = listOf("youtube", "netflix", "spotify", "twitch", "hotstar", "primevideo", "disney", "mxtech", "vlc", "music")
         val SOCIAL = listOf("whatsapp", "telegram", "instagram", "facebook", "twitter", "tiktok", "discord", "snapchat", "messenger")
         val BROWSING = listOf("chrome", "firefox", "browser", "opera", "brave", "edge")

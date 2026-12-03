@@ -56,9 +56,9 @@
     <string name="preset_browsing">Браузинг</string>
     <string name="preset_outdoor">Улица</string>
     <string name="t_net_state">Отключить состояние сети</string>
-    <string name="d_net_state">Отключает netstats, постоянное сканирование Wi-Fi и подробные логи.</string>
+    <string name="d_net_state">Отключает постоянное сканирование Wi-Fi и подробные логи.</string>
     <string name="t_saver">Экономия трафика</string>
-    <string name="d_saver">Ограничивает фоновые данные и скорость приёма.</string>
+    <string name="d_saver">Ограничивает фоновые данные; на Android 13+ ограничивает весь приём до ~8 Мбит/с.</string>
     <string name="t_ipv6">Отключить IPv6</string>
     <string name="d_ipv6">Принудительно только IPv4. При загрузке меняется только sysctl.</string>
     <string name="t_nic">Отключить оффлоад NIC</string>
@@ -70,7 +70,7 @@
     <string name="t_wifips">Низкий джиттер Wi-Fi</string>
     <string name="d_wifips">Отключает энергосбережение Wi-Fi.</string>
     <string name="t_conntrack">Оптимизировать conntrack</string>
-    <string name="d_conntrack">Короткие таймауты и большая таблица. При выключении возвращаются значения ядра по умолчанию.</string>
+    <string name="d_conntrack">Увеличивает таблицу conntrack; таймауты остаются значениями ядра по умолчанию.</string>
     <string name="t_tc">Управление трафиком</string>
     <string name="d_tc">CAKE или fq_codel с приоритетными полосами на активном интерфейсе.</string>
     <string name="merge_networks">Сети</string>

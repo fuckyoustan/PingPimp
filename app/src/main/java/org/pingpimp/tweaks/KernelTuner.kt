@@ -1,5 +1,6 @@
 package org.pingpimp.tweaks
 
+import android.os.Build
 import org.pingpimp.root.Scripts
 import org.pingpimp.root.Shell
 
@@ -10,19 +11,39 @@ class KernelTuner(
     private val store: SettingsStore,
     private val log: TweakLog,
 ) {
+    /** Vendor sysctl values snapshotted before this process wrote anything. */
+    private var vendor: Map<String, String>? = null
+
     suspend fun applyPreset(preset: Preset) {
         val keys = PresetTable.keys
-        val values = PresetTable.values.getValue(preset.tableKey)
-        val script = buildString {
-            keys.forEachIndexed { i, key ->
-                append("echo '").append(values[i]).append("' > ").append(key)
-                append(" 2>/dev/null || echo \"MISS ").append(key).append("\"\n")
-            }
+        val table = PresetTable.values.getValue(preset.tableKey)
+        // Read the current values once: (a) to snapshot what the device shipped
+        // with before we touch anything, so DEFAULT restores exactly that
+        // ("completely reversible" then means what it says), and (b) to write
+        // only the keys that actually differ instead of re-writing the whole
+        // table on every Smart Auto step.
+        val current = readSysctls(keys)
+        if (vendor == null) vendor = current
+        val values = if (preset == Preset.DEFAULT) {
+            keys.mapIndexed { i, k -> vendor?.get(k) ?: table[i] }
+        } else {
+            table
         }
-        val missed = shell.run(script).output.lineSequence().count { it.startsWith("MISS ") }
-        val total = keys.size
+        val toWrite = keys.filterIndexed { i, k -> current[k] != values[i] }
+        val missed = if (toWrite.isEmpty()) 0 else {
+            val script = buildString {
+                toWrite.forEach { key ->
+                    val i = keys.indexOf(key)
+                    append("echo '").append(values[i]).append("' > ").append(key)
+                    append(" 2>/dev/null || echo \"MISS ").append(key).append("\"\n")
+                }
+            }
+            shell.run(script).output.lineSequence().count { it.startsWith("MISS ") }
+        }
+        val total = toWrite.size
         val name = "Network Preset: ${preset.id}"
         when {
+            total == 0 -> log.add("$name (already in place)")
             missed == 0 -> log.add(name)
             missed < total -> log.add("$name (${total - missed}/$total applied)", LogStatus.INFO)
             else -> log.add(name, LogStatus.FAILED)
@@ -31,6 +52,24 @@ class KernelTuner(
         val lowLatency = PresetTable.wifiLowLatency.getValue(preset.tableKey)
         shell.run("cmd wifi force-low-latency-mode ${if (lowLatency) "enabled" else "disabled"} 2>/dev/null")
         setDefaultQdisc()
+    }
+
+    /** One shell round-trip for every key: `V <key> <value>` lines, missing keys absent. */
+    private suspend fun readSysctls(keys: List<String>): Map<String, String> {
+        val script = keys.joinToString("\n") { key ->
+            "v=\$(cat '$key' 2>/dev/null) && echo \"V $key \$v\" || echo \"MISS $key\""
+        }
+        val out = shell.run(script).output
+        val map = HashMap<String, String>()
+        out.lineSequence().forEach { line ->
+            if (line.startsWith("V ")) {
+                val rest = line.removePrefix("V ")
+                val key = rest.substringBefore(' ')
+                val value = rest.substringAfter(' ', "")
+                if (key.isNotEmpty()) map[key] = value
+            }
+        }
+        return map
     }
 
     private suspend fun setDefaultQdisc() {
@@ -79,11 +118,26 @@ class KernelTuner(
 
     suspend fun setIrqAffinity(pinned: Boolean) {
         val out = scripts.run("irq.sh", if (pinned) "pin" else "restore").output
-        val parts = out.substringAfter("RESULT ", "1 ff").trim().split(" ")
-        val failed = parts.getOrNull(0) == "1"
-        val mask = parts.getOrNull(1) ?: "?"
-        val label = if (pinned) "IRQ affinity pinned to perf cores (mask 0x$mask)" else "IRQ affinity restored (mask 0x$mask)"
-        log.add(label, if (failed) LogStatus.FAILED else LogStatus.SUCCESS)
+        if (out.contains("IRQBALANCE")) {
+            log.add("IRQ affinity left to the vendor irqbalance daemon (our pins would be undone anyway)", LogStatus.INFO)
+            return
+        }
+        val parts = out.substringAfter("RESULT ", "1 0 ?").trim().split(" ")
+        val failed = parts.getOrNull(0)?.toIntOrNull() ?: 1
+        val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        val mask = parts.getOrNull(2) ?: "?"
+        when {
+            total == 0 -> log.add("IRQ affinity: no network IRQs found", LogStatus.SKIP)
+            failed == 0 -> log.add(
+                if (pinned) "IRQ affinity pinned to the big cluster (mask 0x$mask, $total IRQs)"
+                else "IRQ affinity restored (mask 0x$mask)",
+            )
+            failed == total -> log.add("IRQ affinity: every write failed", LogStatus.FAILED)
+            else -> log.add(
+                "IRQ affinity: ${total - failed}/$total IRQs moved (mask 0x$mask)",
+                LogStatus.INFO,
+            )
+        }
     }
 
     suspend fun setKsoftBoost(boosted: Boolean) {
@@ -122,81 +176,108 @@ class KernelTuner(
                     if (v.isNotEmpty()) store.putRuntime("ct_$k", v)
                 }
             }
-            // The table is never shrunk below the kernel default: a lowered max
-            // overflows with background QUIC plus tethered clients, and the kernel
-            // then drops packets outright - the hotspot stops accepting flows.
-            // Timeouts stay at or above kernel defaults so NAT flows of hotspot
-            // clients do not expire mid-session (established 3600 s vs 5-day kernel
-            // default still keeps the table lean).
+            // Only the table size is raised (double the default, floor 65536 -
+            // room for background QUIC plus tethered clients). The old
+            // 3600/60 timeouts were BELOW kernel defaults and silently cut
+            // NAT flows that sat idle for an hour (hotspot, SSH), so the
+            // timeouts now stay exactly where the kernel put them.
             val defMax = store.runtime("ct_max")?.toIntOrNull() ?: 32768
-            val target = mapOf(
-                "max" to defMax.coerceAtLeast(65536).toString(),
-                "tcp_est" to "3600",
-                "tcp_tw" to "60",
-                "udp" to "30",
-                "udp_stream" to "120",
-            )
-            val script = files.entries.joinToString("\n") { (k, f) -> "echo '${target.getValue(k)}' > $dir/$f 2>/dev/null" }
-            shell.run(script)
-            log.add("ConnTrack optimization applied (max never below default)")
+            val target = (defMax * 2).coerceAtLeast(65536)
+            val ok = shell.run("echo '$target' > $dir/nf_conntrack_max").ok
+            if (ok) log.add("ConnTrack: table max raised to $target (timeouts left at kernel defaults)")
+            else log.add("ConnTrack: table max write failed", LogStatus.FAILED)
         } else {
             if (files.keys.all { store.runtime("ct_$it") == null }) {
                 log.add("ConnTrack: no backup to restore", LogStatus.SKIP)
                 return
             }
+            var failed = 0
             for ((k, f) in files) {
                 val v = store.runtime("ct_$k") ?: continue
-                shell.run("echo '$v' > $dir/$f 2>/dev/null")
+                if (!shell.run("echo '$v' > $dir/$f 2>/dev/null").ok) failed++
             }
-            log.add("ConnTrack: kernel defaults restored")
+            if (failed == 0) log.add("ConnTrack: kernel defaults restored")
+            else log.add("ConnTrack: $failed/${files.size} restores failed", LogStatus.FAILED)
         }
     }
 
     suspend fun setNetworkStateDisabled(disabled: Boolean) {
-        val script = if (disabled) {
-            "cmd settings put global netstats_enabled 0\n" +
-                "cmd wifi set-scan-always-available disabled\n" +
-                "cmd wifi set-verbose-logging disabled -l 0"
+        if (disabled) {
+            // Remember the scan-always state the user actually had, so the
+            // restore path puts that back instead of blindly forcing it on.
+            if (store.runtime("scan_always") == null) {
+                val v = shell.run("settings get global wifi_scan_always_enabled").output.trim()
+                store.putRuntime("scan_always", if (v == "0") "0" else "1")
+            }
+            val r1 = shell.run("cmd wifi set-scan-always-available disabled")
+            val r2 = shell.run("cmd wifi set-verbose-logging disabled -l 0")
+            val ok = r1.ok && r2.ok
+            log.add(if (ok) "Network State disabled" else "Network State: a command failed", if (ok) LogStatus.SUCCESS else LogStatus.FAILED)
         } else {
-            "cmd settings delete global netstats_enabled\n" +
-                "cmd wifi set-scan-always-available enabled\n" +
-                "cmd wifi set-verbose-logging enabled -l 1"
+            val saved = store.runtime("scan_always")?.takeIf { it == "0" || it == "1" } ?: "1"
+            val r = shell.run("cmd wifi set-scan-always-available ${if (saved == "1") "enabled" else "disabled"}")
+            // Verbose logging is off by default and stays off: the old restore
+            // path ran `set-verbose-logging enabled -l 1`, which did the exact
+            // opposite of the tweak it was undoing.
+            log.add(if (r.ok) "Network State restored" else "Network State: restore failed", if (r.ok) LogStatus.SUCCESS else LogStatus.FAILED)
         }
-        shell.run(script)
-        log.add(if (disabled) "Network State disabled" else "Network State enabled")
     }
 
     suspend fun setDataSaver(on: Boolean) {
         val script = if (on) {
-            "cmd netpolicy set restrict-background true\n" +
-                "cmd settings put global ingress_rate_limit_bytes_per_second 1048576"
+            // Data Saver proper: restrict background data for non-foreground apps.
+            "cmd netpolicy set restrict-background true" +
+                // Ingress rate limit only exists from Android 13 on, and it caps
+                // EVERY inbound flow (game patch downloads included) at ~1 MiB/s.
+                // Older versions ignore the setting, so it is not even attempted.
+                if (Build.VERSION.SDK_INT >= 33) "\ncmd settings put global ingress_rate_limit_bytes_per_second 1048576" else ""
         } else {
             "cmd netpolicy set restrict-background false\n" +
                 "cmd settings delete global ingress_rate_limit_bytes_per_second"
         }
-        shell.run(script)
-        log.add(if (on) "Data Saver enabled" else "Data Saver disabled")
+        val ok = shell.run(script).ok
+        if (on) {
+            val rate = if (Build.VERSION.SDK_INT >= 33) "; ingress capped at ~8 Mbit/s" else ""
+            log.add(if (ok) "Data Saver enabled (background restricted$rate)" else "Data Saver: command failed", if (ok) LogStatus.SUCCESS else LogStatus.FAILED)
+        } else {
+            log.add(if (ok) "Data Saver disabled" else "Data Saver: restore failed", if (ok) LogStatus.SUCCESS else LogStatus.FAILED)
+        }
     }
 
     /** [boot] skips the APN rewrite and airplane-mode cycle, which break Wi-Fi/RIL right after startup. A live SoftAP forces the same sysctl-only path. */
     suspend fun setIpv6Disabled(disabled: Boolean, boot: Boolean) {
         val out = scripts.run("ipv6.sh", if (disabled) "off" else "on", if (boot) "boot" else "live", timeoutMs = 40_000L).output
-        val relaxed = out.contains("APACTIVE")
-        log.add(
-            "IPv6 ${if (disabled) "disabled" else "enabled"}" +
-                (if (boot) " (boot, sysctl only)" else "") +
-                (if (relaxed) " (sysctl only: hotspot active, APN/airplane cycle skipped)" else ""),
-        )
+        when {
+            out.contains("IPV6ONLY") -> log.add(
+                "IPv6 toggle refused: this carrier's data APNs are IPv6-only (forcing IPv4 would switch mobile data off)",
+                LogStatus.INFO,
+            )
+            else -> {
+                val relaxed = out.contains("APACTIVE")
+                val cycle = out.contains("CYCLE_SKIPPED")
+                log.add(
+                    "IPv6 ${if (disabled) "disabled" else "enabled"}" +
+                        (if (boot) " (boot, sysctl only)" else "") +
+                        (if (relaxed) " (sysctl only: hotspot active, APN/airplane cycle skipped)" else "") +
+                        (if (!boot && !relaxed && !cycle && disabled) " (brief airplane-mode cycle: active calls/VPN will drop)" else "") +
+                        (if (cycle) " (APN updated; toggle airplane mode yourself to re-attach - needs Android 11+)" else ""),
+                )
+            }
+        }
     }
 
     /** RPS/XPS masks on every queue, then DSCP/MARK rules for the boosted apps. */
     suspend fun applyHwTweak(firewall: AppFirewall, boosted: Set<String>) {
         val out = scripts.run("hwtweak.sh").output
         val mask = out.lineSequence().firstOrNull { it.startsWith("MASK ") }?.removePrefix("MASK ").orEmpty()
-        log.add("RPS/XPS queues set to CPU mask $mask")
+        if (out.contains("NOIW")) {
+            log.add("RPS/XPS set to CPU mask $mask (iw missing: possible hotspot interfaces were left alone)", LogStatus.INFO)
+        } else {
+            log.add("RPS/XPS queues set to CPU mask $mask")
+        }
         if (boosted.isNotEmpty()) {
             val n = firewall.applyBoost(boosted)
-            if (n > 0) log.add("Prioritized traffic for $n boosted apps")
+            if (n > 0) log.add("Prioritized traffic for $n boosted apps (DSCP EF where supported; effect depends on the upload direction and the router honoring it)")
         }
     }
 
@@ -224,7 +305,25 @@ class KernelTuner(
         if (out.contains("WLANLOGS")) log.add("Stopped WLAN diag services and cleared logs")
     }
 
-    suspend fun prioritizeRadioDaemons() {
-        scripts.run("rt_priority.sh")
+    suspend fun prioritizeRadioDaemons(boost: Boolean = true) {
+        val out = scripts.run("rt_priority.sh", if (boost) "boost" else "restore").output
+        val parts = out.substringAfter("RESULT ", "1 0").trim().split(" ")
+        val failed = parts.getOrNull(0)?.toIntOrNull() ?: 1
+        val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        val label = if (boost) "Radio daemons (rild/netd) reniced to -10" else "Radio daemon priority restored"
+        log.add(label, if (failed == 0 || total == 0) LogStatus.SUCCESS else LogStatus.FAILED)
+    }
+
+    /** One boot-time report of which root binaries this ROM actually ships. */
+    suspend fun reportBinaryAvailability() {
+        val script = "for b in iw ethtool tc sysctl awk iptables ip; do " +
+            "if command -v \$b >/dev/null 2>&1; then echo \"OK \$b\"; else echo \"MISSING \$b\"; fi; done"
+        val missing = shell.run(script).output.lineSequence()
+            .filter { it.startsWith("MISSING ") }
+            .map { it.removePrefix("MISSING ") }
+            .toList()
+        if (missing.isNotEmpty()) {
+            log.add("Missing binaries, related tweaks will be skipped: ${missing.joinToString()}", LogStatus.INFO)
+        }
     }
 }

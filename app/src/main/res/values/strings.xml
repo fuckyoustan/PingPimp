@@ -57,11 +57,11 @@
     <string name="preset_browsing">Browsing</string>
     <string name="preset_outdoor">Outdoor</string>
     <string name="t_net_state">Disable network state</string>
-    <string name="d_net_state">Turns off netstats, Wi-Fi scan-always and verbose logging.</string>
+    <string name="d_net_state">Turns off Wi-Fi scan-always and verbose logging.</string>
     <string name="t_saver">Data saver</string>
-    <string name="d_saver">Restricts background data and caps ingress rate.</string>
+    <string name="d_saver">Restricts background data; on Android 13+ also caps all ingress at ~8 Mbit/s.</string>
     <string name="t_ipv6">Disable IPv6</string>
-    <string name="d_ipv6">Forces IPv4 only. At boot only sysctl is touched.</string>
+    <string name="d_ipv6">Forces IPv4 only; IMS/emergency APNs and IPv6-only carriers are protected.</string>
     <string name="t_nic">Disable NIC offload</string>
     <string name="d_nic">Turns off GRO/GSO on network interfaces.</string>
     <string name="t_irq">Pin network IRQs</string>
@@ -71,7 +71,7 @@
     <string name="t_wifips">Wi-Fi low jitter</string>
     <string name="d_wifips">Turns off Wi-Fi power save.</string>
     <string name="t_conntrack">Optimize conntrack</string>
-    <string name="d_conntrack">Shorter timeouts and larger table. Kernel defaults are restored when off.</string>
+    <string name="d_conntrack">Raises the conntrack table size; timeouts stay at kernel defaults.</string>
     <string name="t_tc">Traffic control</string>
     <string name="d_tc">CAKE, or fq_codel with priority bands, on the active interface.</string>
     <string name="merge_networks">Networks</string>
@@ -203,7 +203,7 @@
     <string name="tweaks_tcp_info">Congestion control decides how fast TCP may send and how it reacts to loss. Some algorithms chase throughput (BBR), others fairness (Cubic). Pick the one that matches your network, or keep the kernel default.</string>
     <string name="tweaks_dns_info">Private DNS encrypts every lookup with DNS-over-TLS. Set one host to use the same resolver everywhere, or different hosts for Wi-Fi and mobile. System default keeps whatever the OS already uses.</string>
     <string name="info_net_state">Turns off netstats accounting, the always-running Wi-Fi scan and verbose kernel network logging. Saves a little CPU and battery; data counters in other apps may stop updating.</string>
-    <string name="info_saver">Restricts background data and caps the ingress rate so no app can saturate your link. Handy on metered or weak connections; streaming and downloads may slow down.</string>
+    <string name="info_saver">Restricts background data; on Android 13+ it also caps every inbound flow at about 8 Mbit/s - game and app downloads included. Handy on metered or weak connections, but expect slower downloads while it is on.</string>
     <string name="info_ipv6">Disables IPv6 so every connection falls back to IPv4. Fixes apps that stutter on networks with broken IPv6. At boot only sysctl is touched, nothing else.</string>
     <string name="info_nic">Turns off GRO/GSO, the kernel\'s packet merging on the network interfaces. Packets are then handled one by one: slightly more CPU, but lower latency and fairer pacing.</string>
     <string name="info_irq">Moves the network interrupts onto the big cores, where the performance lives, instead of letting the little cores take them. Helps most on multi-core chipsets under load.</string>

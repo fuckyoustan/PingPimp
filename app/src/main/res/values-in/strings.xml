@@ -48,11 +48,11 @@
     <string name="preset_browsing">Browsing</string>
     <string name="preset_outdoor">Luar ruangan</string>
     <string name="t_net_state">Matikan status jaringan</string>
-    <string name="d_net_state">Mematikan netstats, scan Wi-Fi terus-menerus, dan log verbose.</string>
+    <string name="d_net_state">Mematikan scan Wi-Fi terus-menerus dan log verbose.</string>
     <string name="t_saver">Penghemat data</string>
-    <string name="d_saver">Membatasi data latar belakang dan laju ingress.</string>
+    <string name="d_saver">Membatasi data latar belakang; di Android 13+ juga membatasi semua ingress ~8 Mbit/s.</string>
     <string name="t_ipv6">Matikan IPv6</string>
-    <string name="d_ipv6">Paksa IPv4 saja. Saat boot hanya sysctl yang diubah.</string>
+    <string name="d_ipv6">Paksa IPv4 saja; APN IMS/emergency dan operator IPv6-only dilindungi.</string>
     <string name="t_nic">Matikan offload NIC</string>
     <string name="d_nic">Mematikan GRO/GSO pada antarmuka jaringan.</string>
     <string name="t_irq">Kunci IRQ jaringan</string>
@@ -62,7 +62,7 @@
     <string name="t_wifips">Wi-Fi jitter rendah</string>
     <string name="d_wifips">Mematikan hemat daya Wi-Fi.</string>
     <string name="t_conntrack">Optimalkan conntrack</string>
-    <string name="d_conntrack">Timeout lebih pendek dan tabel lebih besar. Nilai kernel dikembalikan saat mati.</string>
+    <string name="d_conntrack">Memperbesar tabel conntrack; timeout tetap nilai default kernel.</string>
     <string name="t_tc">Kontrol trafik</string>
     <string name="d_tc">CAKE, atau fq_codel dengan band prioritas, pada antarmuka aktif.</string>
     <string name="merge_networks">Jaringan</string>
@@ -188,7 +188,7 @@
     <string name="tweaks_tcp_info">Kontrol kemacetan menentukan seberapa cepat TCP boleh mengirim dan bagaimana ia bereaksi terhadap kehilangan paket. Sebagian algoritma mengejar throughput (BBR), yang lain keadilan (Cubic). Pilih yang cocok dengan jaringanmu, atau pakai bawaan kernel.</string>
     <string name="tweaks_dns_info">DNS privat mengenkripsi semua permintaan lewat DNS-over-TLS. Atur satu host agar resolvernya sama di mana saja, atau host berbeda untuk Wi-Fi dan seluler. Bawaan sistem memakai apa pun yang sudah dipakai OS.</string>
     <string name="info_net_state">Mematikan akuntansi netstats, pemindaian Wi-Fi yang selalu jalan, dan log kernel jaringan yang verbose. Menghemat sedikit CPU dan baterai; penghitung data di aplikasi lain bisa berhenti diperbarui.</string>
-    <string name="info_saver">Membatasi data latar belakang dan laju ingress agar tidak ada aplikasi yang memenuhi link-mu. Berguna di koneksi berkuota atau lemah; streaming dan unduhan bisa melambat.</string>
+    <string name="info_saver">Membatasi data latar belakang; di Android 13+ juga membatasi semua trafik masuk pada sekitar 8 Mbit/s - termasuk unduhan game dan aplikasi. Berguna di koneksi berkuota atau lemah, tetapi unduhan akan melambat selama aktif.</string>
     <string name="info_ipv6">Mematikan IPv6 agar semua koneksi jatuh ke IPv4. Memperbaiki aplikasi yang tersendat di jaringan dengan IPv6 rusak. Saat boot hanya sysctl yang diubah, tidak ada yang lain.</string>
     <string name="info_nic">Mematikan GRO/GSO, penggabungan paket kernel pada antarmuka jaringan. Paket diproses satu per satu: CPU sedikit lebih sibuk, tetapi latensi lebih rendah dan pacing lebih adil.</string>
     <string name="info_irq">Memindahkan interupsi jaringan ke core besar tempat performa berada, alih-alih dibiarkan di core kecil. Paling terasa di chipset multi-core saat beban tinggi.</string>

@@ -18,6 +18,14 @@ class DnsController(
 
     suspend fun apply(host: String) {
         val wanted = host.trim()
+        // Command-injection guard: this value is interpolated into a root
+        // `settings put` line. Only a syntactically valid hostname may pass;
+        // the old `contains('.')` check happily let quotes and shell syntax
+        // through. Validation also lives in the UI, but this is the hard gate.
+        if (wanted != TweakConfig.DNS_DEFAULT && wanted.isNotEmpty() && !DnsProviders.isValidHost(wanted)) {
+            log.add("Private DNS: rejected invalid host '$wanted'", LogStatus.FAILED)
+            return
+        }
         val current = shell.run("settings get global private_dns_specifier").output.trim()
         val mode = shell.run("settings get global private_dns_mode").output.trim()
         if (wanted == TweakConfig.DNS_DEFAULT || wanted.isEmpty()) {

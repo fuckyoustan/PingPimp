@@ -244,7 +244,9 @@ private fun DnsSheet(current: String, onDismiss: () -> Unit, onPick: (String) ->
                 )
                 Button(
                     onClick = { pick(custom) },
-                    enabled = custom.contains('.'),
+                    // Strict hostname validation instead of the old contains('.'):
+                    // quotes/semicolons/spaces must never reach a root shell.
+                    enabled = DnsProviders.isValidHost(custom),
                     shape = RoundedCornerShape(percent = 50),
                     // Same height as the M3 text field beside it, so the apply
                     // button reads as one control with the custom host column.

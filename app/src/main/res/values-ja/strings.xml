@@ -56,9 +56,9 @@
     <string name="preset_browsing">ブラウジング</string>
     <string name="preset_outdoor">屋外</string>
     <string name="t_net_state">ネットワーク状態を無効化</string>
-    <string name="d_net_state">netstats、Wi-Fi常時スキャン、詳細ログをオフにします。</string>
+    <string name="d_net_state">Wi-Fi常時スキャンと詳細ログをオフにします。</string>
     <string name="t_saver">データセーバー</string>
-    <string name="d_saver">バックグラウンドデータを制限し、受信レートに上限を設けます。</string>
+    <string name="d_saver">バックグラウンドデータを制限。Android 13+では受信全体を約8 Mbit/sに制限します。</string>
     <string name="t_ipv6">IPv6を無効化</string>
     <string name="d_ipv6">IPv4のみに強制します。起動時はsysctlのみ変更します。</string>
     <string name="t_nic">NICオフロードを無効化</string>
@@ -70,7 +70,7 @@
     <string name="t_wifips">Wi-Fi低ジッター</string>
     <string name="d_wifips">Wi-Fi省電力をオフにします。</string>
     <string name="t_conntrack">conntrackを最適化</string>
-    <string name="d_conntrack">タイムアウト短縮とテーブル拡大。オフ時はカーネルのデフォルトに戻ります。</string>
+    <string name="d_conntrack">conntrackテーブルを拡大。タイムアウトはカーネルのデフォルトのまま。</string>
     <string name="t_tc">トラフィック制御</string>
     <string name="d_tc">アクティブなインターフェースにCAKE、または優先バンド付きfq_codelを適用します。</string>
     <string name="merge_networks">ネットワーク</string>

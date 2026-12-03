@@ -56,9 +56,9 @@
     <string name="preset_browsing">Pelayaran</string>
     <string name="preset_outdoor">Luar rumah</string>
     <string name="t_net_state">Matikan keadaan rangkaian</string>
-    <string name="d_net_state">Mematikan netstats, imbasan Wi-Fi sentiasa aktif dan log terperinci.</string>
+    <string name="d_net_state">Mematikan imbasan Wi-Fi sentiasa aktif dan log terperinci.</string>
     <string name="t_saver">Penjimat data</string>
-    <string name="d_saver">Mengehadkan data latar belakang dan kadar penerimaan.</string>
+    <string name="d_saver">Mengehadkan data latar belakang; di Android 13+ turut mengehadkan semua ingress ~8 Mbit/s.</string>
     <string name="t_ipv6">Matikan IPv6</string>
     <string name="d_ipv6">Paksa IPv4 sahaja. Semasa but hanya sysctl diubah.</string>
     <string name="t_nic">Matikan ofload NIC</string>
@@ -70,7 +70,7 @@
     <string name="t_wifips">Jitter Wi-Fi rendah</string>
     <string name="d_wifips">Mematikan penjimatan kuasa Wi-Fi.</string>
     <string name="t_conntrack">Optimumkan conntrack</string>
-    <string name="d_conntrack">Tamat masa lebih pendek dan jadual lebih besar. Nilai lalai kernel dipulihkan semasa dimatikan.</string>
+    <string name="d_conntrack">Memperbesar jadual conntrack; tamat masa kekal nilai lalai kernel.</string>
     <string name="t_tc">Kawalan trafik</string>
     <string name="d_tc">CAKE, atau fq_codel dengan jalur keutamaan, pada antara muka aktif.</string>
     <string name="merge_networks">Rangkaian</string>

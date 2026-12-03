@@ -67,9 +67,11 @@ class TweakEngine(
     suspend fun boot() {
         log.add("Boot: waiting for network stack", LogStatus.INFO)
         settle()
+        kernel.reportBinaryAvailability()
         applyConfig(boot = true)
         lock.withLock { kernel.bootMisc() }
         if (config.autoMode) dns.sync(config) else dns.apply(config.dnsManual)
+        probe.refreshOperator()
         store.firstRun = false
         log.add("Boot sequence finished")
     }
@@ -156,8 +158,17 @@ class TweakEngine(
                 }
                 tick++
                 if (interactive) {
-                    if (tick % 3 == 0) lock.withLock { adaptive.adapt(config, snap.vpn, snap.ap) }
+                    if (tick % 3 == 0) {
+                        // Measurement runs OUTSIDE the engine lock so a ping never
+                        // blocks user toggles (and vice versa); only the tweak
+                        // application below takes the lock.
+                        adaptive.measureHealth()
+                        lock.withLock { adaptive.adapt(config, snap.vpn, snap.ap) }
+                    }
                     if (config.autoMode) lock.withLock { adaptive.detect() }
+                    // Rules can vanish (netd/iptables flush on some ROMs): a
+                    // cheap -C check every ~100 s re-installs what went missing.
+                    if (tick % 10 == 0) lock.withLock { firewall.verifyIsolation(config.isolated) }
                 }
                 delay(TICK_MS)
             }
@@ -170,6 +181,7 @@ class TweakEngine(
     private suspend fun onNetworkChanged(snap: NetSnapshot) {
         log.add("Network change: ${snap.interfaces.trim()}", LogStatus.INFO)
         delay(3000)
+        probe.refreshOperator()
         dns.sync(config)
         lock.withLock { adaptive.adapt(config, snap.vpn, snap.ap) }
     }

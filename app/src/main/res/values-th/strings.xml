@@ -56,9 +56,9 @@
     <string name="preset_browsing">เรียกดูเว็บ</string>
     <string name="preset_outdoor">กลางแจ้ง</string>
     <string name="t_net_state">ปิดสถานะเครือข่าย</string>
-    <string name="d_net_state">ปิด netstats การสแกน Wi-Fi ตลอดเวลา และ log แบบละเอียด</string>
+    <string name="d_net_state">ปิดการสแกน Wi-Fi ตลอดเวลาและ log แบบละเอียด</string>
     <string name="t_saver">ตัวประหยัดข้อมูล</string>
-    <string name="d_saver">จำกัดข้อมูลพื้นหลังและอัตราการรับเข้า</string>
+    <string name="d_saver">จำกัดข้อมูลพื้นหลัง และใน Android 13+ จำกัดการรับเข้าทั้งหมดที่ ~8 Mbit/s</string>
     <string name="t_ipv6">ปิด IPv6</string>
     <string name="d_ipv6">บังคับใช้ IPv4 เท่านั้น ขณะบูตจะแตะเพียง sysctl</string>
     <string name="t_nic">ปิด offload ของ NIC</string>
@@ -70,7 +70,7 @@
     <string name="t_wifips">Wi-Fi jitter ต่ำ</string>
     <string name="d_wifips">ปิดการประหยัดพลังงาน Wi-Fi</string>
     <string name="t_conntrack">ปรับ conntrack ให้เหมาะสม</string>
-    <string name="d_conntrack">timeout สั้นลงและตารางใหญ่ขึ้น ค่าเริ่มต้นของเคอร์เนลจะถูกกู้คืนเมื่อปิด</string>
+    <string name="d_conntrack">ขยายตาราง conntrack โดย timeout คงค่าเริ่มต้นของเคอร์เนล</string>
     <string name="t_tc">การควบคุมทราฟฟิก</string>
     <string name="d_tc">CAKE หรือ fq_codel พร้อมแถบลำดับความสำคัญ บนอินเทอร์เฟซที่ใช้งานอยู่</string>
     <string name="merge_networks">เครือข่าย</string>

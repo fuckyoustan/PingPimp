@@ -2,6 +2,16 @@ package org.pingpimp.tweaks
 
 /** Penyedia Private DNS (DoT), digenerate dari dnsMap WebUI. Host kosong = default sistem. */
 internal object DnsProviders {
+    /**
+     * Strict hostname allow-list: letters, digits, hyphens and dots, labels of
+     * 1-63 chars, total length <= 253. Everything else (quotes, semicolons,
+     * spaces, shell metacharacters, IP literals for DoT which needs a name)
+     * is rejected BEFORE the value ever reaches a root shell or `settings put`.
+     */
+    private val HOST = Regex("^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$")
+
+    fun isValidHost(host: String): Boolean = host.length in 1..253 && HOST.matches(host)
+
     val all: List<Pair<String, String>> = listOf(
         "default" to "",
         "custom" to "",

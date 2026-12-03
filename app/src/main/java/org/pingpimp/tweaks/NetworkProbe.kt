@@ -33,6 +33,7 @@ data class NetSnapshot(val interfaces: String, val route: String, val vpn: Strin
 class NetworkProbe(private val shell: Shell, private val scripts: Scripts, private val store: SettingsStore) {
     private var prevOutSegs = 0L
     private var prevRetransSegs = 0L
+    private var operatorCache: String? = null
 
     /** Interface carrying the default route, or null when offline. */
     suspend fun defaultInterface(): String? {
@@ -126,11 +127,22 @@ class NetworkProbe(private val shell: Shell, private val scripts: Scripts, priva
     /**
      * Largest MTU the path carries without fragmentation. A failed probe (network not validated yet,
      * which is the normal state right after first boot) returns the current MTU and is never cached.
+     *
+     * Wi-Fi is not probed at all: it is 1500 in practice on every hotspot/router, and the
+     * binary search only ever *shrinks* the MTU when a probe is lost. The cache key includes the
+     * SIM operator, results expire after a week, and each probe is retried once so a single
+     * random packet loss can no longer lock the interface to a tiny MTU.
      */
     suspend fun probeMtu(iface: String): Int {
         val cur = mtuOf(iface)
-        val key = "mtu_cache_" + networkKey(iface)
-        store.runtime(key)?.toIntOrNull()?.let { return it }
+        if (iface.startsWith("wlan")) return cur
+        val key = "mtu_cache_" + networkKey(iface) + "_" + operator()
+        store.runtime(key)?.let { cached ->
+            val mtu = cached.substringBefore(' ').toIntOrNull()
+            val at = cached.substringAfter(' ', "0").toLongOrNull() ?: 0L
+            if (mtu != null && at > 0L && System.currentTimeMillis() - at < MTU_CACHE_MS) return mtu
+            store.putRuntime(key, null)
+        }
 
         if (!shell.run("ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1").ok) return cur
 
@@ -139,7 +151,7 @@ class NetworkProbe(private val shell: Shell, private val scripts: Scripts, priva
         var best = 0
         while (lo <= hi) {
             val mid = (lo + hi) / 2
-            if (shell.run("ping -M do -c 1 -W 1 -s $mid 1.1.1.1 >/dev/null 2>&1").ok) {
+            if (dfPingFits(mid)) {
                 best = mid
                 lo = mid + 1
             } else {
@@ -149,7 +161,26 @@ class NetworkProbe(private val shell: Shell, private val scripts: Scripts, priva
         if (best == 0) return cur
         // An MTU above what the modem or driver is configured for makes packets vanish.
         val mtu = (best + 28).coerceAtMost(cur)
-        store.putRuntime(key, mtu.toString())
+        store.putRuntime(key, "$mtu ${System.currentTimeMillis()}")
         return mtu
+    }
+
+    /** One DF probe, retried once: a lone lost packet must not shrink the search range. */
+    private suspend fun dfPingFits(size: Int): Boolean {
+        repeat(2) {
+            if (shell.run("ping -M do -c 1 -W 1 -s $size 1.1.1.1 >/dev/null 2>&1").ok) return true
+        }
+        return false
+    }
+
+    /** SIM operator identity (MCC+MNC), so a carrier change invalidates the MTU cache. */
+    private fun operator(): String = operatorCache ?: ""
+
+    suspend fun refreshOperator() {
+        operatorCache = shell.run("getprop gsm.sim.operator.numeric 2>/dev/null").output.trim().ifBlank { "" }
+    }
+
+    private companion object {
+        const val MTU_CACHE_MS = 7 * 24 * 60 * 60 * 1000L
     }
 }
