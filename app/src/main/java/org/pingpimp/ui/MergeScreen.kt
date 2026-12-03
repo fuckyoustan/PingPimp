@@ -91,6 +91,12 @@ fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues
     LazyColumn(contentPadding = contentPadding(pad)) {
         item { MergePowerButton(phase, onToggleMerge) }
 
+        // The merge feature card leads: a complete description of what
+        // merging does, read before anything it explains - the live
+        // networks list and the options section both stand below it (they
+        // follow the card, they are not part of it).
+        item { MergeAboutCard() }
+
         item {
             AnimatedVisibility(
                 visible = mergeActive,
@@ -123,11 +129,6 @@ fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues
                 }
             }
         }
-
-        // The merge feature card: a complete description of what merging
-        // does, standing before the options section on purpose - it explains
-        // the section that follows, it is not one of its rows.
-        item { MergeAboutCard() }
 
         item { SectionHeader(R.string.merge_options) }
         item {

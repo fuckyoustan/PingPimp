@@ -1,15 +1,9 @@
 package org.pingpimp.ui
 
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,16 +35,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -61,9 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
+import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import org.pingpimp.BuildConfig
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
@@ -105,69 +94,41 @@ private fun Banner(customBanner: String) {
             if (messages.size > 1) index = (messages.indices - index).random()
         }
     }
-    // Custom banner (WebUI flow): decode the user-picked file off the main
-    // thread; while it is loading the bundled art stays visible, then the
-    // swap crossfades.
+    // Custom banner (WebUI flow): the user-picked file goes through Coil,
+    // whose shared loader (see PingPimpApp) carries the GIF decoders - an
+    // animated .gif plays its own frames while every still format renders
+    // exactly as before; the bundled art covers the decode window and any
+    // unreadable file. The banner itself has no effects anymore: the art is
+    // completely still, and all motion, when there is any, comes from the
+    // file.
     val context = LocalContext.current
-    var custom by remember(customBanner) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(customBanner) {
-        custom = withContext(Dispatchers.IO) {
-            BannerStore.currentFile(context, customBanner)
-                ?.let { BitmapFactory.decodeFile(it.absolutePath) }
-                ?.takeIf { it.width > 0 && it.height > 0 }
-                ?.asImageBitmap()
-        }
-    }
-    // Slow Ken Burns drift: the banner art breathes in and out over 14
-    // seconds, so the home header always feels alive.
-    val zoom = rememberInfiniteTransition(label = "bannerZoom")
-    val zoomValue by zoom.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 14_000, easing = Motion.Emphasized),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "bannerZoomValue",
-    )
+    val custom = remember(customBanner) { BannerStore.currentFile(context, customBanner) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ScreenMargin)
             .clip(RoundedCornerShape(16.dp)),
     ) {
-        Crossfade(
-            targetState = custom,
-            animationSpec = tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate),
-            label = "bannerArt",
-        ) { art ->
-            if (art != null) {
-                Image(
-                    bitmap = art,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .graphicsLayer {
-                            scaleX = zoomValue
-                            scaleY = zoomValue
-                        },
-                )
-            } else {
-                Image(
-                    painter = painterResource(R.drawable.banner),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .graphicsLayer {
-                            scaleX = zoomValue
-                            scaleY = zoomValue
-                        },
-                )
-            }
+        if (custom != null) {
+            AsyncImage(
+                model = custom,
+                contentDescription = null,
+                placeholder = painterResource(R.drawable.banner),
+                error = painterResource(R.drawable.banner),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp),
+            )
+        } else {
+            Image(
+                painter = painterResource(R.drawable.banner),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp),
+            )
         }
         // The WebUI message strip: a translucent scrim pinned to the bottom.
         Box(
