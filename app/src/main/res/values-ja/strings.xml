@@ -85,6 +85,8 @@
     <string name="merge_auto_pause_desc">ネットワークが1つだけ動作している間は統合を一時停止します。</string>
     <string name="merge_boot">起動時に開始</string>
     <string name="merge_boot_desc">VPNの同意が1回必要です。</string>
+    <string name="merge_about_title">マージについて</string>
+    <string name="merge_about_body">マージはWi-Fiとモバイルデータ(またはイーサネット)を1つの接続にまとめるため、1つのダウンロードがすべての回線を同時に使えて帯域が合計されます。通信はローカルのVPNトンネルでキャプチャされ、動作している各ネットワーク経由で再ダイヤルされます。1つのアプリの接続は複数の回線に分散され、単一回線の飽和を防ぎます。ネットワークが1つしか動作していない間はマージは自動的に一時停止し、2つ目が復帰すると再開します。リスト内のネットワークをタップすると回線ごとに速度上限を設定できます。VPNとして動作するため他のVPNと併用できず、ホットスポットがこの端末の接続を共有している間は自動的に控えます。</string>
     <string name="merge_vpn_note">統合はVPNとして動作するため、他のVPNと併用できません。</string>
     <string name="cancel">キャンセル</string>
     <string name="apps_search">アプリを検索</string>

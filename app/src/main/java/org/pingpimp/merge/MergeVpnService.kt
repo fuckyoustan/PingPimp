@@ -21,8 +21,14 @@ import android.service.quicksettings.TileService
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
+import org.pingpimp.PingPimpApp
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Captures all traffic with a TUN and hands it to the Go engine, which re-dials every flow over
@@ -80,14 +86,29 @@ class MergeVpnService : VpnService() {
     private var tracker: NetworkTracker? = null
     private var ticks = 0
     private val main = Handler(Looper.getMainLooper())
+
+    /**
+     * Hotspot guard: a full-tunnel capture under a live SoftAP breaks the
+     * tethered data path on several devices (tethering DNS is forwarded by
+     * the phone's own resolver, which the capture reroutes). While any AP
+     * interface is up the capture pauses; it resumes on its own once sharing
+     * stops. [tetherPaused] distinguishes our pause from the engine's own
+     * auto-pause, so the two never fight over resuming.
+     */
+    @Volatile private var tetherPaused = false
+    private val tetherScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     private val refresh = object : Runnable {
         override fun run() {
             Engine.sample()
             if (ticks++ % 2 == 0) updateNotification()
+            if (ticks % 10 == 1) checkTethering()
             val phase = Engine.phase.value
-            when (netmerge.Netmerge.autoTick(phase == Engine.Phase.ON).toInt()) {
-                1 -> if (phase == Engine.Phase.ON) pauseCapture()
-                2 -> if (phase == Engine.Phase.PAUSED) resumeCapture()
+            if (!tetherPaused) {
+                when (netmerge.Netmerge.autoTick(phase == Engine.Phase.ON).toInt()) {
+                    1 -> if (phase == Engine.Phase.ON) pauseCapture()
+                    2 -> if (phase == Engine.Phase.PAUSED) resumeCapture()
+                }
             }
             main.postDelayed(this, 1000)
         }
@@ -119,6 +140,7 @@ class MergeVpnService : VpnService() {
         netmerge.Netmerge.startMonitor()
         main.removeCallbacks(refresh)
         main.post(refresh)
+        tetherPaused = false
         // At boot, with pausing by itself on, merging waits until two networks work, like the PC
         // version at sign-in. A tap (or the system's always-on VPN) starts it right away.
         val wait = fromBoot && Engine.autoPause.value
@@ -199,6 +221,38 @@ class MergeVpnService : VpnService() {
         requestTileUpdate()
     }
 
+    /**
+     * Polls (every 10 s) whether a SoftAP / hotspot interface is live and
+     * pauses or resumes the capture accordingly. Level-triggered: a capture
+     * that turns ON while sharing is already active is also paused on the
+     * next check. Runs the shell probe off the main thread; the decision
+     * itself stays on the main handler so it can never interleave with
+     * [refresh].
+     */
+    private fun checkTethering() {
+        val shell = (application as? PingPimpApp)?.shell ?: return
+        tetherScope.launch {
+            val out = shell.run("iw dev 2>/dev/null", timeoutMs = 5_000L).output
+            val softAp = out.lineSequence()
+                .mapNotNull { Regex("^\\s*type\\s+(\\S+)\\s*$").find(it)?.groupValues?.get(1) }
+                .any { it == "AP" || it == "AP_VLAN" || it == "P2P-GO" }
+            main.post {
+                val phase = Engine.phase.value
+                if (softAp) {
+                    if (phase == Engine.Phase.ON) {
+                        tetherPaused = true
+                        Log.i(TAG, "SoftAP active: pausing capture so hotspot clients keep their path")
+                        pauseCapture()
+                    }
+                } else if (tetherPaused && phase == Engine.Phase.PAUSED) {
+                    tetherPaused = false
+                    Log.i(TAG, "SoftAP gone: resuming capture")
+                    resumeCapture()
+                }
+            }
+        }
+    }
+
     private fun resumeCapture() {
         Engine.setPhase(Engine.Phase.STARTING)
         establish()
@@ -242,6 +296,8 @@ class MergeVpnService : VpnService() {
     private fun shutdown() {
         main.removeCallbacks(refresh)
         main.removeCallbacks(establishAnyway)
+        tetherScope.cancel()
+        tetherPaused = false
         if (Engine.phase.value != Engine.Phase.OFF) netmerge.Netmerge.stop()
         runCatching { netmerge.Netmerge.setOwnerResolver(null) }
         Engine.setPhase(Engine.Phase.OFF)

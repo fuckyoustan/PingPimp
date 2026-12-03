@@ -67,6 +67,7 @@ import org.pingpimp.MainViewModel
 import org.pingpimp.R
 import org.pingpimp.tweaks.AppRule
 import org.pingpimp.tweaks.TweakConfig
+import java.util.Locale
 
 /**
  * Icon cache in the AZenith style: PackageManager drawables are rasterized
@@ -209,10 +210,15 @@ fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
     // The AZenith pattern: rows are plain list items, and the isolate/boost
     // actions only exist for the one app the user has tapped open.
     var expandedPkg by rememberSaveable { mutableStateOf<String?>(null) }
+    // AZenith's search keys: the label and package are folded once at load
+    // (see [org.pingpimp.AppEntry]), so the per-keystroke filter never
+    // lowercases the whole list again.
     val shown = remember(apps, query, showSystem) {
+        val folded = query.trim().lowercase(Locale.getDefault())
         apps.filter {
             (showSystem || !it.system) &&
-                (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true))
+                (folded.isBlank() ||
+                    it.searchLabel.contains(folded) || it.searchPackage.contains(folded))
         }
     }
 

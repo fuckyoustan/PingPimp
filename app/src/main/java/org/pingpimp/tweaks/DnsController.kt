@@ -8,6 +8,14 @@ class DnsController(
     private val probe: NetworkProbe,
     private val log: TweakLog,
 ) {
+    /**
+     * True while Private DNS was relaxed because a hotspot is active:
+     * hostname-mode (DoT) Private DNS breaks the tethered DNS path on several
+     * ROMs - hotspot clients resolve through the phone's dnsmasq, which cannot
+     * follow DoT. The configured host is restored as soon as sharing stops.
+     */
+    private var relaxedForTether = false
+
     suspend fun apply(host: String) {
         val wanted = host.trim()
         val current = shell.run("settings get global private_dns_specifier").output.trim()
@@ -34,14 +42,29 @@ class DnsController(
 
     /** Auto mode picks the host for the current network kind; manual mode keeps the single host. */
     suspend fun sync(config: TweakConfig) {
-        if (!config.autoMode) {
-            apply(config.dnsManual)
-            return
+        val wanted = if (!config.autoMode) {
+            config.dnsManual
+        } else {
+            when (detectKind()) {
+                NetKind.WIFI -> config.dnsWifi
+                NetKind.MOBILE -> config.dnsMobile
+                NetKind.UNKNOWN -> return
+            }
         }
-        when (detectKind()) {
-            NetKind.WIFI -> apply(config.dnsWifi)
-            NetKind.MOBILE -> apply(config.dnsMobile)
-            NetKind.UNKNOWN -> Unit
+        val softAp = probe.anySoftAp()
+        if (softAp) {
+            if (wanted.isNotEmpty() && wanted != TweakConfig.DNS_DEFAULT) {
+                if (!relaxedForTether) {
+                    shell.run("settings put global private_dns_mode opportunistic\nsettings delete global private_dns_specifier")
+                    relaxedForTether = true
+                    log.add("Private DNS: relaxed to system default while the hotspot is active (tethered DNS must resolve)", LogStatus.INFO)
+                }
+                return
+            }
+        } else if (relaxedForTether) {
+            relaxedForTether = false
+            log.add("Private DNS: hotspot closed, re-applying $wanted", LogStatus.INFO)
         }
+        apply(wanted)
     }
 }

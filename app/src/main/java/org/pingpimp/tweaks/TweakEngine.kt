@@ -156,7 +156,7 @@ class TweakEngine(
                 }
                 tick++
                 if (interactive) {
-                    if (tick % 3 == 0) lock.withLock { adaptive.adapt(config, snap.vpn) }
+                    if (tick % 3 == 0) lock.withLock { adaptive.adapt(config, snap.vpn, snap.ap) }
                     if (config.autoMode) lock.withLock { adaptive.detect() }
                 }
                 delay(TICK_MS)
@@ -171,7 +171,7 @@ class TweakEngine(
         log.add("Network change: ${snap.interfaces.trim()}", LogStatus.INFO)
         delay(3000)
         dns.sync(config)
-        lock.withLock { adaptive.adapt(config, snap.vpn) }
+        lock.withLock { adaptive.adapt(config, snap.vpn, snap.ap) }
     }
 
     private companion object {

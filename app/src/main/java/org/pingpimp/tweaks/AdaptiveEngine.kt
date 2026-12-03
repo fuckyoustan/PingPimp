@@ -50,7 +50,7 @@ class AdaptiveEngine(
     var activity: Preset? = null
         private set
 
-    suspend fun adapt(config: TweakConfig, vpn: String) {
+    suspend fun adapt(config: TweakConfig, vpn: String, ap: String = "") {
         val iface = probe.defaultInterface()
         if (iface == null) {
             if (profile != null) kernel.clearTrafficControl()
@@ -59,6 +59,11 @@ class AdaptiveEngine(
             _status.value = EngineStatus(autoActivity = activity)
             return
         }
+        // The tethering interface is never tuned: an MTU or queue-length write
+        // on the live SoftAP interface breaks association and DHCP of hotspot
+        // clients on several drivers.
+        val apIfaces = ap.split(' ').filter { it.isNotBlank() }.toSet()
+        val ifaceIsAp = iface in apIfaces
         val health = probe.health()
         val retrans = probe.retransmitPercent()
         val score = probe.score(health, retrans)
@@ -85,14 +90,14 @@ class AdaptiveEngine(
 
         val onVpn = vpn.split(' ').any { it.isNotBlank() && it == iface }
         var mtu = probe.mtuOf(iface)
-        if (!onVpn) {
+        if (!onVpn && !ifaceIsAp) {
             val target = probe.probeMtu(iface)
             if (target != mtu) {
                 shell.run("ip link set dev '$iface' mtu $target")
                 mtu = target
             }
+            shell.run("ip link set dev '$iface' txqueuelen $txq")
         }
-        shell.run("ip link set dev '$iface' txqueuelen $txq")
         kernel.applyHwTweak(firewall, config.boosted)
         if (config.isOn(Toggle.TRAFFIC_CONTROL)) {
             kernel.initTrafficControl(activity?.id ?: "default", active.fqLimit, active.fqFlows)

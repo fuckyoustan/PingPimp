@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -26,12 +27,18 @@ import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
 import org.pingpimp.tweaks.TweakService
 import java.io.File
+import java.text.Collator
+import java.util.Locale
 
 data class AppEntry(
     val packageName: String,
     val label: String,
     val system: Boolean,
     val info: ApplicationInfo?,
+    // AZenith's search keys: label and package are folded once at load so the
+    // per-keystroke filter never lowercases the whole list again.
+    val searchLabel: String = label.lowercase(Locale.getDefault()),
+    val searchPackage: String = packageName.lowercase(Locale.getDefault()),
 )
 
 enum class RootState { CHECKING, GRANTED, MISSING }
@@ -80,16 +87,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun loadApps(): List<AppEntry> = withContext(Dispatchers.IO) {
         val pm = getApplication<Application>().packageManager
-        pm.getInstalledApplications(0)
-            .map {
+        // AZenith's enumeration: one getInstalledPackages(GET_META_DATA) pass;
+        // user vs system detection is the FLAG_SYSTEM bit on each package's
+        // ApplicationInfo. Labels resolve from the same pass, and the list is
+        // ordered with a locale-aware Collator like the reference.
+        val collator = Collator.getInstance(Locale.getDefault())
+        pm.getInstalledPackages(PackageManager.GET_META_DATA)
+            .mapNotNull { pkg ->
+                val ai = pkg.applicationInfo ?: return@mapNotNull null
                 AppEntry(
-                    packageName = it.packageName,
-                    label = it.loadLabel(pm).toString(),
-                    system = (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
-                    info = it,
+                    packageName = ai.packageName,
+                    label = ai.loadLabel(pm).toString(),
+                    system = (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+                    info = ai,
                 )
             }
-            .sortedBy { it.label.lowercase() }
+            .sortedWith(compareBy(collator) { it.label })
     }
 
     /** Re-runs the root check; used by the Root card on the Home tab. */

@@ -595,15 +595,51 @@ val ScallopBadgeShape = blobShape(petals = 5, center = 0.82f, distance = 0.56f, 
 val CloverBadgeShape = blobShape(petals = 4, center = 0.395f, distance = 0.474f, petal = 0.526f)
 
 /**
- * The card-corner M3E scallop ("cookie"): the same petal-union technique with
- * eight softer lobes — the decoration the reference cards keep at their
- * top-right end. The stat cards draw it at 78% of the tile with the blob's
- * center pinned on the card's top-right corner and the ink filling the whole
- * 78% box, so exactly one 90° quadrant of the scallop — a quarter of its own
- * size, not a quarter of the card's — is all that shows inside the rounded
- * clip ([InfoStatCard]).
+ * The card-corner petal, measured from the reference cards' top-right corner.
+ * The reference draws a big tone-on-tone petal (not a repeated-scallop
+ * cookie): a round head whose top pokes just past the card's edge, a right
+ * side that sits flush against the card's right edge, and a long S-curve
+ * tail that cuts across the head's lower-left and tapers to a tip — a
+ * teardrop leaning against the corner. In the shape's own box the head is
+ * the circle inscribed in the top square (touching the box's top, left and
+ * right edges); the outline runs: tail S-curve up to the circle's leftmost
+ * point, top half-arc over to the rightmost point, a straight drop down the
+ * right edge, and a small rounded corner into the tip at the box's bottom,
+ * 0.77 box-widths across. [InfoStatCard] draws the box 1.05 times as tall as
+ * wide, flush to the card's top-right with the head 3.7% of the tile past
+ * the edge — the rounded surface clip trims that sliver flat against the
+ * corner, exactly like the reference.
  */
-private val ScallopShape = blobShape(petals = 8, center = 0.86f, distance = 0.58f, petal = 0.42f)
+val CornerPetalShape: Shape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density): Outline =
+        Outline.Generic(petalPath(size))
+}
+
+/** Builds the teardrop [CornerPetalShape]: head arc + tail curves. */
+private fun petalPath(size: Size): Path {
+    val w = size.width
+    val h = size.height
+    val r = w / 2f
+    val cx = r
+    val cy = r
+    val tipX = w * 0.77f
+    val tipY = h
+    return android.graphics.Path().apply {
+        moveTo(tipX, tipY)
+        // Tail: a long S-curve from the tip up to the circle's leftmost
+        // point, cutting across the head's lower-left quadrant.
+        cubicTo(w * 0.635f, h * 0.795f, w * 0.23f, h * 0.635f, 0f, cy)
+        // Head: the top half of the circle, leftmost point over the top to
+        // the rightmost point.
+        val head = android.graphics.RectF(cx - r, cy - r, cx + r, cy + r)
+        arcTo(head, 180f, 180f)
+        // Right side: straight down, flush with the card's right edge.
+        lineTo(w, h * 0.885f)
+        // A small rounded corner from the right side into the tip.
+        cubicTo(w * 0.99f, h * 0.96f, w * 0.92f, h, tipX, tipY)
+        close()
+    }.asComposePath()
+}
 
 /** Builds a [Shape] from [blobPath] so the whole blob family shares one factory. */
 private fun blobShape(petals: Int, center: Float, distance: Float, petal: Float): Shape = object : Shape {
@@ -627,9 +663,9 @@ private fun blobPath(size: Size, petals: Int, center: Float, distance: Float, pe
         val angle = 2.0 * Math.PI * i / petals
         val px = (cx + r * distance * Math.cos(angle)).toFloat()
         val py = (cy + r * distance * Math.sin(angle)).toFloat()
-        val petalPath = android.graphics.Path().apply { addCircle(px, py, r * petal, android.graphics.Path.Direction.CW) }
+        val petalCircle = android.graphics.Path().apply { addCircle(px, py, r * petal, android.graphics.Path.Direction.CW) }
         val union = android.graphics.Path()
-        union.op(native, petalPath, android.graphics.Path.Op.UNION)
+        union.op(native, petalCircle, android.graphics.Path.Op.UNION)
         native.set(union)
     }
     return native.asComposePath()
@@ -638,7 +674,7 @@ private fun blobPath(size: Size, petals: Int, center: Float, distance: Float, pe
 /**
  * Flower-shaped tonal icon badge used by the reference-style stat cards.
  * The organic background blob slowly turns (12s per lap, linear) while the
- * glyph on top stays upright and legible — the card's corner scallop is the
+ * glyph on top stays upright and legible — the card's corner petal is the
  * calm, static part (see [InfoStatCard]).
  */
 @Composable
@@ -923,9 +959,9 @@ fun SheetOptionRow(
  * side-by-side pair reads as two balanced tiles (the guide's content-based
  * height option — its 48dp badge plus 36-40sp value need every dp a square
  * offers on half-width phone tiles). Inside, the icon's organic badge sits
- * top-left and slowly turns while its glyph stays upright, the corner
- * scallop is a static quarter-disc bleeding off the rounded top-right
- * corner, and a small label under a big regular-weight value that swaps
+ * top-left and slowly turns while its glyph stays upright, the corner petal
+ * is a static teardrop blooming off the rounded top-right corner, and a small
+ * label under a big regular-weight value that swaps
  * with the AZenith blur crossfade stays pinned to the bottom on the
  * 28dp-cornered surface. Tapping squishes the whole tile with an
  * expressive spring instead of the default square ripple.
@@ -981,23 +1017,25 @@ fun InfoStatCard(
             // balanced from small phones to tablets: the badge lands at the
             // guide's 48dp with a 24dp glyph on a typical phone (capped at
             // 60dp), the hero value grows with the tile (capped at 40sp),
-            // and the corner scallop spans 78% of the card's width.
+            // and the corner petal spans 45% of the card's width.
             val inset = maxWidth * 0.085f
             val badge = (maxWidth * 0.30f).coerceAtMost(60.dp)
             val hero = (maxWidth.value * 0.21f).coerceAtMost(40f)
-            // The scallop itself is 78% of the tile, but its center sits
-            // exactly on the card's top-right corner, so the rounded clip
-            // unmasks only one 90° quadrant of it: a quarter of the
-            // scallop's own size, not a quarter of the card. It stays
-            // static by design while the badge above is the only moving
-            // part.
-            val scallop = maxWidth * 0.78f
+            // The reference corner petal: the head is 45% of the tile wide
+            // and the whole petal is 1.05 times that tall, flush to the
+            // card's top-right corner with the head's top 3.7% of the tile
+            // past the edge — the rounded surface clip trims that sliver
+            // flat against the corner, the tail's tip lands 44% down the
+            // tile, and the right side runs along the card's right edge.
+            // Exactly the proportions measured from the reference cards.
+            val petalW = maxWidth * 0.45f
+            val petalH = petalW * 1.05f
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = scallop * 0.5f, y = -scallop * 0.5f)
-                    .size(scallop)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, ScallopShape),
+                    .offset(y = -maxWidth * 0.037f)
+                    .size(width = petalW, height = petalH)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CornerPetalShape),
             )
             Column(
                 modifier = Modifier

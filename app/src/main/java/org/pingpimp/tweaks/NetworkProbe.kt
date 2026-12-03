@@ -22,10 +22,10 @@ data class WifiLink(val rssi: Int, val frequencyMhz: Int) {
         }
 }
 
-/** What the daemon diffs between ticks to detect a network event. */
-data class NetSnapshot(val interfaces: String, val route: String, val vpn: String) {
+/** What the daemon diffs between ticks to detect a network event. [ap] lists live SoftAP / hotspot interfaces. */
+data class NetSnapshot(val interfaces: String, val route: String, val vpn: String, val ap: String) {
     companion object {
-        val EMPTY = NetSnapshot("", "", "")
+        val EMPTY = NetSnapshot("", "", "", "")
     }
 }
 
@@ -105,8 +105,15 @@ class NetworkProbe(private val shell: Shell, private val scripts: Scripts, priva
     suspend fun snapshot(): NetSnapshot {
         val lines = scripts.run("snapshot.sh").output.lines()
         fun field(prefix: String) = lines.firstOrNull { it.startsWith(prefix) }?.removePrefix(prefix)?.trim().orEmpty()
-        return NetSnapshot(field("IF"), field("ROUTE"), field("VPN"))
+        return NetSnapshot(field("IF"), field("ROUTE"), field("VPN"), field("AP"))
     }
+
+    /** True when any interface is acting as a SoftAP / hotspot / P2P group owner right now. */
+    suspend fun anySoftAp(): Boolean =
+        shell.run("iw dev 2>/dev/null", timeoutMs = 5_000L).output
+            .lineSequence()
+            .mapNotNull { Regex("^\\s*type\\s+(\\S+)\\s*$").find(it)?.groupValues?.get(1) }
+            .any { it == "AP" || it == "AP_VLAN" || it == "P2P-GO" }
 
     suspend fun foregroundPackage(): String = scripts.run("fg.sh").output.trim().lineSequence().firstOrNull().orEmpty()
 

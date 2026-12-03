@@ -85,6 +85,8 @@
     <string name="merge_auto_pause_desc">Jeda gabungan semasa hanya satu rangkaian berfungsi.</string>
     <string name="merge_boot">Mula semasa but</string>
     <string name="merge_boot_desc">Perlukan persetujuan VPN sekali sahaja.</string>
+    <string name="merge_about_title">Tentang penggabungan</string>
+    <string name="merge_about_body">Penggabungan menyatukan Wi-Fi dan data mudah alih (atau Ethernet) menjadi satu sambungan, jadi satu muat turun boleh menggunakan semua jalur serentak dan jalur lepanya bergabung. Trafik ditangkap melalui terowong VPN tempatan, kemudian setiap sambungan didail semula merentas setiap rangkaian yang aktif, dan sambungan satu aplikasi diserak merentas jalur supaya satu jalur tidak tepu. Selagi hanya satu rangkaian berfungsi, penggabungan menjedakan dirinya sendiri dan kembali aktif apabila rangkaian kedua muncul. Ketik mana-mana rangkaian dalam senarai untuk memberikannya had kelajuan tersendiri. Ciri ini berjalan sebagai VPN jadi tidak boleh bersama VPN lain, dan ia menepi sendirian selagi hotspot berkongsi sambungan telefon ini.</string>
     <string name="merge_vpn_note">Gabungan berjalan sebagai VPN, jadi tidak boleh berjalan bersama VPN lain.</string>
     <string name="cancel">Batal</string>
     <string name="apps_search">Cari apl</string>

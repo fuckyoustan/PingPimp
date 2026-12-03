@@ -35,11 +35,11 @@ class KernelTuner(
 
     private suspend fun setDefaultQdisc() {
         val out = scripts.run("qdisc.sh").output
-        val q = out.substringAfter("QDISC ", "").trim()
-        when (q) {
-            "" , "none" -> Unit
-            "locked" -> log.add("Default qdisc locked by kernel, keeping current", LogStatus.SKIP)
-            else -> log.add("Default qdisc set to $q")
+        val line = out.lineSequence().firstOrNull { it.startsWith("QDISC") } ?: return
+        when {
+            line.contains("none") -> Unit
+            line.contains("UNCHANGED") -> log.add("Default qdisc kept at kernel default (new interfaces, hotspot AP included, stay safe)", LogStatus.INFO)
+            else -> log.add("Default qdisc: ${line.removePrefix("QDISC ").trim()}")
         }
     }
 
@@ -178,10 +178,15 @@ class KernelTuner(
         log.add(if (on) "Data Saver enabled" else "Data Saver disabled")
     }
 
-    /** [boot] skips the APN rewrite and airplane-mode cycle, which break Wi-Fi/RIL right after startup. */
+    /** [boot] skips the APN rewrite and airplane-mode cycle, which break Wi-Fi/RIL right after startup. A live SoftAP forces the same sysctl-only path. */
     suspend fun setIpv6Disabled(disabled: Boolean, boot: Boolean) {
-        scripts.run("ipv6.sh", if (disabled) "off" else "on", if (boot) "boot" else "live", timeoutMs = 40_000L)
-        log.add("IPv6 ${if (disabled) "disabled" else "enabled"}${if (boot) " (boot, sysctl only)" else ""}")
+        val out = scripts.run("ipv6.sh", if (disabled) "off" else "on", if (boot) "boot" else "live", timeoutMs = 40_000L).output
+        val relaxed = out.contains("APACTIVE")
+        log.add(
+            "IPv6 ${if (disabled) "disabled" else "enabled"}" +
+                (if (boot) " (boot, sysctl only)" else "") +
+                (if (relaxed) " (sysctl only: hotspot active, APN/airplane cycle skipped)" else ""),
+        )
     }
 
     /** RPS/XPS masks on every queue, then DSCP/MARK rules for the boosted apps. */
@@ -216,8 +221,6 @@ class KernelTuner(
 
     suspend fun bootMisc() {
         val out = scripts.run("boot_misc.sh").output
-        if (out.contains("WPA patched")) log.add("Patched wpa_supplicant.conf")
-        else log.add("wpa_supplicant.conf not present on this Android version, skipping", LogStatus.SKIP)
         if (out.contains("WLANLOGS")) log.add("Stopped WLAN diag services and cleared logs")
     }
 
