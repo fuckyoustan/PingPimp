@@ -106,11 +106,11 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
 
     // Push depth: while a sub-screen stands over the tab, the tab recedes a
     // little and dims under a scrim — AZenith's layering, minus its blur. The
-    // value rides the same 350ms window the push/pop slide animates in, so the
-    // tab settles back exactly as the covering screen clears it.
+    // value rides the M3E default spatial spring, the same one the covering
+    // screen lands with, so the tab settles back exactly as the window clears it.
     val depth by animateFloatAsState(
         targetValue = if (subRoute != null) 1f else 0f,
-        animationSpec = tween(Motion.TabTransition, easing = Motion.Emphasized),
+        animationSpec = ExpressiveMotion.defaultSpatialSpec(),
         label = "subDepth",
     )
 
@@ -271,9 +271,10 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
  * on the nullable route keeps the exiting screen alive for its whole slide-out
  * while the closed state composes nothing, so no "last route" bookkeeping is
  * needed. Each screen owns its window — opaque surface, its own top bar — and
- * the motion is AZenith's own Transitions.kt push/pop: the arriving screen
- * comes from half the width with a 0.92 depth scale and a late fade, and
- * departs the same way, while the tab beneath recedes under the scrim.
+ * the motion is M3E all the way: the arriving screen comes from half the
+ * width with a 0.92 depth scale on the expressive default spatial spring, and
+ * the close whips out on the fast spatial spring with the effects fade
+ * covering the settle — the same springs `MotionScheme.expressive()` ships.
  */
 @Composable
 private fun SubScreenStack(route: String?, vm: MainViewModel, onClose: () -> Unit) {
@@ -282,33 +283,35 @@ private fun SubScreenStack(route: String?, vm: MainViewModel, onClose: () -> Uni
         modifier = Modifier.fillMaxSize(),
         transitionSpec = {
             if (targetState != null) {
-                // Push (AZenith enterTransition): half-width travel, depth
-                // scale-up, fade that lags the slide — the state it replaces
-                // is the empty closed layer, so only one surface moves.
+                // Push: half-width travel and depth scale-up on the M3E default
+                // spatial spring — the arrival lands with the expressive settle
+                // instead of a timed curve; the empty closed layer just clears.
                 (slideInHorizontally(
-                    animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
+                    animationSpec = ExpressiveMotion.defaultSpatialSpec(),
                     initialOffsetX = { it / 2 },
                 ) + scaleIn(
-                    animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
+                    animationSpec = ExpressiveMotion.defaultSpatialSpec(),
                     initialScale = 0.92f,
                 ) + fadeIn(
-                    animationSpec = tween(Motion.TabTransition, easing = Motion.EmphasizedAccelerate),
+                    animationSpec = ExpressiveMotion.fastEffectsSpec(),
                 ))
                     .togetherWith(fadeOut(tween(0)))
                     .using(SizeTransform(clip = false))
             } else {
-                // Pop (AZenith popExitTransition): the sub-screen returns the
-                // way it arrived, uncovering the untouched tab beneath it.
+                // Pop (the close): the sub-screen whips out at the M3E fast
+                // spatial spring's 800 stiffness with a hair of overshoot, the
+                // critically damped fade already covering the settle as it
+                // lands, uncovering the untouched tab beneath it.
                 (fadeIn(tween(0)))
                     .togetherWith(
                         slideOutHorizontally(
-                            animationSpec = tween(Motion.TabTransition, easing = Motion.EmphasizedAccelerate),
+                            animationSpec = ExpressiveMotion.fastSpatialSpec(),
                             targetOffsetX = { it / 2 },
                         ) + scaleOut(
-                            animationSpec = tween(Motion.TabTransition, easing = Motion.EmphasizedAccelerate),
+                            animationSpec = ExpressiveMotion.fastSpatialSpec(),
                             targetScale = 0.92f,
                         ) + fadeOut(
-                            animationSpec = tween(Motion.TabTransition / 2, easing = Motion.EmphasizedAccelerate),
+                            animationSpec = ExpressiveMotion.defaultEffectsSpec(),
                         ),
                     )
                     .using(SizeTransform(clip = false))
