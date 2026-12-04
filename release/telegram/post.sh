@@ -7,6 +7,12 @@
 #   - sends the build result to the private chat
 #   - build failures are reported as a short text message
 #
+# Caption layout (the detailed #updateBeta note):
+#   #updateBeta / "Test version"        (Release runs swap both)
+#   Commit Message: <subject of the pushed commit>
+#   Maintainer: @fuckyoustan
+#   See commit details <short sha>       (sha links to the commit)
+#
 # Environment consumed:
 #   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID   (from repo secrets)
 #   STAGE_DIR   - directory holding the downloaded APK artifact
@@ -14,7 +20,6 @@
 #   BUILD_STATUS- apk job result: success | failure | cancelled | skipped
 #   VERSION_NAME / VERSION_CODE / CERT_DN  - build metadata
 #   REF_NAME / COMMIT_SHA / RUN_URL        - run context
-#   RUN_NUMBER  - CI run number (the #ci_<n> tag line)
 #   COMMIT_TITLE- commit message of the push (first line is used)
 #   RELEASE_TAG - set when a GitHub Release was published (e.g. v12.10.0)
 #   CHANGELOG   - optional note from workflow_dispatch input
@@ -71,7 +76,6 @@ CERT_DN="${CERT_DN:-unknown}"
 REF_NAME="${REF_NAME:-unknown}"
 COMMIT_SHA="${COMMIT_SHA:-}"
 COMMIT_SHORT="${COMMIT_SHA:0:7}"
-RUN_NUMBER="${RUN_NUMBER:-}"
 COMMIT_TITLE="${COMMIT_TITLE:-}"
 RUN_URL="${RUN_URL:-}"
 RELEASE_TAG="${RELEASE_TAG:-}"
@@ -87,23 +91,32 @@ if [ -z "$COMMIT_TITLE" ]; then
     COMMIT_TITLE="commit ${COMMIT_SHORT}"
 fi
 COMMIT_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/commit/${COMMIT_SHA}"
-RUN_TAG="#ci_${RUN_NUMBER:-0}"
+
+# Caption mode: test builds lead with #updateBeta, releases with #updateRelease.
+MODE_TAG="#updateBeta"
+MODE_LABEL="Test version"
+if [ "$RUN_MODE" = "Release" ]; then
+    MODE_TAG="#updateRelease"
+    MODE_LABEL="Release version"
+fi
 
 # ------------------------------------------------------
 # Build failure: short text message, no attachment
 # ------------------------------------------------------
 if [ "$BUILD_STATUS" != "success" ]; then
     {
-        printf '<b>PingPimp</b>\n'
-        printf 'Branch: %s\n' "$(escape_html "$REF_NAME")"
-        printf '%s\n' "$RUN_TAG"
+        printf '%s\n' "$MODE_TAG"
+        printf '%s\n' "$MODE_LABEL"
+        printf '\n'
+        printf 'Commit Message:\n'
         printf '%s\n' "$(escape_html "$COMMIT_TITLE")"
         printf '\n'
-        printf 'Signed-off-by: @fuckyoustan\n'
+        printf 'Maintainer: @fuckyoustan\n'
         printf '\n'
         printf 'Build gagal @ %s - tidak ada APK yang dikirim.\n' "$COMMIT_SHORT"
+        printf '\n'
         if [ -n "$COMMIT_SHA" ]; then
-            printf '%s\n' "$(html_link "$COMMIT_URL" "Commit")"
+            printf 'See commit details %s\n' "$(html_link "$COMMIT_URL" "$COMMIT_SHORT")"
         fi
         if [ -n "$RUN_URL" ]; then
             printf '%s\n' "$(html_link "$RUN_URL" "Workflow run")"
@@ -140,18 +153,16 @@ cp "$APK" "$OUT_APK"
 # Caption
 # ------------------------------------------------------
 {
-    printf '<b>PingPimp</b>\n'
-    printf 'Branch: %s\n' "$(escape_html "$REF_NAME")"
-    printf '%s\n' "$RUN_TAG"
+    printf '%s\n' "$MODE_TAG"
+    printf '%s\n' "$MODE_LABEL"
+    printf '\n'
+    printf 'Commit Message:\n'
     printf '%s\n' "$(escape_html "$COMMIT_TITLE")"
     printf '\n'
-    printf 'Signed-off-by: @fuckyoustan\n'
+    printf 'Maintainer: @fuckyoustan\n'
     printf '\n'
     if [ -n "$COMMIT_SHA" ]; then
-        printf '%s\n' "$(html_link "$COMMIT_URL" "Commit")"
-    fi
-    if [ -n "$RUN_URL" ]; then
-        printf '%s\n' "$(html_link "$RUN_URL" "Workflow run")"
+        printf 'See commit details %s\n' "$(html_link "$COMMIT_URL" "$COMMIT_SHORT")"
     fi
     if [ -n "$RELEASE_TAG" ]; then
         printf '\nRelease: %s\n' "$(html_link \

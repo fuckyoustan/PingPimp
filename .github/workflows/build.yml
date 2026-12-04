@@ -155,7 +155,6 @@ jobs:
       RELEASE_TAG: ${{ needs.apk.outputs.release_tag }}
       REF_NAME: ${{ github.ref_name }}
       COMMIT_SHA: ${{ github.sha }}
-      RUN_NUMBER: ${{ github.run_number }}
       COMMIT_TITLE: ${{ github.event.head_commit.message }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       CHANGELOG: ${{ github.event.inputs.changelog }}
