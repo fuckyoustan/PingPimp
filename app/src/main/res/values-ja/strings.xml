@@ -96,6 +96,7 @@
     <string name="apps_boost">ブースト</string>
     <string name="settings_theme">テーマ</string>
     <string name="settings_theme_desc">ライト、ダーク、システム追従から選択します。</string>
+    <string name="settings_personalization">パーソナライズ</string>
     <string name="theme_system">システム</string>
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>

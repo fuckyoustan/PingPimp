@@ -88,6 +88,7 @@
     <string name="apps_boost">Boost</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_desc">Pilih terang, gelap, atau ikuti sistem.</string>
+    <string name="settings_personalization">Personalisasi</string>
     <string name="theme_system">Sistem</string>
     <string name="theme_light">Terang</string>
     <string name="theme_dark">Gelap</string>

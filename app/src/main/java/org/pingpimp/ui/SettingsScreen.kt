@@ -43,13 +43,14 @@ import org.pingpimp.tweaks.Language
 import org.pingpimp.tweaks.ThemeMode
 
 /**
- * Settings. The Appearance section mirrors the WebUI: a custom banner with
- * Upload/Reset actions, the floating navigation bar toggle and dynamic color.
- * The language row follows the WebUI picker; the default is the system
- * language. The log section works like the WebUI: it only lists options, and
- * pressing Save writes the log file into the Download folder (or the app's
- * external storage on old Androids) — there is no realtime log viewer. When
- * the device's media store refuses the write, the system save dialog takes
+ * Settings. Personalization groups the theme picker and the language
+ * picker under one card (AZenith names the same section Personalization);
+ * Appearance below it mirrors the WebUI: a custom banner with Upload/Reset
+ * actions, the floating navigation bar toggle and dynamic color. The log
+ * section works like the WebUI: it only lists options, and pressing Save
+ * writes the log file into the Download folder (or the app's external
+ * storage on old Androids) — there is no realtime log viewer. When the
+ * device's media store refuses the write, the system save dialog takes
  * over so the log still lands somewhere the user can reach it.
  */
 @Composable
@@ -88,28 +89,49 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
     }
 
     LazyColumn(contentPadding = contentPadding(pad)) {
-        item { SectionHeader(R.string.settings_theme) }
+        // Personalization (AZenith's own grouping): the theme picker first,
+        // the language picker directly beneath it.
+        item { SectionHeader(R.string.settings_personalization) }
         item {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = listOf {
-                    SheetListRow(
-                        title = R.string.settings_theme,
-                        icon = R.drawable.ic_palette,
-                        current = config.theme,
-                        entries = ThemeMode.entries.map { m ->
-                            m to stringResource(
-                                when (m) {
-                                    ThemeMode.SYSTEM -> R.string.theme_system
-                                    ThemeMode.LIGHT -> R.string.theme_light
-                                    ThemeMode.DARK -> R.string.theme_dark
-                                },
-                            )
-                        },
-                        onPick = { vm.setTheme(it) },
-                        description = R.string.settings_theme_desc,
-                    )
-                },
+                rows = listOf(
+                    {
+                        SheetListRow(
+                            title = R.string.settings_theme,
+                            icon = R.drawable.ic_palette,
+                            current = config.theme,
+                            entries = ThemeMode.entries.map { m ->
+                                m to stringResource(
+                                    when (m) {
+                                        ThemeMode.SYSTEM -> R.string.theme_system
+                                        ThemeMode.LIGHT -> R.string.theme_light
+                                        ThemeMode.DARK -> R.string.theme_dark
+                                    },
+                                )
+                            },
+                            onPick = { vm.setTheme(it) },
+                            description = R.string.settings_theme_desc,
+                        )
+                    },
+                    {
+                        SheetListRow(
+                            title = R.string.settings_language,
+                            icon = R.drawable.ic_translate,
+                            sheetTitle = stringResource(R.string.language_title),
+                            current = config.language,
+                            entries = Language.OPTIONS.map { tag -> tag to stringResource(languageLabel(tag)) },
+                            description = R.string.settings_language_desc,
+                            onPick = { tag ->
+                                if (tag != config.language) {
+                                    vm.setLanguage(tag)
+                                    // API 33+: the system recreates the activity itself.
+                                    if (Build.VERSION.SDK_INT < 33) (context as? Activity)?.recreate()
+                                }
+                            },
+                        )
+                    },
+                ),
             )
         }
 
@@ -178,30 +200,6 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
                         }
                     },
                 ),
-            )
-        }
-
-        item { SectionHeader(R.string.settings_language) }
-        item {
-            GroupedCard(
-                modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = listOf {
-                    SheetListRow(
-                        title = R.string.settings_language,
-                        icon = R.drawable.ic_translate,
-                        sheetTitle = stringResource(R.string.language_title),
-                        current = config.language,
-                        entries = Language.OPTIONS.map { tag -> tag to stringResource(languageLabel(tag)) },
-                        description = R.string.settings_language_desc,
-                        onPick = { tag ->
-                            if (tag != config.language) {
-                                vm.setLanguage(tag)
-                                // API 33+: the system recreates the activity itself.
-                                if (Build.VERSION.SDK_INT < 33) (context as? Activity)?.recreate()
-                            }
-                        },
-                    )
-                },
             )
         }
 

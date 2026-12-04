@@ -96,6 +96,7 @@
     <string name="apps_boost">Ускорить</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_desc">Выберите светлую, тёмную или системную тему.</string>
+    <string name="settings_personalization">Персонализация</string>
     <string name="theme_system">Системная</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>

@@ -98,6 +98,7 @@
     <string name="apps_boost">Boost</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_desc">Choose light, dark or follow the system.</string>
+    <string name="settings_personalization">Personalization</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
