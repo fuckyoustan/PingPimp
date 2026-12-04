@@ -102,7 +102,7 @@ class TweakEngine(
         }
         // IPv6/APN restoration already runs above only when that tweak was enabled.
         runCatching {
-            val result = shell.run("for n in /sys/class/net/*; do [ -e \"$n/mtu\" ] || continue; i=\${n##*/}; case \"$i\" in lo|v4-*|dummy*|ifb*) continue ;; esac; ip link set dev \"$i\" mtu 1500 2>/dev/null && echo OK_MTU; ip link set dev \"$i\" txqueuelen 1000 2>/dev/null && echo OK_TXQ; done")
+            val result = shell.run("for n in /sys/class/net/*; do [ -e \"\$n/mtu\" ] || continue; i=\${n##*/}; case \"\$i\" in lo|v4-*|dummy*|ifb*) continue ;; esac; ip link set dev \"\$i\" mtu 1500 2>/dev/null && echo OK_MTU; ip link set dev \"\$i\" txqueuelen 1000 2>/dev/null && echo OK_TXQ; done")
             if (!result.ok || result.output.isBlank() || result.output.lineSequence().any { it.startsWith("OK_") }.not()) ok = false
         }.onFailure { ok = false }
         runCatching {

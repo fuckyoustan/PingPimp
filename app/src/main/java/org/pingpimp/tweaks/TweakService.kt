@@ -170,7 +170,7 @@ class TweakService : Service() {
                 stopWaiter = null
                 return@withLock false
             }
-            return waiter.awaitOrNull(10_000L) == true
+            return withTimeoutOrNull(10_000L) { waiter.await() } == true
         }
     }
 }
