@@ -49,13 +49,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
@@ -127,6 +128,15 @@ object Motion {
     const val TabTransition = 350
 }
 
+/**
+ * The M3E motion scheme — Material 3 Expressive's own springs
+ * (`MotionScheme.expressive()`): a 0.8-damped 380-stiffness default for spatial
+ * moves, a whip-fast 0.6/800 for exits, and critically damped 1.0/1600 fades.
+ * Sub-screen pushes and the receding tab below speak this one language, so the
+ * window and everything under it settle on the same spring.
+ */
+val ExpressiveMotion = MotionScheme.expressive()
+
 /** Screen margin used by grouped cards and chip rows. */
 val ScreenMargin = 16.dp
 
@@ -135,10 +145,14 @@ val CardGap = 12.dp
 
 /**
  * The sub-screen window, AZenith's subscreen pattern: a pushed screen owns the
- * whole window — its own Scaffold and large top bar (title, back arrow, its own
- * collapse) over an opaque surface — so nothing of the tab it pushed over shows
- * through mid-flight. The content scrolls under the bar with the same
- * exit-until-collapsed motion the tabs use.
+ * whole window — its own Scaffold and top bar (title, back arrow) over an
+ * opaque surface — so nothing of the tab it pushed over shows through
+ * mid-flight. The bar is small and pinned: its height never changes while the
+ * content scrolls, so the padding below it is constant and no card can ever
+ * collide with or stack under the header on the way down or back up — the
+ * collapse-and-regrow dance of a large flexible bar is what made them fight.
+ * Content simply passes beneath the pinned bar, which tints itself with the
+ * scrolled container color as it overlaps.
  */
 @Composable
 fun SubScreenScaffold(
@@ -147,15 +161,21 @@ fun SubScreenScaffold(
     modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier
             .fillMaxSize()
             .nestedScroll(scroll.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(title) },
+            TopAppBar(
+                title = {
+                    Text(
+                        text = title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
