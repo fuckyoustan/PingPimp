@@ -11,8 +11,35 @@ class KernelTuner(
     private val store: SettingsStore,
     private val log: TweakLog,
 ) {
-    /** Vendor sysctl values snapshotted before this process wrote anything. */
+    /**
+     * Vendor sysctl values snapshotted before this app wrote anything, persisted in the
+     * runtime store: a process restart after tweaks were applied must not re-snapshot
+     * the tweaked values and mistake them for the ones the device shipped with.
+     */
     private var vendor: Map<String, String>? = null
+
+    private fun sysctlBackupKey(path: String) = "sc_" + path.removePrefix("/proc/sys/net/").replace('/', '_')
+
+    /** The persisted vendor snapshot an earlier run took, or null when none exists yet. */
+    private fun loadVendorBackup(keys: List<String>): Map<String, String>? {
+        if (store.runtime("sc_done") != "1") return null
+        val map = HashMap<String, String>()
+        for (k in keys) store.runtime(sysctlBackupKey(k))?.let { map[k] = it }
+        return map.ifEmpty { null }
+    }
+
+    /** Saves the device's own values once, so the Default preset can always put them back exactly. */
+    private fun saveVendorBackup(keys: List<String>, current: Map<String, String>) {
+        var saved = 0
+        for (k in keys) {
+            val v = current[k] ?: continue
+            if (v.matches(NUMERIC)) {
+                store.putRuntime(sysctlBackupKey(k), v)
+                saved++
+            }
+        }
+        if (saved > 0) store.putRuntime("sc_done", "1")
+    }
 
     suspend fun applyPreset(preset: Preset) {
         val keys = PresetTable.keys
@@ -23,7 +50,9 @@ class KernelTuner(
         // only the keys that actually differ instead of re-writing the whole
         // table on every Smart Auto step.
         val current = readSysctls(keys)
-        if (vendor == null) vendor = current
+        if (vendor == null) {
+            vendor = loadVendorBackup(keys) ?: current.also { saveVendorBackup(keys, it) }
+        }
         val values = if (preset == Preset.DEFAULT) {
             keys.mapIndexed { i, k -> vendor?.get(k) ?: table[i] }
         } else {
@@ -325,5 +354,9 @@ class KernelTuner(
         if (missing.isNotEmpty()) {
             log.add("Missing binaries, related tweaks will be skipped: ${missing.joinToString()}", LogStatus.INFO)
         }
+    }
+
+    private companion object {
+        val NUMERIC = Regex("^[0-9 \t]+$")
     }
 }
