@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,45 +53,51 @@ private const val ABOUT_CHANNEL_APP = "tg://resolve?domain=EverythingAboutArchiv
  * Settings opens it with a single row, and it carries everything that used to
  * sit inline on the Settings tab — the banner card with the app's identity and
  * community buttons, the license and source rows, and the maintainer card —
- * so the Settings tab itself stays a list of options.
+ * so the Settings tab itself stays a list of options. It owns the whole
+ * window: opaque surface, its own large top bar with the back arrow.
  */
 @Composable
-fun AboutScreen(pad: PaddingValues) {
+fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    LazyColumn(contentPadding = contentPadding(pad)) {
-        item { AboutHeaderCard() }
-        item {
-            GroupedCard(
-                modifier = Modifier.padding(top = CardGap, start = ScreenMargin, end = ScreenMargin),
-                rows = listOf(
-                    {
-                        OptionRow(
-                            title = R.string.about_license,
-                            description = R.string.about_license_desc,
-                            icon = R.drawable.ic_lock,
-                            onClick = { context.openUri(ABOUT_LICENSE_URL) },
-                            trailingContent = { Chevron() },
-                        )
-                    },
-                    {
-                        OptionRow(
-                            title = R.string.about_source,
-                            description = R.string.about_source_desc,
-                            icon = R.drawable.ic_code,
-                            onClick = { context.openUri(ABOUT_SOURCE_URL) },
-                            trailingContent = { Chevron() },
-                        )
-                    },
-                ),
-            )
-        }
+    SubScreenScaffold(
+        title = stringResource(R.string.settings_about),
+        onBack = onBack,
+    ) { pad ->
+        LazyColumn(contentPadding = contentPadding(pad)) {
+            item { AboutHeaderCard() }
+            item {
+                GroupedCard(
+                    modifier = Modifier.padding(top = CardGap, start = ScreenMargin, end = ScreenMargin),
+                    rows = listOf(
+                        {
+                            OptionRow(
+                                title = R.string.about_license,
+                                description = R.string.about_license_desc,
+                                icon = R.drawable.ic_lock,
+                                onClick = { context.openUri(ABOUT_LICENSE_URL) },
+                                trailingContent = { Chevron() },
+                            )
+                        },
+                        {
+                            OptionRow(
+                                title = R.string.about_source,
+                                description = R.string.about_source_desc,
+                                icon = R.drawable.ic_code,
+                                onClick = { context.openUri(ABOUT_SOURCE_URL) },
+                                trailingContent = { Chevron() },
+                            )
+                        },
+                    ),
+                )
+            }
 
-        item { SectionHeader(R.string.about_maintainer) }
-        item {
-            GroupedCard(
-                modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = listOf { MaintainerRow() },
-            )
+            item { SectionHeader(R.string.about_maintainer) }
+            item {
+                GroupedCard(
+                    modifier = Modifier.padding(horizontal = ScreenMargin),
+                    rows = listOf { MaintainerRow() },
+                )
+            }
         }
     }
 }

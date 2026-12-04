@@ -2,7 +2,6 @@ package org.pingpimp.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,44 +32,50 @@ import org.pingpimp.tweaks.AppRule
  * The per-app sub-screen (AZenith's AppSettingsScreen pattern): the app's
  * icon, name and package lead, and the boost and block rules follow as whole
  * rows with short, to-the-point descriptions. The list rows stay clean
- * indicators; this is where the rules are actually switched.
+ * indicators; this is where the rules are actually switched. It owns the whole
+ * window: opaque surface, its own large top bar titled with the app's name.
  */
 @Composable
-fun AppDetailScreen(vm: MainViewModel, pkg: String, pad: PaddingValues) {
+fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
     val apps by vm.apps.collectAsState()
     val config by vm.config.collectAsState()
     val app = remember(pkg, apps) { apps.find { it.packageName == pkg } }
     val blocked = pkg in config.isolated
     val boosted = pkg in config.boosted
 
-    LazyColumn(contentPadding = contentPadding(pad)) {
-        item { AppHeaderCard(app, pkg, blocked, boosted) }
-        item {
-            GroupedCard(
-                modifier = Modifier.padding(top = CardGap, start = ScreenMargin, end = ScreenMargin),
-                rows = listOf(
-                    {
-                        SwitchRow(
-                            title = R.string.apps_block,
-                            description = R.string.apps_block_desc,
-                            checked = blocked,
-                            icon = R.drawable.ic_close,
-                        ) { on ->
-                            vm.setAppRule(AppRule.ISOLATE, pkg, on)
-                        }
-                    },
-                    {
-                        SwitchRow(
-                            title = R.string.apps_boost,
-                            description = R.string.apps_boost_desc,
-                            checked = boosted,
-                            icon = R.drawable.ic_bolt,
-                        ) { on ->
-                            vm.setAppRule(AppRule.BOOST, pkg, on)
-                        }
-                    },
-                ),
-            )
+    SubScreenScaffold(
+        title = app?.label ?: stringResource(R.string.nav_apps),
+        onBack = onBack,
+    ) { pad ->
+        LazyColumn(contentPadding = contentPadding(pad)) {
+            item { AppHeaderCard(app, pkg, blocked, boosted) }
+            item {
+                GroupedCard(
+                    modifier = Modifier.padding(top = CardGap, start = ScreenMargin, end = ScreenMargin),
+                    rows = listOf(
+                        {
+                            SwitchRow(
+                                title = R.string.apps_block,
+                                description = R.string.apps_block_desc,
+                                checked = blocked,
+                                icon = R.drawable.ic_close,
+                            ) { on ->
+                                vm.setAppRule(AppRule.ISOLATE, pkg, on)
+                            }
+                        },
+                        {
+                            SwitchRow(
+                                title = R.string.apps_boost,
+                                description = R.string.apps_boost_desc,
+                                checked = boosted,
+                                icon = R.drawable.ic_bolt,
+                            ) { on ->
+                                vm.setAppRule(AppRule.BOOST, pkg, on)
+                            }
+                        },
+                    ),
+                )
+            }
         }
     }
 }
