@@ -129,13 +129,16 @@ class NetworkProbe(private val shell: Shell, private val scripts: Scripts, priva
      * which is the normal state right after first boot) returns the current MTU and is never cached.
      *
      * Wi-Fi is not probed at all: it is 1500 in practice on every hotspot/router, and the
-     * binary search only ever *shrinks* the MTU when a probe is lost. The cache key includes the
-     * SIM operator, results expire after a week, and each probe is retried once so a single
-     * random packet loss can no longer lock the interface to a tiny MTU.
+     * binary search only ever *shrinks* the MTU when a probe is lost. The clat interface (v4-*)
+     * is sized by clatd and left alone. The cache key includes the SIM operator, results expire
+     * after a week, and each probe is retried once so a single random packet loss can no longer
+     * lock the interface to a tiny MTU. The result is floored at 1280: a path that drops every
+     * sized ping would otherwise shrink the link to protocol minimums and break IPv6 over it.
      */
     suspend fun probeMtu(iface: String): Int {
         val cur = mtuOf(iface)
         if (iface.startsWith("wlan")) return cur
+        if (iface.startsWith("v4-")) return cur
         val key = "mtu_cache_" + networkKey(iface) + "_" + operator()
         store.runtime(key)?.let { cached ->
             val mtu = cached.substringBefore(' ').toIntOrNull()
@@ -159,8 +162,10 @@ class NetworkProbe(private val shell: Shell, private val scripts: Scripts, priva
             }
         }
         if (best == 0) return cur
-        // An MTU above what the modem or driver is configured for makes packets vanish.
-        val mtu = (best + 28).coerceAtMost(cur)
+        // An MTU above what the modem or driver is configured for makes packets vanish;
+        // below 1280 it breaks IPv6 and every sane tunnel instead.
+        val raw = best + 28
+        val mtu = if (cur >= MTU_MIN) raw.coerceIn(MTU_MIN, cur) else raw.coerceAtMost(cur)
         store.putRuntime(key, "$mtu ${System.currentTimeMillis()}")
         return mtu
     }
@@ -182,5 +187,6 @@ class NetworkProbe(private val shell: Shell, private val scripts: Scripts, priva
 
     private companion object {
         const val MTU_CACHE_MS = 7 * 24 * 60 * 60 * 1000L
+        const val MTU_MIN = 1280
     }
 }
