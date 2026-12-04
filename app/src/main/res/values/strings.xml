@@ -196,6 +196,7 @@
     <string name="about_version_format">Version %1$s</string>
     <string name="about_telegram_group">Telegram group</string>
     <string name="about_telegram_channel">Telegram channel</string>
+    <string name="about_sources">Sources</string>
     <string name="about_license">License</string>
     <string name="about_license_desc">MIT License</string>
     <string name="about_source">Source code</string>

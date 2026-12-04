@@ -181,6 +181,7 @@
     <string name="about_version_format">Versi %1$s</string>
     <string name="about_telegram_group">Kumpulan Telegram</string>
     <string name="about_telegram_channel">Saluran Telegram</string>
+    <string name="about_sources">Sumber</string>
     <string name="about_license">Lesen</string>
     <string name="about_license_desc">MIT License</string>
     <string name="about_source">Kod sumber</string>

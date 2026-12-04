@@ -181,6 +181,7 @@
     <string name="about_version_format">الإصدار %1$s</string>
     <string name="about_telegram_group">مجموعة تيليجرام</string>
     <string name="about_telegram_channel">قناة تيليجرام</string>
+    <string name="about_sources">المصادر</string>
     <string name="about_license">الترخيص</string>
     <string name="about_license_desc">MIT License</string>
     <string name="about_source">الكود المصدري</string>

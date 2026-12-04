@@ -52,9 +52,9 @@ private const val ABOUT_CHANNEL_APP = "tg://resolve?domain=EverythingAboutArchiv
  * The About sub-screen (AZenith's AboutScreen.kt, upstream subscreen flow):
  * Settings opens it with a single row, and it carries everything that used to
  * sit inline on the Settings tab — the banner card with the app's identity and
- * community buttons, the license and source rows, and the maintainer card —
- * so the Settings tab itself stays a list of options. It owns the whole
- * window: opaque surface, its own large top bar with the back arrow.
+ * community buttons, the Sumber section with the license and source rows, and
+ * the maintainer card — so the Settings tab itself stays a list of options. It
+ * owns the whole window: opaque surface, its own top bar with the back arrow.
  */
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
@@ -65,9 +65,10 @@ fun AboutScreen(onBack: () -> Unit) {
     ) { pad ->
         LazyColumn(contentPadding = contentPadding(pad)) {
             item { AboutHeaderCard() }
+            item { SectionHeader(R.string.about_sources) }
             item {
                 GroupedCard(
-                    modifier = Modifier.padding(top = CardGap, start = ScreenMargin, end = ScreenMargin),
+                    modifier = Modifier.padding(horizontal = ScreenMargin),
                     rows = listOf(
                         {
                             OptionRow(
