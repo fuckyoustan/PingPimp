@@ -286,7 +286,7 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
         item {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = listOf {
+                rows = listOf(
                     {
                         GroupedRow(
                             headlineContent = {
@@ -305,7 +305,7 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                             onClick = onOpenAbout,
                         )
                     }
-                },
+                ),
             )
         }
     }
