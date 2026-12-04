@@ -94,6 +94,8 @@
     <string name="apps_system">システム</string>
     <string name="apps_block">ブロック</string>
     <string name="apps_boost">ブースト</string>
+    <string name="apps_block_desc">このアプリのネット接続を遮断。</string>
+    <string name="apps_boost_desc">このアプリの通信を優先レーンへ。</string>
     <string name="settings_theme">テーマ</string>
     <string name="settings_theme_desc">ライト、ダーク、システム追従から選択します。</string>
     <string name="settings_personalization">パーソナライズ</string>
@@ -121,8 +123,13 @@
     <string name="home_device_kernel">カーネル</string>
     <string name="home_device_chipset">チップセット</string>
     <string name="home_score_summary">スコア %1$d · %2$d ms · ロス %3$d%%</string>
-    <string name="dev_github">GitHub</string>
-    <string name="dev_telegram">Telegram</string>
+    <string name="support_title">サポート</string>
+    <string name="support_row_desc">QRIS、PayPal、Sociabuzzで寄付できます。</string>
+    <string name="support_intro">PingPimpを気に入ったら、開発を支援してください。</string>
+    <string name="support_qris_hint">QRIS対応のアプリでスキャンしてください。</string>
+    <string name="support_paypal" translatable="false">PayPal</string>
+    <string name="support_sociabuzz" translatable="false">Sociabuzz</string>
+    <string name="cd_qris">QRIS決済コード</string>
     <string name="home_footer">\@fuckyoustan が ♥ で作成</string>
     <string-array name="banner_messages">
         <item>ラグのせいにする？それ、完全にスキルの問題では。</item>
@@ -184,6 +191,8 @@
     <string name="cd_maintainer_photo">メンテナーのプロフィール写真</string>
     <string name="cd_github">GitHub</string>
     <string name="cd_telegram">Telegram</string>
+    <string name="about_pingpimp">PingPimpについて</string>
+    <string name="cd_back">戻る</string>
     <string name="language_title">言語を選択</string>
     <string name="language_system">システムのデフォルト</string>
     <string name="home_root_value_ok">OK</string>
