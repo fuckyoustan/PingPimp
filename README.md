@@ -14,7 +14,7 @@
 | | |
 |---|---|
 | Min SDK | Android 8.0 (API 26) |
-| Target SDK | Android 16 (API 36) |
+| Target SDK | Android 17 (API 37) |
 | Languages | Kotlin · Go |
 | License | MIT |
 
