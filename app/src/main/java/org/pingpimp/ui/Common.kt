@@ -116,6 +116,9 @@ object Motion {
 
     /** AZenith's screen transition duration — 450ms at 1x animation scale. */
     const val ZenithTransition = 450
+
+    /** AZenith's push/pop trimmed for tab switches — 350ms at 1x animation scale. */
+    const val TabTransition = 350
 }
 
 /** Screen margin used by grouped cards and chip rows. */

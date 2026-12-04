@@ -133,45 +133,32 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
             }
         },
     ) { pad ->
-        // Screen changes follow AZenith's push/pop language (upstream
-        // Transitions.kt): the arriving tab enters from half the width and
-        // scales up from 0.92 while the leaving one recedes a quarter of the
-        // width (parallax); going back mirrors it. 450ms, AZenith's heavier
-        // decelerate curve for entries and the shared accelerate curve for
-        // exits.
+        // Screen changes keep AZenith's push/pop language (upstream
+        // Transitions.kt) but leaner: the arriving tab still enters with a
+        // slide and a depth scale while the leaving one recedes in parallax,
+        // at 350ms instead of 450, a third of the width instead of half, and
+        // the scale rides on the entering screen only — one animated
+        // transform fewer per frame and a shorter overlap of both screens.
         AnimatedContent(
             targetState = dest,
             modifier = Modifier,
             transitionSpec = {
                 val forward = initialState.ordinal < targetState.ordinal
                 val enter = slideInHorizontally(
-                    animationSpec = tween(Motion.ZenithTransition, easing = Motion.ZenithDecelerate),
-                    initialOffsetX = { if (forward) it / 2 else -it / 4 },
+                    animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
+                    initialOffsetX = { if (forward) it / 3 else -it / 6 },
                 ) + scaleIn(
-                    animationSpec = tween(Motion.ZenithTransition, easing = Motion.ZenithDecelerate),
-                    initialScale = if (forward) 0.92f else 0.95f,
+                    animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
+                    initialScale = if (forward) 0.94f else 0.97f,
                 ) + fadeIn(
-                    animationSpec = tween(
-                        Motion.ZenithTransition / 2,
-                        easing = if (forward) Motion.EmphasizedAccelerate else Motion.ZenithDecelerate,
-                    ),
+                    animationSpec = tween(Motion.TabTransition / 2, easing = Motion.EmphasizedAccelerate),
                 )
-                val exitSlide = slideOutHorizontally(
-                    animationSpec = tween(Motion.ZenithTransition, easing = Motion.EmphasizedAccelerate),
-                    targetOffsetX = { if (forward) -it / 4 else it / 2 },
+                val exit = slideOutHorizontally(
+                    animationSpec = tween(Motion.TabTransition, easing = Motion.EmphasizedAccelerate),
+                    targetOffsetX = { if (forward) -it / 6 else it / 3 },
+                ) + fadeOut(
+                    animationSpec = tween(Motion.TabTransition / 2, easing = Motion.EmphasizedAccelerate),
                 )
-                val exit = if (forward) {
-                    exitSlide + fadeOut(
-                        animationSpec = tween(Motion.ZenithTransition / 2, easing = Motion.EmphasizedAccelerate),
-                    )
-                } else {
-                    exitSlide + scaleOut(
-                        animationSpec = tween(Motion.ZenithTransition, easing = Motion.EmphasizedAccelerate),
-                        targetScale = 0.92f,
-                    ) + fadeOut(
-                        animationSpec = tween(Motion.ZenithTransition / 2, easing = Motion.EmphasizedAccelerate),
-                    )
-                }
                 (enter togetherWith exit).using(SizeTransform(clip = false))
             },
             label = "screen",
