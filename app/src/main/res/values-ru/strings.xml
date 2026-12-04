@@ -94,6 +94,8 @@
     <string name="apps_system">Системные</string>
     <string name="apps_block">Блокировать</string>
     <string name="apps_boost">Ускорить</string>
+    <string name="apps_block_desc">Полностью отрезать приложению интернет.</string>
+    <string name="apps_boost_desc">Быстрая полоса для трафика приложения.</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_desc">Выберите светлую, тёмную или системную тему.</string>
     <string name="settings_personalization">Персонализация</string>
@@ -121,8 +123,13 @@
     <string name="home_device_kernel">Ядро</string>
     <string name="home_device_chipset">Чипсет</string>
     <string name="home_score_summary">Оценка %1$d · %2$d мс · потери %3$d%%</string>
-    <string name="dev_github">GitHub</string>
-    <string name="dev_telegram">Telegram</string>
+    <string name="support_title">Поддержка</string>
+    <string name="support_row_desc">Поддержать через QRIS, PayPal или Sociabuzz.</string>
+    <string name="support_intro">Нравится PingPimp? Поддержите разработку.</string>
+    <string name="support_qris_hint">Отсканируйте любым приложением с поддержкой QRIS.</string>
+    <string name="support_paypal" translatable="false">PayPal</string>
+    <string name="support_sociabuzz" translatable="false">Sociabuzz</string>
+    <string name="cd_qris">QR-код оплаты QRIS</string>
     <string name="home_footer">Сделано с ♥ \@fuckyoustan</string>
     <string-array name="banner_messages">
         <item>Винишь лаги? Похоже, это чисто проблема скилла.</item>
@@ -184,6 +191,8 @@
     <string name="cd_maintainer_photo">Фото профиля сопровождающего</string>
     <string name="cd_github">GitHub</string>
     <string name="cd_telegram">Telegram</string>
+    <string name="about_pingpimp">О PingPimp</string>
+    <string name="cd_back">Назад</string>
     <string name="language_title">Выбор языка</string>
     <string name="language_system">Как в системе</string>
     <string name="home_root_value_ok">OK</string>

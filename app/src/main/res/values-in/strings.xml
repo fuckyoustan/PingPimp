@@ -86,6 +86,8 @@
     <string name="apps_system">Sistem</string>
     <string name="apps_block">Blokir</string>
     <string name="apps_boost">Boost</string>
+    <string name="apps_block_desc">Putus internet aplikasi ini.</string>
+    <string name="apps_boost_desc">Jalur cepat untuk traffic aplikasi ini.</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_desc">Pilih terang, gelap, atau ikuti sistem.</string>
     <string name="settings_personalization">Personalisasi</string>
@@ -117,8 +119,13 @@
     <string name="home_device_chipset">Chipset</string>
     <string name="home_score_summary">Skor %1$d · %2$d ms · %3$d%% loss</string>
     <string name="dev_desc">The Script Kiddie</string>
-    <string name="dev_github">GitHub</string>
-    <string name="dev_telegram">Telegram</string>
+    <string name="support_title">Dukungan</string>
+    <string name="support_row_desc">Donasi via QRIS, PayPal, atau Sociabuzz.</string>
+    <string name="support_intro">Suka PingPimp? Dukung pengembangannya.</string>
+    <string name="support_qris_hint">Pindai dengan aplikasi apa pun yang menerima QRIS.</string>
+    <string name="support_paypal" translatable="false">PayPal</string>
+    <string name="support_sociabuzz" translatable="false">Sociabuzz</string>
+    <string name="cd_qris">Kode pembayaran QRIS</string>
     <string name="home_footer">Dibuat dengan ♥ oleh \@fuckyoustan</string>
     <string-array name="banner_messages">
         <item>Salahkan lag? Kayaknya itu masalah skill yang serius.</item>
@@ -186,6 +193,8 @@
     <string name="cd_maintainer_photo">Foto profil pengelola</string>
     <string name="cd_github">GitHub</string>
     <string name="cd_telegram">Telegram</string>
+    <string name="about_pingpimp">Tentang PingPimp</string>
+    <string name="cd_back">Kembali</string>
     <string name="language_title">Pilih bahasa</string>
     <string name="language_system">Bawaan sistem</string>
     <string name="language_en">English</string>

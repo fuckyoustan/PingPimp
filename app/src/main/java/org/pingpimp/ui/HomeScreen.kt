@@ -1,7 +1,5 @@
 package org.pingpimp.ui
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -17,18 +15,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,10 +55,11 @@ import org.pingpimp.tweaks.BannerStore
 
 /**
  * Home tab, laid out like the PingPimp WebUI: rotating banner, connection and
- * root cards, device information and the developer card.
+ * root cards, device information and the support row that opens the
+ * support sub-screen.
  */
 @Composable
-fun HomeScreen(vm: MainViewModel, onRecheckRoot: () -> Unit, pad: PaddingValues) {
+fun HomeScreen(vm: MainViewModel, onRecheckRoot: () -> Unit, onOpenSupport: () -> Unit, pad: PaddingValues) {
     val root by vm.root.collectAsState()
     val status by vm.status.collectAsState()
     val config by vm.config.collectAsState()
@@ -78,7 +73,7 @@ fun HomeScreen(vm: MainViewModel, onRecheckRoot: () -> Unit, pad: PaddingValues)
         item { Banner(config.customBanner) }
         item { StatusCards(root, status.online, status.score, onRecheckRoot) }
         item { DeviceCard(Modifier.padding(top = CardGap)) }
-        item { DevCard(Modifier.padding(top = CardGap)) }
+        item { SupportCard(Modifier.padding(top = CardGap), onOpenSupport) }
     }
 }
 
@@ -338,93 +333,27 @@ private fun DeviceValueRow(row: DeviceRow) {
     }
 }
 
-/* -------------------------------------------------------------- Dev card */
+/* ------------------------------------------------------------ Support */
 
-private const val GITHUB_URL = "https://github.com/fuckyoustan"
-private const val TELEGRAM_URL = "tg://resolve?domain=EverythingAboutArchive"
-private const val TELEGRAM_WEB_URL = "https://t.me/EverythingAboutArchive"
-
+/**
+ * The support entry, where the developer card used to sit: one option row
+ * that pushes the support sub-screen — the QRIS poster with the PayPal and
+ * Sociabuzz links beneath it.
+ */
 @Composable
-private fun DevCard(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScreenMargin),
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.dev_avatar),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape),
+private fun SupportCard(modifier: Modifier = Modifier, onOpen: () -> Unit) {
+    GroupedCard(
+        modifier = modifier.padding(horizontal = ScreenMargin),
+        rows = listOf {
+            {
+                OptionRow(
+                    title = R.string.support_title,
+                    description = R.string.support_row_desc,
+                    icon = R.drawable.ic_heart,
+                    onClick = onOpen,
+                    trailingContent = { Chevron() },
                 )
-                Column {
-                    Text(
-                        text = stringResource(R.string.dev_username),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.dev_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledTonalButton(
-                    onClick = { context.openUri(GITHUB_URL) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_code),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.size(8.dp))
-                    Text(stringResource(R.string.dev_github))
-                }
-                FilledTonalButton(
-                    onClick = { context.openUri(TELEGRAM_URL, TELEGRAM_WEB_URL) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_send),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.size(8.dp))
-                    Text(stringResource(R.string.dev_telegram))
-                }
-            }
-        }
-    }
-}
-
-private fun android.content.Context.openUri(uri: String, fallback: String? = null) {
-    val tryOpen: (String) -> Boolean = { target ->
-        runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
-            true
-        }.getOrDefault(false)
-    }
-    if (!tryOpen(uri) && fallback != null) tryOpen(fallback)
+        },
+    )
 }
