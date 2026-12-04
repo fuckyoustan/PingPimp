@@ -96,6 +96,8 @@
     <string name="apps_system">System</string>
     <string name="apps_block">Block</string>
     <string name="apps_boost">Boost</string>
+    <string name="apps_block_desc">Cut this app off the internet.</string>
+    <string name="apps_boost_desc">Fast lane for this app's traffic.</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_desc">Choose light, dark or follow the system.</string>
     <string name="settings_personalization">Personalization</string>
@@ -127,8 +129,16 @@
     <string name="home_score_summary">Score %1$d · %2$d ms · %3$d%% loss</string>
     <string name="dev_username">\@fuckyoustan</string>
     <string name="dev_desc">The Script Kiddie</string>
-    <string name="dev_github">GitHub</string>
-    <string name="dev_telegram">Telegram</string>
+    <string name="support_title">Support</string>
+    <string name="support_row_desc">Donate via QRIS, PayPal or Sociabuzz.</string>
+    <string name="support_intro">Enjoying PingPimp? Support its development.</string>
+    <string name="support_qris_hint">Scan with any app that accepts QRIS.</string>
+    <string name="support_paypal" translatable="false">PayPal</string>
+    <string name="support_sociabuzz" translatable="false">Sociabuzz</string>
+    <string name="cd_qris">QRIS payment code</string>
+    <string name="qris_merchant" translatable="false">fuckyoustan</string>
+    <string name="qris_nmid" translatable="false">NMID ID1026506017015</string>
+    <string name="qris_tagline" translatable="false">SATU QRIS UNTUK SEMUA</string>
     <string name="home_footer">Made with ♥ by \@fuckyoustan</string>
     <string-array name="banner_messages">
         <item>Blaming lag? Sounds like a massive skill issue tbh.</item>
@@ -196,6 +206,8 @@
     <string name="cd_maintainer_photo">Maintainer profile photo</string>
     <string name="cd_github">GitHub</string>
     <string name="cd_telegram">Telegram</string>
+    <string name="about_pingpimp">About PingPimp</string>
+    <string name="cd_back">Back</string>
     <string name="language_title">Select language</string>
     <string name="language_system">System default</string>
     <string name="language_en">English</string>
