@@ -78,7 +78,7 @@
     <string name="merge_boot">Mulai saat boot</string>
     <string name="merge_boot_desc">Perlu izin VPN sekali.</string>
     <string name="merge_about_title">Tentang penggabungan</string>
-    <string name="merge_about_body">Penggabungan menyatukan Wi-Fi dan data seluler (atau Ethernet) menjadi satu koneksi, sehingga satu unduhan bisa memakai semua jalur sekaligus dan bandwidtnya tergabung. Seluruh trafik ditangkap lewat terowongan VPN lokal, lalu setiap koneksi dihubungkan ulang melalui tiap jaringan yang aktif, dan koneksi milik satu aplikasi disebar ke beberapa jalur agar satu jalur tidak jenuh. Selama hanya satu jaringan yang bekerja, penggabungan menjeda dirinya sendiri dan kembali aktif saat jaringan kedua hadir. Ketuk salah satu jaringan di daftar untuk memberinya batas kecepatan sendiri. Fitur ini berjalan sebagai VPN sehingga tidak bisa bersama VPN lain, dan otomatis mengundurkan diri selagi hotspot sedang membagikan koneksi telepon ini.</string>
+    <string name="merge_about_body">Penggabungan menyatukan Wi-Fi dan data seluler menjadi satu koneksi, sehingga satu unduhan bisa memakai kedua jalur sekaligus. Trafik mengalir lewat VPN lokal dan disebar ke setiap jaringan yang aktif. Fitur ini menjeda dirinya sendiri saat hanya satu jaringan yang hidup, dan tidak bisa berjalan bersama VPN lain atau saat hotspot menyala.</string>
     <string name="merge_vpn_note">Penggabungan berjalan sebagai VPN, jadi tidak bisa jalan bersama VPN lain.</string>
     <string name="cancel">Batal</string>
     <string name="apps_search">Cari aplikasi</string>

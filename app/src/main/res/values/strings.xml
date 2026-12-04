@@ -87,7 +87,7 @@
     <string name="merge_boot">Start on boot</string>
     <string name="merge_boot_desc">Needs VPN consent granted once.</string>
     <string name="merge_about_title">About merging</string>
-    <string name="merge_about_body">Merging joins Wi-Fi and mobile data (or Ethernet) into one connection, so one download can use every line at once and the bandwidth adds up. Traffic is captured through a local VPN tunnel, and every connection is re-dialled over each working network, with one app\'s connections spread across the lines so no single line saturates. While only one network is up, merging pauses by itself and comes back when the second one returns. Tap a network in the list to give it its own speed limit. Merging runs as a VPN, so it cannot run next to another VPN, and it steps aside by itself while the hotspot is sharing this phone\'s connection.</string>
+    <string name="merge_about_body">Merging joins Wi-Fi and mobile data into one connection, so a single download can use both lines at once. Traffic flows through a local VPN and is spread across every working network. It pauses by itself when only one network is up, and it cannot run beside another VPN or while the hotspot is on.</string>
     <string name="merge_vpn_note">Merging runs as a VPN, so it cannot run next to another VPN.</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
