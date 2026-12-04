@@ -176,7 +176,7 @@
     <string name="banner_bad_format">Format tidak didukung. Gunakan JPG, PNG, WebP, atau GIF.</string>
     <string name="banner_failed">Gagal memasang banner.</string>
     <string name="settings_floating_nav">Bilah navigasi mengapung</string>
-    <string name="settings_floating_nav_desc">Bilah bawah mengapung dan menyembunyikan diri saat kamu menggulir.</string>
+    <string name="settings_floating_nav_desc">Bilah bawah mengapung dan tetap di tempat saat kamu menggulir.</string>
     <string name="settings_language">Bahasa</string>
     <string name="settings_language_desc">Bawaan mengikuti bahasa perangkat.</string>
     <string name="settings_about">Tentang</string>

@@ -58,10 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -114,22 +111,8 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
         label = "subDepth",
     )
 
-    // The floating pill tucks away while the user scrolls down and returns
-    // as soon as they scroll back up — the WebUI floating nav behavior.
-    var navHidden by remember { mutableStateOf(false) }
-    val navScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput && available.y < -6f) navHidden = true
-                return Offset.Zero
-            }
-
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput && available.y > 6f) navHidden = false
-                return Offset.Zero
-            }
-        }
-    }
+    // The floating pill holds a fixed position at the bottom — the WebUI
+    // floating nav, planted: it no longer tucks away on scroll.
 
     // The tab window sits under everything: while a sub-screen is pushed the
     // whole window — bar and all — recedes 12% at 0.95 scale, the way
@@ -150,8 +133,7 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
                     scaleX = recede
                     scaleY = recede
                 }
-                .nestedScroll(scroll.nestedScrollConnection)
-                .then(if (config.floatingNav) Modifier.nestedScroll(navScrollConnection) else Modifier),
+                .nestedScroll(scroll.nestedScrollConnection),
             topBar = {
                 // The tab's own bar; a pushed sub-screen brings its own chrome
                 // over the whole window instead of borrowing this one.
@@ -189,7 +171,7 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
                         label = "navMode",
                     ) { floating ->
                         if (floating) {
-                            FloatingNav(dest, navHidden, onDest = { dest = it })
+                            FloatingNav(dest, onDest = { dest = it })
                         } else {
                             BottomNav(dest, onDest = { dest = it })
                         }
@@ -349,23 +331,15 @@ private fun BottomNav(dest: Dest, onDest: (Dest) -> Unit) {
  * stadium surface on `surfaceContainer` that hugs its own tabs instead of
  * filling the window — icon-only pills at rest, the selected pill filling
  * with the primary color and opening its label beside the icon — lifted by
- * an 8dp shadow and kept clear of the gesture area. It still tucks away on
- * a downward scroll and returns on the next upward one.
+ * an 8dp shadow and kept clear of the gesture area. It holds a fixed
+ * position at the bottom through every scroll, the way the WebUI's does now.
  */
 @Composable
-private fun FloatingNav(dest: Dest, hidden: Boolean, onDest: (Dest) -> Unit) {
-    val tuck by animateFloatAsState(
-        targetValue = if (hidden) 1f else 0f,
-        animationSpec = tween(Motion.DurationMedium2, easing = Motion.Emphasized),
-        label = "navTuck",
-    )
+private fun FloatingNav(dest: Dest, onDest: (Dest) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .graphicsLayer {
-                translationY = tuck * (size.height + 40.dp.toPx())
-            }
             .padding(vertical = 20.dp),
         contentAlignment = Alignment.Center,
     ) {

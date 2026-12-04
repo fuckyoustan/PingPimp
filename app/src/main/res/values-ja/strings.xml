@@ -174,7 +174,7 @@
     <string name="banner_bad_format">非対応の形式です。JPG、PNG、WebP、GIFを使用してください。</string>
     <string name="banner_failed">バナーの設定に失敗しました。</string>
     <string name="settings_floating_nav">フローティングナビゲーションバー</string>
-    <string name="settings_floating_nav_desc">下部バーが浮き、スクロールすると隠れます。</string>
+    <string name="settings_floating_nav_desc">下部バーが浮いて表示され、スクロールしても位置は固定されたまま。</string>
     <string name="settings_language">言語</string>
     <string name="settings_language_desc">デフォルトで端末の言語に従います。</string>
     <string name="settings_about">アプリについて</string>

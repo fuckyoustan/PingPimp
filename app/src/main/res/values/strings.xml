@@ -189,7 +189,7 @@
     <string name="banner_bad_format">Unsupported format. Use JPG, PNG, WebP or GIF.</string>
     <string name="banner_failed">Failed to set the banner.</string>
     <string name="settings_floating_nav">Floating navigation bar</string>
-    <string name="settings_floating_nav_desc">The bottom bar floats and tucks away when you scroll.</string>
+    <string name="settings_floating_nav_desc">The bottom bar floats and stays in place while you scroll.</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_desc">Follows the device language by default.</string>
     <string name="settings_about">About</string>

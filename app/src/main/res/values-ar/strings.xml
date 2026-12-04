@@ -174,7 +174,7 @@
     <string name="banner_bad_format">تنسيق غير مدعوم. استخدم JPG أو PNG أو WebP أو GIF.</string>
     <string name="banner_failed">فشل تعيين البانر.</string>
     <string name="settings_floating_nav">شريط تنقل عائم</string>
-    <string name="settings_floating_nav_desc">الشريط السفلي يطفو ويختفي عند التمرير.</string>
+    <string name="settings_floating_nav_desc">الشريط السفلي يطفو ويبقى في مكانه أثناء التمرير.</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_language_desc">يتبع لغة الجهاز افتراضيًا.</string>
     <string name="settings_about">حول</string>

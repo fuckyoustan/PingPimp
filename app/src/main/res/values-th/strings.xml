@@ -174,7 +174,7 @@
     <string name="banner_bad_format">รูปแบบไม่รองรับ ใช้ JPG, PNG, WebP หรือ GIF</string>
     <string name="banner_failed">ตั้งแบนเนอร์ไม่สำเร็จ</string>
     <string name="settings_floating_nav">แถบนำทางแบบลอย</string>
-    <string name="settings_floating_nav_desc">แถบล่างลอยและซ่อนตัวเมื่อคุณเลื่อนดู</string>
+    <string name="settings_floating_nav_desc">แถบล่างลอยและอยู่กับที่ขณะที่คุณเลื่อนดู</string>
     <string name="settings_language">ภาษา</string>
     <string name="settings_language_desc">ค่าเริ่มต้นตามภาษาของอุปกรณ์</string>
     <string name="settings_about">เกี่ยวกับ</string>

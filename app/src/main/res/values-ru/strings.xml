@@ -174,7 +174,7 @@
     <string name="banner_bad_format">Неподдерживаемый формат. Используйте JPG, PNG, WebP или GIF.</string>
     <string name="banner_failed">Не удалось установить баннер.</string>
     <string name="settings_floating_nav">Плавающая панель навигации</string>
-    <string name="settings_floating_nav_desc">Нижняя панель плавает и скрывается при прокрутке.</string>
+    <string name="settings_floating_nav_desc">Нижняя панель плавает и остаётся на месте при прокрутке.</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_desc">По умолчанию следует языку устройства.</string>
     <string name="settings_about">О приложении</string>

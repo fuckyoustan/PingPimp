@@ -174,7 +174,7 @@
     <string name="banner_bad_format">Format tidak disokong. Guna JPG, PNG, WebP atau GIF.</string>
     <string name="banner_failed">Gagal memasang sepanduk.</string>
     <string name="settings_floating_nav">Bar navigasi terapung</string>
-    <string name="settings_floating_nav_desc">Bar bawah terapung dan menyembunyikan diri semasa anda menatal.</string>
+    <string name="settings_floating_nav_desc">Bar bawah terapung dan kekal di tempat semasa anda menatal.</string>
     <string name="settings_language">Bahasa</string>
     <string name="settings_language_desc">Lalai mengikut bahasa peranti.</string>
     <string name="settings_about">Tentang</string>
