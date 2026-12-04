@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId = "org.pingpimp"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 12100
         versionName = "12.10.0"
     }
