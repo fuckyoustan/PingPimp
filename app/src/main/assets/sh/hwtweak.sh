@@ -1,10 +1,28 @@
 # RPS/XPS masks on every queue, then DSCP/MARK rules for the boosted apps.
+# `restore` clears per-queue RPS/XPS steering (kernel default: no CPU mask).
 # A live SoftAP / P2P-GO interface is skipped: steering its RX queues while
 # clients associate breaks the hotspot's receive path on several drivers.
 #
 # The mask is big.LITTLE-aware: everything above the slowest cluster's max
 # frequency. rmnet/ccmni queues skip RPS (Qualcomm's SHS flow steering already
 # lives there and rps_cpus fights it); XPS on the TX side stays.
+if [ "$1" = "restore" ]; then
+    failed=0
+    for IFACE in /sys/class/net/*; do
+        for Q in "$IFACE"/queues/rx-*; do
+            [ -d "$Q" ] || continue
+            echo 0 > "$Q/rps_cpus" 2>/dev/null || failed=$((failed + 1))
+            echo 0 > "$Q/rps_flow_cnt" 2>/dev/null || :
+        done
+        for Q in "$IFACE"/queues/tx-*; do
+            [ -d "$Q" ] || continue
+            echo 0 > "$Q/xps_cpus" 2>/dev/null || failed=$((failed + 1))
+        done
+    done
+    echo 0 > /proc/sys/net/core/rps_sock_flow_entries 2>/dev/null || failed=$((failed + 1))
+    echo "RESTORE_FAILED $failed"
+    exit 0
+fi
 CPUS=$(cat /sys/devices/system/cpu/present 2>/dev/null | awk -F- '{ n = $2 - $1 + 1; if (n < 1) n = 1; print n }')
 MASK=$(awk 'BEGIN {
     while ((getline line < "/sys/devices/system/cpu/present") > 0) {

@@ -43,6 +43,8 @@ data class AppEntry(
 
 enum class RootState { CHECKING, GRANTED, MISSING }
 
+enum class UninstallRestoreResult { SUCCESS, ROOT_REQUIRED, STOP_FAILED, RESTORE_FAILED }
+
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val engine = (app as PingPimpApp).engine
     private val store = engine.store
@@ -185,6 +187,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startMerge() = MergeVpnService.start(getApplication())
     fun stopMerge() = MergeVpnService.stop(getApplication())
+
+    /** Root-gated, awaited shutdown and best-effort tweak restoration before Android uninstall UI. */
+    suspend fun restoreBeforeUninstall(): UninstallRestoreResult = withContext(Dispatchers.IO) {
+        if (!engine.hasRoot()) return@withContext UninstallRestoreResult.ROOT_REQUIRED
+        if (!TweakService.stopAndWait(getApplication())) return@withContext UninstallRestoreResult.STOP_FAILED
+        if (!MergeVpnService.stopAndWait(getApplication())) return@withContext UninstallRestoreResult.STOP_FAILED
+        // The persistent su shell may still be finishing a command interrupted by coroutine
+        // cancellation; this serialized marker is a barrier before any restore writes.
+        if (!engine.awaitRootShell()) return@withContext UninstallRestoreResult.STOP_FAILED
+        if (!engine.restoreForUninstall()) UninstallRestoreResult.RESTORE_FAILED else UninstallRestoreResult.SUCCESS
+    }
     fun setEvenSplit(on: Boolean) = Engine.setEvenSplit(getApplication(), on)
     fun setUseAllNetworks(on: Boolean) = Engine.setUseAllNetworks(getApplication(), on)
     fun setAutoPause(on: Boolean) = Engine.setAutoPause(getApplication(), on)

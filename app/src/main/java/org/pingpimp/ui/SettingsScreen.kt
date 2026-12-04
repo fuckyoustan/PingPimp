@@ -16,11 +16,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +37,7 @@ import kotlinx.coroutines.launch
 import org.pingpimp.BuildConfig
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
+import org.pingpimp.UninstallRestoreResult
 import org.pingpimp.tweaks.BannerStore
 import org.pingpimp.tweaks.Language
 import org.pingpimp.tweaks.ThemeMode
@@ -55,6 +60,8 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
     val config by vm.config.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var showUninstallConfirm by remember { mutableStateOf(false) }
+    var uninstallRunning by remember { mutableStateOf(false) }
 
     // Last-resort save path: the system save dialog always writes wherever
     // the user points it, whatever the MediaStore thinks of direct writes.
@@ -83,6 +90,42 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    if (showUninstallConfirm) {
+        AlertDialog(
+            onDismissRequest = { if (!uninstallRunning) showUninstallConfirm = false },
+            title = { Text(stringResource(R.string.uninstall_confirm_title)) },
+            text = { Text(stringResource(R.string.uninstall_confirm_message)) },
+            confirmButton = {
+                TextButton(
+                    enabled = !uninstallRunning,
+                    onClick = {
+                        uninstallRunning = true
+                        scope.launch {
+                            when (vm.restoreBeforeUninstall()) {
+                                UninstallRestoreResult.SUCCESS -> {
+                                    showUninstallConfirm = false
+                                    val delete = Intent(Intent.ACTION_DELETE, Uri.parse("package:${context.packageName}"))
+                                    runCatching { context.startActivity(delete) }.onFailure {
+                                        Toast.makeText(context, context.getString(R.string.uninstall_launch_failed), Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                                UninstallRestoreResult.ROOT_REQUIRED -> Toast.makeText(context, context.getString(R.string.uninstall_root_required), Toast.LENGTH_LONG).show()
+                                UninstallRestoreResult.STOP_FAILED -> Toast.makeText(context, context.getString(R.string.uninstall_stop_failed), Toast.LENGTH_LONG).show()
+                                UninstallRestoreResult.RESTORE_FAILED -> Toast.makeText(context, context.getString(R.string.uninstall_restore_failed), Toast.LENGTH_LONG).show()
+                            }
+                            uninstallRunning = false
+                        }
+                    },
+                ) { Text(stringResource(if (uninstallRunning) R.string.uninstall_working else R.string.settings_uninstall)) }
+            },
+            dismissButton = {
+                TextButton(enabled = !uninstallRunning, onClick = { showUninstallConfirm = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 
     LazyColumn(contentPadding = contentPadding(pad)) {
@@ -276,6 +319,22 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                         )
                     },
                 ),
+            )
+        }
+
+        item { SectionHeader(R.string.settings_uninstall) }
+        item {
+            GroupedCard(
+                modifier = Modifier.padding(horizontal = ScreenMargin),
+                rows = listOf({
+                    OptionRow(
+                        title = R.string.settings_uninstall,
+                        description = R.string.settings_uninstall_desc,
+                        icon = R.drawable.ic_delete,
+                        onClick = { showUninstallConfirm = true },
+                        trailingContent = { Chevron() },
+                    )
+                }),
             )
         }
 

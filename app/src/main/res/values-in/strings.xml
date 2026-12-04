@@ -179,6 +179,15 @@
     <string name="settings_floating_nav_desc">Bilah bawah mengapung dan tetap di tempat saat kamu menggulir.</string>
     <string name="settings_language">Bahasa</string>
     <string name="settings_language_desc">Bawaan mengikuti bahasa perangkat.</string>
+    <string name="settings_uninstall">Copot pemasangan</string>
+    <string name="settings_uninstall_desc">Pulihkan tweak, lalu buka konfirmasi pencopotan Android.</string>
+    <string name="uninstall_confirm_title">Pulihkan tweak dan copot pemasangan?</string>
+    <string name="uninstall_confirm_message">Akses root diperlukan. PingPimp akan menghentikan daemon tuning dan VPN, lalu memulihkan nilai tersimpan jika tersedia dan memakai nilai bawaan konservatif untuk sisanya. TCP, DNS, Penghemat Data, IPv6/sysctl dan APN, MTU/panjang antrean antarmuka, perangkat keras/offload/steering, serta aturan aplikasi yang sudah dihapus mungkin tidak kembali persis seperti semula. Lanjutkan hanya jika kamu menerima pemulihan upaya terbaik ini. Android tetap akan meminta konfirmasi pencopotan.</string>
+    <string name="uninstall_working">Memulihkan…</string>
+    <string name="uninstall_root_required">Akses root diperlukan. Tidak ada yang dipulihkan atau dicopot.</string>
+    <string name="uninstall_stop_failed">Daemon dan VPN tidak dapat dipastikan sudah berhenti. Pemulihan dan pencopotan tidak dimulai.</string>
+    <string name="uninstall_restore_failed">Pemulihan tidak selesai dengan sukses. Konfirmasi pencopotan Android tidak dibuka.</string>
+    <string name="uninstall_launch_failed">Tweak sudah dipulihkan, tetapi konfirmasi pencopotan Android tidak dapat dibuka.</string>
     <string name="settings_about">Tentang</string>
     <string name="about_version_format">Versi %1$s</string>
     <string name="about_telegram_group">Grup Telegram</string>

@@ -11,9 +11,14 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -36,6 +41,24 @@ class TweakService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (TweakService.stopRequested && intent?.action != ACTION_STOP_AND_WAIT) {
+            stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_STOP_AND_WAIT) {
+            scope.launch {
+                TweakService.stopRequested = true
+                job?.cancelAndJoin()
+                job = null
+                notifyJob?.cancelAndJoin()
+                notifyJob = null
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                TweakService.stopWaiter?.complete(true)
+                TweakService.stopWaiter = null
+                stopSelfResult(startId)
+            }
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
@@ -53,6 +76,7 @@ class TweakService : Service() {
                 engine.runDaemon()
             }
         }
+        if (TweakService.stopWaiter?.isCompleted == true) TweakService.stopWaiter = null
         if (notifyJob?.isActive != true) {
             notifyJob = scope.launch {
                 // Follow the hide toggle and the announced preset live: the
@@ -118,10 +142,15 @@ class TweakService : Service() {
     companion object {
         const val ACTION_BOOT = "org.pingpimp.BOOT"
         const val ACTION_STOP = "org.pingpimp.STOP"
+        private const val ACTION_STOP_AND_WAIT = "org.pingpimp.STOP_AND_WAIT"
+        private val stopMutex = Mutex()
+        @Volatile private var stopWaiter: CompletableDeferred<Boolean>? = null
+        @Volatile private var stopRequested = false
         private const val CHANNEL = "tweaks"
         private const val NOTIF_ID = 2
 
         fun start(ctx: Context, boot: Boolean = false) {
+            stopRequested = false
             val i = Intent(ctx, TweakService::class.java)
             if (boot) i.action = ACTION_BOOT
             ctx.startForegroundService(i)
@@ -129,6 +158,19 @@ class TweakService : Service() {
 
         fun stop(ctx: Context) {
             ctx.startService(Intent(ctx, TweakService::class.java).setAction(ACTION_STOP))
+        }
+
+        /** Stops and joins the daemon before the caller begins a restore operation. */
+        suspend fun stopAndWait(ctx: Context): Boolean = stopMutex.withLock {
+            val waiter = CompletableDeferred<Boolean>()
+            stopWaiter = waiter
+            try {
+                ctx.startService(Intent(ctx, TweakService::class.java).setAction(ACTION_STOP_AND_WAIT))
+            } catch (_: Exception) {
+                stopWaiter = null
+                return@withLock false
+            }
+            return waiter.awaitOrNull(10_000L) == true
         }
     }
 }

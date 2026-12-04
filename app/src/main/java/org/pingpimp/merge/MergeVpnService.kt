@@ -27,8 +27,12 @@ import java.net.InetSocketAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Captures all traffic with a TUN and hands it to the Go engine, which re-dials every flow over
@@ -48,6 +52,9 @@ class MergeVpnService : VpnService() {
 
         /** How long to wait for the first network before bringing the VPN up anyway. */
         private const val NETWORK_WAIT_MS = 3000L
+        private const val ACTION_STOP_AND_WAIT = "org.netmerge.android.STOP_AND_WAIT"
+        private val stopMutex = Mutex()
+        @Volatile private var stopWaiter: CompletableDeferred<Boolean>? = null
 
         val running: Boolean get() = Engine.running
 
@@ -57,6 +64,21 @@ class MergeVpnService : VpnService() {
 
         fun stop(ctx: Context) {
             ctx.startService(Intent(ctx, MergeVpnService::class.java).setAction(ACTION_STOP))
+        }
+
+        /** Stops capture and waits until shutdown has closed the VPN descriptor. */
+        suspend fun stopAndWait(ctx: Context): Boolean = stopMutex.withLock {
+            val waiter = CompletableDeferred<Boolean>()
+            stopWaiter = waiter
+            try {
+                ctx.startService(Intent(ctx, MergeVpnService::class.java).setAction(ACTION_STOP_AND_WAIT))
+            } catch (_: Exception) {
+                stopWaiter = null
+                return@withLock false
+            }
+            val stopped = withTimeoutOrNull(10_000L) { waiter.await() } == true
+            if (!stopped) stopWaiter = null
+            stopped
         }
     }
 
@@ -116,6 +138,12 @@ class MergeVpnService : VpnService() {
     private val establishAnyway = Runnable { establish() }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP_AND_WAIT) {
+            shutdown()
+            stopWaiter?.complete(Engine.phase.value == Engine.Phase.OFF)
+            stopWaiter = null
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_STOP) {
             runCatching { netmerge.Netmerge.autoUserSet(false) }
             shutdown()

@@ -41,7 +41,7 @@ class KernelTuner(
         if (saved > 0) store.putRuntime("sc_done", "1")
     }
 
-    suspend fun applyPreset(preset: Preset) {
+    suspend fun applyPreset(preset: Preset): Boolean {
         val keys = PresetTable.keys
         val table = PresetTable.values.getValue(preset.tableKey)
         // Read the current values once: (a) to snapshot what the device shipped
@@ -71,6 +71,9 @@ class KernelTuner(
         }
         val total = toWrite.size
         val name = "Network Preset: ${preset.id}"
+        val lowLatency = PresetTable.wifiLowLatency.getValue(preset.tableKey)
+        val wifiResult = shell.run("cmd wifi force-low-latency-mode ${if (lowLatency) "enabled" else "disabled"} 2>/dev/null")
+        val allApplied = missed == 0 && wifiResult.ok
         when {
             total == 0 -> log.add("$name (already in place)")
             missed == 0 -> log.add(name)
@@ -78,9 +81,8 @@ class KernelTuner(
             else -> log.add(name, LogStatus.FAILED)
         }
 
-        val lowLatency = PresetTable.wifiLowLatency.getValue(preset.tableKey)
-        shell.run("cmd wifi force-low-latency-mode ${if (lowLatency) "enabled" else "disabled"} 2>/dev/null")
         setDefaultQdisc()
+        return allApplied
     }
 
     /** One shell round-trip for every key: `V <key> <value>` lines, missing keys absent. */
@@ -121,6 +123,10 @@ class KernelTuner(
     /** Sets the first algorithm in [candidates] the kernel offers; returns it, or null when none could be set. */
     suspend fun setTcp(vararg candidates: String): String? {
         val available = availableTcp()
+        val current = currentTcp()
+        if (current.isNotBlank() && store.runtime("tcp_original") == null) {
+            store.putRuntime("tcp_original", current)
+        }
         for (algo in candidates) {
             if (algo in available && shell.run("echo '$algo' > /proc/sys/net/ipv4/tcp_congestion_control").ok) {
                 log.add("TCP congestion control: $algo")
@@ -232,38 +238,64 @@ class KernelTuner(
 
     suspend fun setNetworkStateDisabled(disabled: Boolean) {
         if (disabled) {
-            // Remember the scan-always state the user actually had, so the
-            // restore path puts that back instead of blindly forcing it on.
+            // Save only states the inverse routine can put back exactly.
             if (store.runtime("scan_always") == null) {
                 val v = shell.run("settings get global wifi_scan_always_enabled").output.trim()
                 store.putRuntime("scan_always", if (v == "0") "0" else "1")
             }
+            if (store.runtime("wifi_verbose") == null) {
+                store.putRuntime("wifi_verbose", shell.run("settings get global wifi_verbose_logging_enabled").output.trim())
+            }
+            if (store.runtime("netstats_enabled") == null) {
+                store.putRuntime("netstats_enabled", shell.run("settings get global netstats_enabled").output.trim())
+            }
             val r1 = shell.run("cmd wifi set-scan-always-available disabled")
             val r2 = shell.run("cmd wifi set-verbose-logging disabled -l 0")
-            val ok = r1.ok && r2.ok
+            val r3 = shell.run("settings put global netstats_enabled 0")
+            val ok = r1.ok && r2.ok && r3.ok
             log.add(if (ok) "Network State disabled" else "Network State: a command failed", if (ok) LogStatus.SUCCESS else LogStatus.FAILED)
         } else {
             val saved = store.runtime("scan_always")?.takeIf { it == "0" || it == "1" } ?: "1"
-            val r = shell.run("cmd wifi set-scan-always-available ${if (saved == "1") "enabled" else "disabled"}")
-            // Verbose logging is off by default and stays off: the old restore
-            // path ran `set-verbose-logging enabled -l 1`, which did the exact
-            // opposite of the tweak it was undoing.
+            val verbose = store.runtime("wifi_verbose")?.takeIf { it == "0" || it == "1" }
+            val netstats = store.runtime("netstats_enabled")?.takeIf { it == "0" || it == "1" }
+            val r = shell.run(
+                "cmd wifi set-scan-always-available ${if (saved == "1") "enabled" else "disabled"}" +
+                    (verbose?.let { "\ncmd wifi set-verbose-logging ${if (it == "1") "enabled -l 1" else "disabled -l 0"}" } ?: "") +
+                    (netstats?.let { "\nsettings put global netstats_enabled $it" } ?: ""),
+            )
             log.add(if (r.ok) "Network State restored" else "Network State: restore failed", if (r.ok) LogStatus.SUCCESS else LogStatus.FAILED)
         }
     }
 
     suspend fun setDataSaver(on: Boolean) {
-        val script = if (on) {
-            // Data Saver proper: restrict background data for non-foreground apps.
-            "cmd netpolicy set restrict-background true" +
-                // Ingress rate limit only exists from Android 13 on, and it caps
-                // EVERY inbound flow (game patch downloads included) at ~1 MiB/s.
-                // Older versions ignore the setting, so it is not even attempted.
-                if (Build.VERSION.SDK_INT >= 33) "\ncmd settings put global ingress_rate_limit_bytes_per_second 1048576" else ""
-        } else {
-            "cmd netpolicy set restrict-background false\n" +
-                "cmd settings delete global ingress_rate_limit_bytes_per_second"
+        if (on && store.runtime("saver_original_saved") != "1") {
+            val policy = shell.run("cmd netpolicy get restrict-background 2>/dev/null").output.lowercase()
+            val originalPolicy = when {
+                "enabled" in policy -> "1"
+                "disabled" in policy -> "0"
+                else -> null
+            }
+            val ingress = shell.run("settings get global ingress_rate_limit_bytes_per_second").output.trim()
+            if (originalPolicy != null) {
+                store.putRuntime("saver_original_policy", originalPolicy)
+                store.putRuntime("saver_original_ingress", ingress)
+                store.putRuntime("saver_original_saved", "1")
+            }
         }
+        val policy = if (on) "true" else when (store.runtime("saver_original_policy")) {
+            "1" -> "true"
+            "0" -> "false"
+            else -> "false"
+        }
+        val ingress = if (on) {
+            if (Build.VERSION.SDK_INT >= 33) "cmd settings put global ingress_rate_limit_bytes_per_second 1048576" else ""
+        } else {
+            when (val original = store.runtime("saver_original_ingress")) {
+                null, "null", "" -> "cmd settings delete global ingress_rate_limit_bytes_per_second"
+                else -> "cmd settings put global ingress_rate_limit_bytes_per_second '$original'"
+            }
+        }
+        val script = "cmd netpolicy set restrict-background $policy" + if (ingress.isNotEmpty()) "\n$ingress" else ""
         val ok = shell.run(script).ok
         if (on) {
             val rate = if (Build.VERSION.SDK_INT >= 33) "; ingress capped at ~8 Mbit/s" else ""
