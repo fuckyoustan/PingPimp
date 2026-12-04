@@ -40,7 +40,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // Ponsel saja, tanpa kode emulator x86: unduhan jauh lebih kecil.
             ndk {
                 abiFilters += listOf("arm64-v8a", "armeabi-v7a")
