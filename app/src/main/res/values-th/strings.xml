@@ -94,6 +94,8 @@
     <string name="apps_system">ระบบ</string>
     <string name="apps_block">บล็อก</string>
     <string name="apps_boost">เร่ง</string>
+    <string name="apps_block_desc">ตัดอินเทอร์เน็ตของแอปนี้</string>
+    <string name="apps_boost_desc">เลนด่วนสำหรับทราฟฟิกของแอปนี้</string>
     <string name="settings_theme">ธีม</string>
     <string name="settings_theme_desc">เลือกธีมสว่าง มืด หรือตามระบบ</string>
     <string name="settings_personalization">การปรับแต่ง</string>
@@ -121,8 +123,13 @@
     <string name="home_device_kernel">เคอร์เนล</string>
     <string name="home_device_chipset">ชิปเซ็ต</string>
     <string name="home_score_summary">คะแนน %1$d · %2$d ms · สูญเสีย %3$d%%</string>
-    <string name="dev_github">GitHub</string>
-    <string name="dev_telegram">Telegram</string>
+    <string name="support_title">สนับสนุน</string>
+    <string name="support_row_desc">บริจาคผ่าน QRIS, PayPal หรือ Sociabuzz</string>
+    <string name="support_intro">ชอบ PingPimp อยู่ใช่ไหม สนับสนุนการพัฒนาได้เลย</string>
+    <string name="support_qris_hint">สแกนด้วยแอปที่รองรับ QRIS</string>
+    <string name="support_paypal" translatable="false">PayPal</string>
+    <string name="support_sociabuzz" translatable="false">Sociabuzz</string>
+    <string name="cd_qris">รหัสชำระเงิน QRIS</string>
     <string name="home_footer">สร้างด้วย ♥ โดย \@fuckyoustan</string>
     <string-array name="banner_messages">
         <item>โทษ lag เหรอ ดูเหมือนจะเป็นปัญหาฝีมือชัด ๆ</item>
@@ -184,6 +191,8 @@
     <string name="cd_maintainer_photo">ภาพโปรไฟล์ผู้ดูแล</string>
     <string name="cd_github">GitHub</string>
     <string name="cd_telegram">Telegram</string>
+    <string name="about_pingpimp">เกี่ยวกับ PingPimp</string>
+    <string name="cd_back">ย้อนกลับ</string>
     <string name="language_title">เลือกภาษา</string>
     <string name="language_system">ค่าเริ่มต้นของระบบ</string>
     <string name="home_root_value_ok">OK</string>
