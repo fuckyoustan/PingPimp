@@ -124,6 +124,9 @@ class NetworkProbe(private val shell: Shell, private val scripts: Scripts, priva
     suspend fun mtuOf(iface: String): Int =
         shell.run("cat /sys/class/net/$iface/mtu 2>/dev/null").output.trim().toIntOrNull() ?: 1500
 
+    suspend fun txQueueOf(iface: String): Int =
+        shell.run("cat /sys/class/net/$iface/tx_queue_len 2>/dev/null").output.trim().toIntOrNull() ?: 0
+
     /**
      * Largest MTU the path carries without fragmentation. A failed probe (network not validated yet,
      * which is the normal state right after first boot) returns the current MTU and is never cached.

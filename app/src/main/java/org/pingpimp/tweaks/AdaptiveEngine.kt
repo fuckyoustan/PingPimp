@@ -8,9 +8,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** A longer transmit queue only adds bufferbloat, so even the low-latency profile keeps it short. */
 enum class Profile(val fqLimit: Int, val fqFlows: Int, val txQueue: Int) {
     WEAK_NETWORK(256, 32, 1000),
-    LOW_LATENCY(1024, 1024, 3000),
+    LOW_LATENCY(1024, 1024, 500),
 }
 
 data class EngineStatus(
@@ -105,10 +106,6 @@ class AdaptiveEngine(
         }
         val active = profile ?: wanted
 
-        var txq = active.txQueue
-        if (wifi.band == WifiBand.GHZ_2_4) txq += 1000
-        if (wifi.band == WifiBand.GHZ_6) txq = txq.coerceAtMost(1500)
-
         val onVpn = vpn.split(' ').any { it.isNotBlank() && it == iface }
         var mtu = probe.mtuOf(iface)
         if (!onVpn && !ifaceIsAp) {
@@ -117,7 +114,14 @@ class AdaptiveEngine(
                 shell.run("ip link set dev '$iface' mtu $target")
                 mtu = target
             }
-            shell.run("ip link set dev '$iface' txqueuelen $txq")
+            // adapt() is the single writer of the queue length and only writes
+            // when the live value differs: the old code rewrote txqueuelen on
+            // every tick with band adjustments on top (3000/4000 depending on
+            // the band), which is pure bufferbloat on a low-latency profile.
+            val txq = active.txQueue
+            if (probe.txQueueOf(iface) != txq) {
+                shell.run("ip link set dev '$iface' txqueuelen $txq")
+            }
         }
         // RPS/XPS writes are idempotent: re-running the whole script every 30 s
         // was pure shell/iptables churn. Refresh every 5 minutes instead.
