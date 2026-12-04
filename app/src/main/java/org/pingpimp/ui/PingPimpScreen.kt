@@ -1,5 +1,6 @@
 package org.pingpimp.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -17,7 +18,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +30,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -36,6 +40,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -75,11 +80,38 @@ private enum class Dest(@StringRes val label: Int, @DrawableRes val icon: Int) {
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 
+/* ------------------------------------------------------- Sub-screen routes */
+
+/** AZenith's About subscreen, opened from the Settings tab. */
+private const val ROUTE_ABOUT = "about"
+
+/** The support subscreen, opened from the Home tab. */
+private const val ROUTE_SUPPORT = "support"
+
+/** The per-app subscreen; the package name rides after the prefix. */
+private const val ROUTE_APP_PREFIX = "app/"
+
+/** A pushed route decoded from its [rememberSaveable] string form. */
+private sealed interface Page {
+    data class Tab(val dest: Dest) : Page
+    data class Sub(val route: String) : Page
+}
+
 @Composable
 fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
     var dest by rememberSaveable { mutableStateOf(Dest.HOME) }
+    // One open sub-screen at a time, AZenith-style: a plain route string is
+    // all the stack this app needs, and it survives rotation for free.
+    var subRoute by rememberSaveable { mutableStateOf<String?>(null) }
+    val onCloseSub: () -> Unit = { subRoute = null }
     val config by vm.config.collectAsState()
+    val apps by vm.apps.collectAsState()
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val page = subRoute?.let(Page::Sub) ?: Page.Tab(dest)
+
+    // The system back gesture pops the open sub-screen first; only when none
+    // is open does it leave the app, the way AZenith's back stack behaves.
+    BackHandler(enabled = subRoute != null, onBack = onCloseSub)
 
     // The floating pill tucks away while the user scrolls down and returns
     // as soon as they scroll back up — the WebUI floating nav behavior.
@@ -104,71 +136,182 @@ fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
             .then(if (config.floatingNav) Modifier.nestedScroll(navScrollConnection) else Modifier),
         topBar = {
             LargeFlexibleTopAppBar(
-                // The WebUI header keeps the app name on the home tab.
-                title = { Text(stringResource(if (dest == Dest.HOME) R.string.app_name else dest.label)) },
+                // The WebUI header keeps the app name on the home tab; a pushed
+                // sub-screen takes the bar over with its own title and back
+                // arrow, the AZenith subscreen look.
+                title = {
+                    Text(
+                        when (val p = page) {
+                            is Page.Tab -> stringResource(if (p.dest == Dest.HOME) R.string.app_name else p.dest.label)
+                            is Page.Sub -> when {
+                                p.route == ROUTE_ABOUT -> stringResource(R.string.settings_about)
+                                p.route == ROUTE_SUPPORT -> stringResource(R.string.support_title)
+                                p.route.startsWith(ROUTE_APP_PREFIX) ->
+                                    apps.find { it.packageName == p.route.removePrefix(ROUTE_APP_PREFIX) }?.label
+                                        ?: stringResource(R.string.nav_apps)
+                                else -> stringResource(R.string.app_name)
+                            }
+                        },
+                    )
+                },
+                navigationIcon = {
+                    // Only a pushed sub-screen carries the back arrow.
+                    if (page is Page.Sub) {
+                        IconButton(onClick = onCloseSub) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_arrow_back),
+                                contentDescription = stringResource(R.string.cd_back),
+                            )
+                        }
+                    }
+                },
                 scrollBehavior = scroll,
             )
         },
         bottomBar = {
-            // WebUI Task 29: switching nav modes is a fade-through — the bar
-            // fades out fast (accelerating), the next one settles in gently
-            // (decelerating) with a slight scale, since the two geometries
-            // do not interpolate.
-            AnimatedContent(
-                targetState = config.floatingNav,
-                transitionSpec = {
-                    val enter = fadeIn(tween(250, easing = Motion.EmphasizedDecelerate)) +
-                        scaleIn(initialScale = 0.96f, animationSpec = tween(250, easing = Motion.EmphasizedDecelerate))
-                    val exit = fadeOut(tween(120, easing = Motion.EmphasizedAccelerate)) +
-                        scaleOut(targetScale = 0.96f, animationSpec = tween(120, easing = Motion.EmphasizedAccelerate))
-                    (enter togetherWith exit).using(SizeTransform(clip = false))
-                },
-                label = "navMode",
-            ) { floating ->
-                if (floating) {
-                    FloatingNav(dest, navHidden, onDest = { dest = it })
-                } else {
-                    BottomNav(dest, onDest = { dest = it })
+            // The nav bar steps aside while a sub-screen is open — AZenith's
+            // subscreens own the whole window — and returns with the bar's
+            // usual fade-through when it closes.
+            AnimatedVisibility(
+                visible = subRoute == null,
+                enter = fadeIn(tween(Motion.DurationShort4, easing = Motion.EmphasizedDecelerate)) +
+                    slideInVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) { it / 2 },
+                exit = fadeOut(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)) +
+                    slideOutVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedAccelerate)) { it / 2 },
+            ) {
+                // WebUI Task 29: switching nav modes is a fade-through — the bar
+                // fades out fast (accelerating), the next one settles in gently
+                // (decelerating) with a slight scale, since the two geometries
+                // do not interpolate.
+                AnimatedContent(
+                    targetState = config.floatingNav,
+                    transitionSpec = {
+                        val enter = fadeIn(tween(250, easing = Motion.EmphasizedDecelerate)) +
+                            scaleIn(initialScale = 0.96f, animationSpec = tween(250, easing = Motion.EmphasizedDecelerate))
+                        val exit = fadeOut(tween(120, easing = Motion.EmphasizedAccelerate)) +
+                            scaleOut(targetScale = 0.96f, animationSpec = tween(120, easing = Motion.EmphasizedAccelerate))
+                        (enter togetherWith exit).using(SizeTransform(clip = false))
+                    },
+                    label = "navMode",
+                ) { floating ->
+                    if (floating) {
+                        FloatingNav(dest, navHidden, onDest = { dest = it })
+                    } else {
+                        BottomNav(dest, onDest = { dest = it })
+                    }
                 }
             }
         },
     ) { pad ->
-        // Screen changes keep AZenith's push/pop language (upstream
-        // Transitions.kt) but leaner: the arriving tab still enters with a
-        // slide and a depth scale while the leaving one recedes in parallax,
-        // at 350ms instead of 450, a third of the width instead of half, and
-        // the scale rides on the entering screen only — one animated
-        // transform fewer per frame and a shorter overlap of both screens.
-        AnimatedContent(
-            targetState = dest,
-            modifier = Modifier,
-            transitionSpec = {
-                val forward = initialState.ordinal < targetState.ordinal
-                val enter = slideInHorizontally(
+        // Sub-screens push over the tab instead of replacing it: the tab stays
+        // composed underneath (its scroll and state survive the round trip),
+        // and only the one covering layer animates — one moving surface per
+        // frame instead of two. The slide rides AZenith's push/pop language
+        // (full edge travel, ZenithDecelerate settle) at the tab's 350ms.
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Screen changes keep AZenith's push/pop language (upstream
+            // Transitions.kt) but leaner: the arriving tab still enters with a
+            // slide and a depth scale while the leaving one recedes in parallax,
+            // at 350ms instead of 450, a third of the width instead of half, and
+            // the scale rides on the entering screen only — one animated
+            // transform fewer per frame and a shorter overlap of both screens.
+            AnimatedContent(
+                targetState = dest,
+                modifier = Modifier,
+                transitionSpec = {
+                    val forward = initialState.ordinal < targetState.ordinal
+                    val enter = slideInHorizontally(
+                        animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
+                        initialOffsetX = { if (forward) it / 3 else -it / 6 },
+                    ) + scaleIn(
+                        animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
+                        initialScale = if (forward) 0.94f else 0.97f,
+                    ) + fadeIn(
+                        animationSpec = tween(Motion.TabTransition / 2, easing = Motion.EmphasizedAccelerate),
+                    )
+                    val exit = slideOutHorizontally(
+                        animationSpec = tween(Motion.TabTransition, easing = Motion.EmphasizedAccelerate),
+                        targetOffsetX = { if (forward) -it / 6 else it / 3 },
+                    ) + fadeOut(
+                        animationSpec = tween(Motion.TabTransition / 2, easing = Motion.EmphasizedAccelerate),
+                    )
+                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                },
+                label = "screen",
+            ) { d ->
+                when (d) {
+                    Dest.HOME -> HomeScreen(
+                        vm,
+                        onRecheckRoot = { vm.recheckRoot() },
+                        onOpenSupport = { subRoute = ROUTE_SUPPORT },
+                        pad,
+                    )
+                    Dest.TWEAKS -> TweaksScreen(vm, pad)
+                    Dest.MERGE -> MergeScreen(vm, onToggleMerge, pad)
+                    Dest.APPS -> AppsScreen(
+                        vm,
+                        onOpenApp = { subRoute = ROUTE_APP_PREFIX + it },
+                        pad,
+                    )
+                    Dest.SETTINGS -> SettingsScreen(
+                        vm,
+                        onOpenAbout = { subRoute = ROUTE_ABOUT },
+                        pad,
+                    )
+                }
+            }
+            SubScreenStack(route = subRoute, vm = vm, pad = pad)
+        }
+    }
+}
+
+/**
+ * The open sub-screen, pushed over the tabs. Keying [AnimatedContent] on the
+ * nullable route keeps the exiting screen alive for its whole slide-out while
+ * the closed state composes nothing, so no "last route" bookkeeping is needed.
+ */
+@Composable
+private fun SubScreenStack(
+    route: String?,
+    vm: MainViewModel,
+    pad: androidx.compose.foundation.layout.PaddingValues,
+) {
+    AnimatedContent(
+        targetState = route,
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            if (targetState != null) {
+                // Push: the sub-screen enters from the right edge; the state
+                // it replaces is the (empty) closed layer, so only one thing
+                // actually moves.
+                (slideInHorizontally(
                     animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
-                    initialOffsetX = { if (forward) it / 3 else -it / 6 },
-                ) + scaleIn(
-                    animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
-                    initialScale = if (forward) 0.94f else 0.97f,
-                ) + fadeIn(
-                    animationSpec = tween(Motion.TabTransition / 2, easing = Motion.EmphasizedAccelerate),
-                )
-                val exit = slideOutHorizontally(
-                    animationSpec = tween(Motion.TabTransition, easing = Motion.EmphasizedAccelerate),
-                    targetOffsetX = { if (forward) -it / 6 else it / 3 },
-                ) + fadeOut(
-                    animationSpec = tween(Motion.TabTransition / 2, easing = Motion.EmphasizedAccelerate),
-                )
-                (enter togetherWith exit).using(SizeTransform(clip = false))
-            },
-            label = "screen",
-        ) { d ->
-            when (d) {
-                Dest.HOME -> HomeScreen(vm, onRecheckRoot = { vm.recheckRoot() }, pad)
-                Dest.TWEAKS -> TweaksScreen(vm, pad)
-                Dest.MERGE -> MergeScreen(vm, onToggleMerge, pad)
-                Dest.APPS -> AppsScreen(vm, pad)
-                Dest.SETTINGS -> SettingsScreen(vm, pad)
+                    initialOffsetX = { it },
+                ) + fadeIn(tween(Motion.TabTransition / 2, easing = Motion.EmphasizedDecelerate)))
+                    .togetherWith(fadeOut(tween(0)))
+                    .using(SizeTransform(clip = false))
+            } else {
+                // Pop: the sub-screen returns to the right edge and uncovers
+                // the untouched tab beneath it.
+                (fadeIn(tween(0)))
+                    .togetherWith(
+                        slideOutHorizontally(
+                            animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
+                            targetOffsetX = { it },
+                        ) + fadeOut(tween(Motion.TabTransition / 2, easing = Motion.EmphasizedDecelerate)),
+                    )
+                    .using(SizeTransform(clip = false))
+            }
+        },
+        label = "subScreen",
+    ) { r ->
+        if (r != null) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                when {
+                    r == ROUTE_ABOUT -> AboutScreen(pad)
+                    r == ROUTE_SUPPORT -> SupportScreen(pad)
+                    r.startsWith(ROUTE_APP_PREFIX) -> AppDetailScreen(vm, r.removePrefix(ROUTE_APP_PREFIX), pad)
+                }
             }
         }
     }

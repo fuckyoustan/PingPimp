@@ -9,49 +9,26 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
-import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 import org.pingpimp.BuildConfig
 import org.pingpimp.MainViewModel
@@ -69,10 +46,12 @@ import org.pingpimp.tweaks.ThemeMode
  * writes the log file into the Download folder (or the app's external
  * storage on old Androids) — there is no realtime log viewer. When the
  * device's media store refuses the write, the system save dialog takes
- * over so the log still lands somewhere the user can reach it.
+ * over so the log still lands somewhere the user can reach it. The About
+ * card is a single row: tapping it pushes the About sub-screen, AZenith's
+ * own pattern, where the app identity, links and maintainer live.
  */
 @Composable
-fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
+fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValues) {
     val config by vm.config.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -300,43 +279,33 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues) {
             )
         }
 
-        // About, AZenith-style: the banner card leads with the app's own
-        // icon, name and version plus the community buttons, the grouped
-        // rows carry the license and the source code, and the maintainer
-        // card closes the tab with the live GitHub picture and its links.
+        // About, AZenith-style: one row pushes the About sub-screen, which
+        // carries the app identity card, the license and source links and
+        // the maintainer card of its own.
         item { SectionHeader(R.string.settings_about) }
-        item { AboutHeaderCard() }
-        item {
-            GroupedCard(
-                modifier = Modifier.padding(top = CardGap, start = ScreenMargin, end = ScreenMargin),
-                rows = listOf(
-                    {
-                        OptionRow(
-                            title = R.string.about_license,
-                            description = R.string.about_license_desc,
-                            icon = R.drawable.ic_lock,
-                            onClick = { context.openUri(ABOUT_LICENSE_URL) },
-                            trailingContent = { Chevron() },
-                        )
-                    },
-                    {
-                        OptionRow(
-                            title = R.string.about_source,
-                            description = R.string.about_source_desc,
-                            icon = R.drawable.ic_code,
-                            onClick = { context.openUri(ABOUT_SOURCE_URL) },
-                            trailingContent = { Chevron() },
-                        )
-                    },
-                ),
-            )
-        }
-
-        item { SectionHeader(R.string.about_maintainer) }
         item {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = listOf { MaintainerRow() },
+                rows = listOf {
+                    {
+                        GroupedRow(
+                            headlineContent = {
+                                Text(
+                                    text = stringResource(R.string.about_pingpimp),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            },
+                            supportingContent = {
+                                Text(stringResource(R.string.about_version_format, BuildConfig.VERSION_NAME))
+                            },
+                            leadingContent = { OptionIcon(R.drawable.ic_info) },
+                            trailingContent = { Chevron() },
+                            onClick = onOpenAbout,
+                        )
+                    }
+                },
             )
         }
     }
@@ -356,160 +325,11 @@ private fun languageLabel(tag: String): Int = when (tag) {
     else -> R.string.language_system
 }
 
-/* ------------------------------------------------------- About links */
+/* --------------------------------------------------- About sub-screen */
 
-private const val ABOUT_SOURCE_URL = "https://github.com/fuckyoustan/PingPimp"
-private const val ABOUT_LICENSE_URL = "https://github.com/fuckyoustan/PingPimp/blob/main/LICENSE"
-private const val ABOUT_MAINTAINER_GITHUB = "https://github.com/fuckyoustan"
-private const val ABOUT_MAINTAINER_AVATAR = "https://github.com/fuckyoustan.png"
-private const val ABOUT_GROUP_WEB = "https://t.me/EverythingAboutArchiveGroup"
-private const val ABOUT_GROUP_APP = "tg://resolve?domain=EverythingAboutArchiveGroup"
-private const val ABOUT_CHANNEL_WEB = "https://t.me/EverythingAboutArchive"
-private const val ABOUT_CHANNEL_APP = "tg://resolve?domain=EverythingAboutArchive"
-
-/**
- * AZenith's About banner (upstream AboutScreen.kt): the app's own icon at
- * 96dp over the group surface, its name and version centered beneath, and
- * the two community buttons right below — the Telegram group fills with the
- * primary container, the channel outlines.
- */
-@Composable
-private fun AboutHeaderCard(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScreenMargin)
-            .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(top = 28.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        AsyncImage(
-            model = R.mipmap.ic_launcher,
-            contentDescription = stringResource(R.string.cd_app_icon),
-            modifier = Modifier
-                .size(96.dp)
-                .clip(RoundedCornerShape(24.dp)),
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = stringResource(R.string.about_version_format, BuildConfig.VERSION_NAME),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        Spacer(Modifier.height(20.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            FilledTonalButton(
-                onClick = { context.openUri(ABOUT_GROUP_APP, ABOUT_GROUP_WEB) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_telegram),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(R.string.about_telegram_group))
-            }
-            OutlinedButton(
-                onClick = { context.openUri(ABOUT_CHANNEL_APP, ABOUT_CHANNEL_WEB) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_telegram),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(R.string.about_telegram_channel))
-            }
-        }
-    }
-}
-
-/**
- * The maintainer row, AZenith-style: the live GitHub profile photo on the
- * left (the bundled dev avatar covers the load window and offline starts),
- * the handle with its role, and GitHub / Telegram link buttons on the
- * right.
- */
-@Composable
-private fun MaintainerRow() {
-    val context = LocalContext.current
-    GroupedRow(
-        headlineContent = {
-            Text(
-                text = stringResource(R.string.dev_username),
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
-        supportingContent = { Text(stringResource(R.string.about_maintainer_role)) },
-        leadingContent = {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape),
-            ) {
-                AsyncImage(
-                    model = ABOUT_MAINTAINER_AVATAR,
-                    contentDescription = stringResource(R.string.cd_maintainer_photo),
-                    placeholder = painterResource(R.drawable.dev_avatar),
-                    error = painterResource(R.drawable.dev_avatar),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        },
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { context.openUri(ABOUT_MAINTAINER_GITHUB) }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_github),
-                        contentDescription = stringResource(R.string.cd_github),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                IconButton(onClick = { context.openUri(ABOUT_CHANNEL_APP, ABOUT_CHANNEL_WEB) }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_telegram),
-                        contentDescription = stringResource(R.string.cd_telegram),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        },
-    )
-}
-
-/** Opens [uri], falling back to [fallback] when no handler takes it (the Home dev card uses the same pair). */
-private fun android.content.Context.openUri(uri: String, fallback: String? = null) {
-    val tryOpen: (String) -> Boolean = { target ->
-        runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
-            true
-        }.getOrDefault(false)
-    }
-    if (!tryOpen(uri) && fallback != null) tryOpen(fallback)
-}
+// The About content itself (banner card, license and source rows, the
+// maintainer card) lives in AboutScreen.kt, pushed as a sub-screen when
+// the row above is tapped.
 
 /** The WebUI module-tab pair (Zygisk / Native style): Upload and Reset side by side. */
 @Composable
