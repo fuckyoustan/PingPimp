@@ -24,12 +24,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -198,6 +201,7 @@ private fun AppFilterButtons(
 fun AppsScreen(vm: MainViewModel, onOpenApp: (String) -> Unit, pad: PaddingValues) {
     val apps by vm.apps.collectAsState()
     val appsLoaded by vm.appsLoaded.collectAsState()
+    val isRefreshing by vm.isRefreshing.collectAsState()
     val config by vm.config.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showSystem by rememberSaveable { mutableStateOf(false) }
@@ -212,87 +216,114 @@ fun AppsScreen(vm: MainViewModel, onOpenApp: (String) -> Unit, pad: PaddingValue
         }
     }
 
-    LazyColumn(
-        contentPadding = PaddingValues(
-            top = pad.calculateTopPadding() + 8.dp,
-            bottom = pad.calculateBottomPadding() + 24.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+    // Pull-to-refresh, AZenith's ApplistScreen gesture: a swipe down at the
+    // top of the list re-enumerates the installed apps — icon cache cleared
+    // first, exactly like the reference, so fresh installs get fresh icons.
+    // The M3E loading indicator spins while isRefreshing is up and tucks
+    // itself away when the pass lands.
+    val pullState = rememberPullToRefreshState()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pullToRefresh(
+                state = pullState,
+                isRefreshing = isRefreshing,
+                onRefresh = {
+                    AppIconCache.clear()
+                    vm.refreshApps()
+                },
+            ),
     ) {
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ScreenMargin)
-                    .padding(bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // M3E search: stadium-shaped, container-filled, leading icon,
-                // placeholder hint (WebUI --shape-search: 100px).
-                TextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    shape = RoundedCornerShape(percent = 50),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                    ),
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-                    placeholder = { Text(stringResource(R.string.apps_search)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                AppFilterButtons(
-                    showSystem = showSystem,
-                    onPick = { showSystem = it },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        if (!appsLoaded) {
-            item { LoadingBox(label = R.string.apps_loading) }
-        } else if (shown.isEmpty()) {
+        LazyColumn(
+            contentPadding = PaddingValues(
+                top = pad.calculateTopPadding() + 8.dp,
+                bottom = pad.calculateBottomPadding() + 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 96.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.apps_no_apps),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        } else {
-            itemsIndexed(shown, key = { _, app -> app.packageName }) { index, app ->
-                // WebUI group silhouette: 28dp outer corners, 7dp inner.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = ScreenMargin)
-                        .animateItem(
-                            placementSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessLow,
-                            ),
-                        )
-                        .clip(groupRowShape(index, shown.size))
-                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                        .padding(bottom = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AppItemRow(
-                        app = app,
-                        config = config,
-                        onOpen = { onOpenApp(app.packageName) },
+                    // M3E search: stadium-shaped, container-filled, leading icon,
+                    // placeholder hint (WebUI --shape-search: 100px).
+                    TextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        shape = RoundedCornerShape(percent = 50),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                        ),
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+                        placeholder = { Text(stringResource(R.string.apps_search)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    AppFilterButtons(
+                        showSystem = showSystem,
+                        onPick = { showSystem = it },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
+            if (!appsLoaded) {
+                item { LoadingBox(label = R.string.apps_loading) }
+            } else if (shown.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 96.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.apps_no_apps),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else {
+                itemsIndexed(shown, key = { _, app -> app.packageName }) { index, app ->
+                    // WebUI group silhouette: 28dp outer corners, 7dp inner.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = ScreenMargin)
+                            .animateItem(
+                                placementSpec = spring(
+                                    dampingRatio = Spring.DampingRatioLowBouncy,
+                                    stiffness = Spring.StiffnessLow,
+                                ),
+                            )
+                            .clip(groupRowShape(index, shown.size))
+                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                    ) {
+                        AppItemRow(
+                            app = app,
+                            config = config,
+                            onOpen = { onOpenApp(app.packageName) },
+                        )
+                    }
+                }
+            }
         }
+
+        PullToRefreshDefaults.LoadingIndicator(
+            state = pullState,
+            isRefreshing = isRefreshing,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = pad.calculateTopPadding()),
+        )
     }
 }
 

@@ -69,6 +69,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _appsLoaded = MutableStateFlow(false)
     val appsLoaded: StateFlow<Boolean> = _appsLoaded.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     init {
         Engine.loadSettings(app)
         viewModelScope.launch {
@@ -112,6 +115,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val ok = engine.hasRoot()
         _root.value = if (ok) RootState.GRANTED else RootState.MISSING
         if (ok && _tcp.value.isEmpty()) _tcp.value = engine.availableTcp()
+    }
+
+    /**
+     * Pull-to-refresh on the Apps tab, AZenith's forceRefresh path: the whole
+     * list is re-enumerated under the isRefreshing flag, so freshly installed
+     * or removed packages show up. A concurrent pull is ignored rather than
+     * queued.
+     */
+    fun refreshApps() {
+        if (_isRefreshing.value) return
+        _isRefreshing.value = true
+        viewModelScope.launch {
+            try {
+                _apps.value = loadApps()
+                _appsLoaded.value = true
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
     }
 
     fun setPreset(p: Preset) = viewModelScope.launch { engine.setPreset(p) }
