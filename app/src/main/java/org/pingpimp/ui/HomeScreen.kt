@@ -344,7 +344,7 @@ private fun DeviceValueRow(row: DeviceRow) {
 private fun SupportCard(modifier: Modifier = Modifier, onOpen: () -> Unit) {
     GroupedCard(
         modifier = modifier.padding(horizontal = ScreenMargin),
-        rows = listOf {
+        rows = listOf(
             {
                 OptionRow(
                     title = R.string.support_title,
@@ -354,6 +354,6 @@ private fun SupportCard(modifier: Modifier = Modifier, onOpen: () -> Unit) {
                     trailingContent = { Chevron() },
                 )
             }
-        },
+        ),
     )
 }
