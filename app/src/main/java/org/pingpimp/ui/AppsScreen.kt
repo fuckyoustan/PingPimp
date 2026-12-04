@@ -5,16 +5,10 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.util.LruCache
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -65,7 +58,6 @@ import kotlinx.coroutines.withContext
 import org.pingpimp.AppEntry
 import org.pingpimp.MainViewModel
 import org.pingpimp.R
-import org.pingpimp.tweaks.AppRule
 import org.pingpimp.tweaks.TweakConfig
 import java.util.Locale
 
@@ -152,7 +144,7 @@ fun AppIconImage(entry: AppEntry, size: Dp = 60.dp) {
 
 /** A status chip under the package name, in the AZenith list style. */
 @Composable
-private fun LabelText(text: String, color: Color) {
+fun LabelText(text: String, color: Color) {
     Surface(
         color = color.copy(alpha = 0.1f),
         shape = RoundedCornerShape(14.dp),
@@ -203,18 +195,14 @@ private fun AppFilterButtons(
 }
 
 @Composable
-fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
+fun AppsScreen(vm: MainViewModel, onOpenApp: (String) -> Unit, pad: PaddingValues) {
     val apps by vm.apps.collectAsState()
     val appsLoaded by vm.appsLoaded.collectAsState()
     val config by vm.config.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showSystem by rememberSaveable { mutableStateOf(false) }
-    // The AZenith pattern: rows are plain list items, and the isolate/boost
-    // actions only exist for the one app the user has tapped open.
-    var expandedPkg by rememberSaveable { mutableStateOf<String?>(null) }
-    // AZenith's search keys: the label and package are folded once at load
-    // (see [org.pingpimp.AppEntry]), so the per-keystroke filter never
-    // lowercases the whole list again.
+    // The AZenith pattern: rows stay plain list items; tapping one pushes
+    // the app's own screen, where the isolate/boost actions live.
     val shown = remember(apps, query, showSystem) {
         val folded = query.trim().lowercase(Locale.getDefault())
         apps.filter {
@@ -300,13 +288,8 @@ fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
                     AppItemRow(
                         app = app,
                         config = config,
-                        expanded = expandedPkg == app.packageName,
-                        onToggle = {
-                            expandedPkg = if (expandedPkg == app.packageName) null else app.packageName
-                        },
-                    ) { rule, on ->
-                        vm.setAppRule(rule, app.packageName, on)
-                    }
+                        onOpen = { onOpenApp(app.packageName) },
+                    )
                 }
             }
         }
@@ -316,112 +299,61 @@ fun AppsScreen(vm: MainViewModel, pad: PaddingValues) {
 /**
  * One app row in the AZenith list style: 60dp icon, a bold label, the package
  * name, and the status chips — no inline action controls. Tapping the row
- * expands it with the M3E emphasized expand motion and only then shows the
- * isolate/boost actions, the way AZenith keeps its rows clean until an app
- * is actually selected.
+ * pushes the app's own screen with the boost and block options, the way
+ * AZenith keeps its rows clean until an app is actually selected.
  */
 @Composable
 private fun AppItemRow(
     app: AppEntry,
     config: TweakConfig,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    onRule: (AppRule, Boolean) -> Unit,
+    onOpen: () -> Unit,
 ) {
     val blocked = app.packageName in config.isolated
     val boosted = app.packageName in config.boosted
-    Column {
-        Row(
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.padding(end = 16.dp)) {
+            AppIconImage(app, size = 60.dp)
+        }
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .weight(1f)
+                .padding(vertical = 8.dp),
         ) {
-            Box(modifier = Modifier.padding(end = 16.dp)) {
-                AppIconImage(app, size = 60.dp)
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = 8.dp),
-            ) {
-                Text(
-                    text = app.label,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = app.packageName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(modifier = Modifier.padding(top = 4.dp)) {
-                    if (app.system) {
-                        LabelText(stringResource(R.string.apps_label_system), MaterialTheme.colorScheme.secondary)
-                    }
-                    if (blocked) {
-                        LabelText(stringResource(R.string.apps_label_blocked), MaterialTheme.colorScheme.error)
-                    }
-                    if (boosted) {
-                        LabelText(stringResource(R.string.apps_label_boosted), MaterialTheme.colorScheme.primary)
-                    }
+            Text(
+                text = app.label,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = app.packageName,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(modifier = Modifier.padding(top = 4.dp)) {
+                if (app.system) {
+                    LabelText(stringResource(R.string.apps_label_system), MaterialTheme.colorScheme.secondary)
+                }
+                if (blocked) {
+                    LabelText(stringResource(R.string.apps_label_blocked), MaterialTheme.colorScheme.error)
+                }
+                if (boosted) {
+                    LabelText(stringResource(R.string.apps_label_boosted), MaterialTheme.colorScheme.primary)
                 }
             }
-            // The expand affordance: the chevron swings 180° with a spring when
-            // the row opens, and settles back pointing down when it closes.
-            val chevronAngle by animateFloatAsState(
-                targetValue = if (expanded) 180f else 0f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMedium,
-                ),
-                label = "expandChevron",
-            )
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(20.dp)
-                    .graphicsLayer { rotationZ = chevronAngle },
-            )
         }
-        // Isolate/boost appear only after the row is tapped open.
-        AnimatedVisibility(
-            visible = expanded,
-            enter = fadeIn(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) +
-                expandVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)),
-            exit = fadeOut(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)) +
-                shrinkVertically(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                MorphToggleButton(
-                    text = stringResource(R.string.apps_block),
-                    icon = R.drawable.ic_close,
-                    selected = blocked,
-                    onClick = { onRule(AppRule.ISOLATE, !blocked) },
-                    modifier = Modifier.weight(1f),
-                )
-                MorphToggleButton(
-                    text = stringResource(R.string.apps_boost),
-                    icon = R.drawable.ic_bolt,
-                    selected = boosted,
-                    onClick = { onRule(AppRule.BOOST, !boosted) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
+        // The affordance that says the row opens something: the same chevron
+        // the option rows carry.
+        Chevron()
     }
 }
