@@ -14,6 +14,8 @@
 #   BUILD_STATUS- apk job result: success | failure | cancelled | skipped
 #   VERSION_NAME / VERSION_CODE / CERT_DN  - build metadata
 #   REF_NAME / COMMIT_SHA / RUN_URL        - run context
+#   RUN_NUMBER  - CI run number (the #ci_<n> tag line)
+#   COMMIT_TITLE- commit message of the push (first line is used)
 #   RELEASE_TAG - set when a GitHub Release was published (e.g. v12.10.0)
 #   CHANGELOG   - optional note from workflow_dispatch input
 #   GITHUB_SERVER_URL / GITHUB_REPOSITORY
@@ -69,19 +71,43 @@ CERT_DN="${CERT_DN:-unknown}"
 REF_NAME="${REF_NAME:-unknown}"
 COMMIT_SHA="${COMMIT_SHA:-}"
 COMMIT_SHORT="${COMMIT_SHA:0:7}"
+RUN_NUMBER="${RUN_NUMBER:-}"
+COMMIT_TITLE="${COMMIT_TITLE:-}"
 RUN_URL="${RUN_URL:-}"
 RELEASE_TAG="${RELEASE_TAG:-}"
 CHANGELOG="${CHANGELOG:-}"
+
+# First line of the commit message (push events carry the full message).
+# Dispatch runs have none: fall back to the checked-out commit, then the sha.
+COMMIT_TITLE="${COMMIT_TITLE%%$'\n'*}"
+if [ -z "$COMMIT_TITLE" ] && command -v git >/dev/null 2>&1; then
+    COMMIT_TITLE="$(git -C "$ROOT_DIR" log -1 --pretty=%s 2>/dev/null || true)"
+fi
+if [ -z "$COMMIT_TITLE" ]; then
+    COMMIT_TITLE="commit ${COMMIT_SHORT}"
+fi
+COMMIT_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/commit/${COMMIT_SHA}"
+RUN_TAG="#ci_${RUN_NUMBER:-0}"
 
 # ------------------------------------------------------
 # Build failure: short text message, no attachment
 # ------------------------------------------------------
 if [ "$BUILD_STATUS" != "success" ]; then
     {
-        printf '<b>PingPimp Build - GAGAL</b>\n\n'
-        printf 'Ref: %s @ %s\n' "$(escape_html "$REF_NAME")" "$COMMIT_SHORT"
-        printf 'Run: %s\n' "$(html_link "$RUN_URL" "buka log")"
-        printf '\nBuild tidak selesai, tidak ada APK yang dikirim.'
+        printf '<b>PingPimp</b>\n'
+        printf 'Branch: %s\n' "$(escape_html "$REF_NAME")"
+        printf '%s\n' "$RUN_TAG"
+        printf '%s\n' "$(escape_html "$COMMIT_TITLE")"
+        printf '\n'
+        printf 'Signed-off-by: @fuckyoustan\n'
+        printf '\n'
+        printf 'Build gagal @ %s - tidak ada APK yang dikirim.\n' "$COMMIT_SHORT"
+        if [ -n "$COMMIT_SHA" ]; then
+            printf '%s\n' "$(html_link "$COMMIT_URL" "Commit")"
+        fi
+        if [ -n "$RUN_URL" ]; then
+            printf '%s\n' "$(html_link "$RUN_URL" "Workflow run")"
+        fi
     } > "$PAYLOAD_FILE"
 
     log "Sending failure notice..."
@@ -114,26 +140,26 @@ cp "$APK" "$OUT_APK"
 # Caption
 # ------------------------------------------------------
 {
-    printf '<b>PingPimp Build - %s</b>\n\n' "$(escape_html "$RUN_MODE")"
-    printf 'Versi: %s (%s)\n' "$(escape_html "$VERSION_NAME")" "$VERSION_CODE"
-    printf 'Ref: %s @ %s\n' "$(escape_html "$REF_NAME")" "$COMMIT_SHORT"
-    printf 'Tanda tangan: %s\n' "$(escape_html "$CERT_DN")"
-    printf 'APK: %s MB\n' "$SIZE_MB"
+    printf '<b>PingPimp</b>\n'
+    printf 'Branch: %s\n' "$(escape_html "$REF_NAME")"
+    printf '%s\n' "$RUN_TAG"
+    printf '%s\n' "$(escape_html "$COMMIT_TITLE")"
+    printf '\n'
+    printf 'Signed-off-by: @fuckyoustan\n'
+    printf '\n'
+    if [ -n "$COMMIT_SHA" ]; then
+        printf '%s\n' "$(html_link "$COMMIT_URL" "Commit")"
+    fi
+    if [ -n "$RUN_URL" ]; then
+        printf '%s\n' "$(html_link "$RUN_URL" "Workflow run")"
+    fi
     if [ -n "$RELEASE_TAG" ]; then
-        printf 'Rilis: %s\n' "$(html_link \
+        printf '\nRelease: %s\n' "$(html_link \
             "${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/releases/tag/${RELEASE_TAG}" \
             "${RELEASE_TAG}")"
     fi
     if [ -n "$CHANGELOG" ]; then
         printf '\nChangelog:\n%s\n' "$(escape_html "$CHANGELOG")"
-    fi
-    if [ -n "$RUN_URL" ]; then
-        printf '\nRun: %s\n' "$(html_link "$RUN_URL" "Actions run")"
-    fi
-    if [ "$RUN_MODE" = "Release" ]; then
-        printf '\nRilis sudah dipublikasikan di GitHub.'
-    else
-        printf '\nBuild test - hanya untuk akun Anda, bukan rilis publik.'
     fi
 } > "$PAYLOAD_FILE"
 
