@@ -20,12 +20,20 @@ android {
     // Rilis ditandatangani lewat env CI; build lain memakai debug key.
     val releaseKey = System.getenv("ANDROID_KEYSTORE")
     signingConfigs {
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
         if (releaseKey != null) {
             create("release") {
                 storeFile = file(releaseKey)
                 storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("ANDROID_KEY_ALIAS")
                 keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
