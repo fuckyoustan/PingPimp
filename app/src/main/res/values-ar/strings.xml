@@ -94,6 +94,8 @@
     <string name="apps_system">النظام</string>
     <string name="apps_block">حظر</string>
     <string name="apps_boost">تعزيز</string>
+    <string name="apps_block_desc">قطع اتصال هذا التطبيق بالإنترنت.</string>
+    <string name="apps_boost_desc">مسار سريع لبيانات هذا التطبيق.</string>
     <string name="settings_theme">السمة</string>
     <string name="settings_theme_desc">اختر فاتحًا أو داكنًا أو اتبع النظام.</string>
     <string name="settings_personalization">التخصيص</string>
@@ -121,8 +123,13 @@
     <string name="home_device_kernel">النواة</string>
     <string name="home_device_chipset">المعالج</string>
     <string name="home_score_summary">النتيجة %1$d · %2$d مللي ثانية · فقد %3$d%%</string>
-    <string name="dev_github">GitHub</string>
-    <string name="dev_telegram">Telegram</string>
+    <string name="support_title">الدعم</string>
+    <string name="support_row_desc">تبرع عبر QRIS أو PayPal أو Sociabuzz.</string>
+    <string name="support_intro">هل يعجبك PingPimp؟ ادعم تطويره.</string>
+    <string name="support_qris_hint">امسحه بأي تطبيق يدعم QRIS.</string>
+    <string name="support_paypal" translatable="false">PayPal</string>
+    <string name="support_sociabuzz" translatable="false">Sociabuzz</string>
+    <string name="cd_qris">رمز الدفع QRIS</string>
     <string name="home_footer">صُنع بـ ♥ بواسطة \@fuckyoustan</string>
     <string-array name="banner_messages">
         <item>تلوم التأخير؟ يبدو أن المشكلة في مهاراتك فعلًا.</item>
@@ -184,6 +191,8 @@
     <string name="cd_maintainer_photo">صورة المشرف</string>
     <string name="cd_github">GitHub</string>
     <string name="cd_telegram">Telegram</string>
+    <string name="about_pingpimp">حول PingPimp</string>
+    <string name="cd_back">رجوع</string>
     <string name="language_title">اختر اللغة</string>
     <string name="language_system">افتراضي النظام</string>
     <string name="home_root_value_ok">OK</string>
