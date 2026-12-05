@@ -130,9 +130,9 @@ impl RawPing {
         if rc >= 0 {
             return Probe::Fits(0); // RTT is filled by wait_reply below
         }
-        // SAFETY: errno read.
-        let errno = unsafe { *libc::__errno_location() };
-        if errno == libc::EMSGSIZE {
+        // errno right after the failed send: raw_os_error() is the portable
+        // std way (bionic does not export __errno_location via the libc crate).
+        if std::io::Error::last_os_error().raw_os_error() == Some(libc::EMSGSIZE) {
             Probe::TooBig
         } else {
             Probe::Lost
