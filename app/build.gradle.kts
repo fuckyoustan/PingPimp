@@ -13,8 +13,8 @@ android {
         applicationId = "org.pingpimp"
         minSdk = 26
         targetSdk = 37
-        versionCode = 12101
-        versionName = "12.10.1"
+        versionCode = 12110
+        versionName = "12.11.0"
     }
 
     // Rilis ditandatangani lewat env CI; build lain memakai debug key.
@@ -57,6 +57,16 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // The Rust tweak binary ships as jniLibs/<abi>/libpingtweak.so. Modern
+    // uncompressed packaging keeps .so files inside the APK (nothing to exec
+    // for the root shell); legacy packaging extracts them into
+    // nativeLibraryDir, which is the executable home root apps need.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 
     compileOptions {
