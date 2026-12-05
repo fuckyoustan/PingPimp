@@ -64,9 +64,9 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
     var showUninstallConfirm by remember { mutableStateOf(false) }
     var uninstallRunning by remember { mutableStateOf(false) }
 
-    // Last-resort save path: the system save dialog always writes wherever
-    // the user points it, whatever the MediaStore thinks of direct writes.
-    val savePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+    // .log is a text file, but asking for text/plain makes some document
+    // providers append .txt to the chosen name. text/x-log keeps the suffix.
+    val savePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/x-log")) { uri ->
         if (uri != null) {
             scope.launch {
                 val message = if (vm.writeLogTo(context, uri)) {
@@ -297,18 +297,6 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
                                     )
                                 }
-                            },
-                            trailingContent = { Chevron() },
-                        )
-                    },
-                    {
-                        OptionRow(
-                            title = R.string.log_clear_row,
-                            description = R.string.log_clear_desc,
-                            icon = R.drawable.ic_delete,
-                            onClick = {
-                                vm.clearLog()
-                                Toast.makeText(context, context.getString(R.string.log_cleared), Toast.LENGTH_SHORT).show()
                             },
                             trailingContent = { Chevron() },
                         )

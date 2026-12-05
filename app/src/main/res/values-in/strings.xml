@@ -101,7 +101,6 @@
     <string name="settings_hide_notif_desc">Jalankan daemon tuning tanpa notifikasi statusnya. Saat disembunyikan, Android bisa menghentikannya lebih cepat.</string>
     <string name="settings_log">Log aktivitas</string>
     <string name="log_export">Ekspor</string>
-    <string name="log_clear">Hapus</string>
     <string name="log_empty">Belum ada aktivitas</string>
 
     <!-- Home (WebUI v11 style) -->
@@ -150,11 +149,8 @@
     <string name="log_save_desc">Simpan file log ke penyimpanan internal atau folder Download.</string>
     <string name="log_share">Bagikan log</string>
     <string name="log_share_desc">Kirim file log lewat aplikasi lain.</string>
-    <string name="log_clear_row">Hapus log</string>
-    <string name="log_clear_desc">Hapus log yang sudah tertulis.</string>
     <string name="log_saved_to">Log tersimpan di %1$s</string>
     <string name="log_save_failed">Gagal menyimpan file log.</string>
-    <string name="log_cleared">Log dihapus.</string>
 
     <!-- Apps (AZenith style) -->
     <string name="apps_no_apps">Tidak ada aplikasi</string>

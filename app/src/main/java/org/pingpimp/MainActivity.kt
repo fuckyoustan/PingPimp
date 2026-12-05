@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import org.pingpimp.merge.Engine
 import org.pingpimp.theme.PingPimpTheme
 import org.pingpimp.tweaks.Language
+import org.pingpimp.ui.AppIconCache
 import org.pingpimp.ui.PingPimpScreen
 
 class MainActivity : ComponentActivity() {
@@ -56,6 +57,20 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        vm.onHostStarted()
+    }
+
+    override fun onStop() {
+        vm.onHostStopped()
+        // The foreground tuning service keeps running, so drop UI-only caches
+        // the moment the window is no longer visible.
+        AppIconCache.clear()
+        (application as PingPimpApp).clearImageMemoryCache()
+        super.onStop()
     }
 }
 

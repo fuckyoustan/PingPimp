@@ -109,7 +109,6 @@
     <string name="settings_hide_notif_desc">เรียกใช้ดีมอนปรับจูนโดยไม่มีการแจ้งเตือนสถานะ ระหว่างซ่อนอยู่ Android อาจหยุดมันก่อนกำหนด</string>
     <string name="settings_log">บันทึกกิจกรรม</string>
     <string name="log_export">ส่งออก</string>
-    <string name="log_clear">ล้าง</string>
     <string name="log_empty">ยังไม่มีกิจกรรม</string>
     <string name="home_card_connection">การเชื่อมต่อ</string>
     <string name="home_card_connection_online">ออนไลน์</string>
@@ -152,11 +151,8 @@
     <string name="log_save_desc">บันทึกไฟล์ log ไปยังพื้นที่เก็บข้อมูลภายในหรือโฟลเดอร์ Download</string>
     <string name="log_share">แชร์ log</string>
     <string name="log_share_desc">ส่งไฟล์ log ผ่านแอปอื่น</string>
-    <string name="log_clear_row">ล้าง log</string>
-    <string name="log_clear_desc">ลบ log ที่เขียนไว้จนถึงตอนนี้</string>
     <string name="log_saved_to">บันทึก log ที่ %1$s แล้ว</string>
     <string name="log_save_failed">บันทึกไฟล์ log ไม่สำเร็จ</string>
-    <string name="log_cleared">ล้าง log แล้ว</string>
     <string name="apps_no_apps">ไม่พบแอป</string>
     <string name="apps_label_system">ระบบ</string>
     <string name="apps_label_blocked">ถูกบล็อก</string>

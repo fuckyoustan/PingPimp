@@ -34,6 +34,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,10 +68,17 @@ import java.util.Locale
 /**
  * Icon cache in the AZenith style: PackageManager drawables are rasterized
  * once per package at the requested pixel size and kept in an LruCache, so
- * scrolling the app list never reloads icons.
+ * scrolling the app list never reloads icons. The cap is measured in bytes
+ * (8 MB) rather than entries, so a high-density screen cannot turn the cache
+ * into a large background allocation.
  */
 object AppIconCache {
-    private val cache = LruCache<String, ImageBitmap>(150)
+    private const val MAX_BYTES = 8 * 1024 * 1024
+
+    private val cache = object : LruCache<String, ImageBitmap>(MAX_BYTES) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int =
+            value.width * value.height * 4
+    }
 
     fun get(packageName: String): ImageBitmap? = synchronized(cache) { cache.get(packageName) }
 
@@ -205,6 +213,13 @@ fun AppsScreen(vm: MainViewModel, onOpenApp: (String) -> Unit, pad: PaddingValue
     val config by vm.config.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showSystem by rememberSaveable { mutableStateOf(false) }
+
+    // Enumerate only while this tab is on screen. The ViewModel drops the list
+    // when the activity stops, so the daemon does not carry it in background.
+    DisposableEffect(Unit) {
+        vm.setAppsScreenVisible(true)
+        onDispose { vm.setAppsScreenVisible(false) }
+    }
     // The AZenith pattern: rows stay plain list items; tapping one pushes
     // the app's own screen, where the isolate/boost actions live.
     val shown = remember(apps, query, showSystem) {

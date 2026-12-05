@@ -109,7 +109,6 @@
     <string name="settings_hide_notif_desc">تشغيل خادم الضبط دون إشعار الحالة. أثناء إخفائه قد يوقفه النظام في وقت أقرب.</string>
     <string name="settings_log">سجل النشاط</string>
     <string name="log_export">تصدير</string>
-    <string name="log_clear">مسح</string>
     <string name="log_empty">لا يوجد نشاط بعد</string>
     <string name="home_card_connection">الاتصال</string>
     <string name="home_card_connection_online">متصل</string>
@@ -152,11 +151,8 @@
     <string name="log_save_desc">حفظ ملف السجل في التخزين الداخلي أو مجلد Download.</string>
     <string name="log_share">مشاركة السجل</string>
     <string name="log_share_desc">إرسال ملف السجل عبر تطبيق آخر.</string>
-    <string name="log_clear_row">مسح السجل</string>
-    <string name="log_clear_desc">حذف السجل المكتوب حتى الآن.</string>
     <string name="log_saved_to">حُفظ السجل في %1$s</string>
     <string name="log_save_failed">فشل حفظ ملف السجل.</string>
-    <string name="log_cleared">تم مسح السجل.</string>
     <string name="apps_no_apps">لا توجد تطبيقات</string>
     <string name="apps_label_system">النظام</string>
     <string name="apps_label_blocked">محظور</string>

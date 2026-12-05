@@ -109,7 +109,6 @@
     <string name="settings_hide_notif_desc">Запускать демон настройки без уведомления о состоянии. Пока оно скрыто, система может остановить его раньше.</string>
     <string name="settings_log">Журнал активности</string>
     <string name="log_export">Экспорт</string>
-    <string name="log_clear">Очистить</string>
     <string name="log_empty">Активности пока нет</string>
     <string name="home_card_connection">Соединение</string>
     <string name="home_card_connection_online">В сети</string>
@@ -152,11 +151,8 @@
     <string name="log_save_desc">Сохраняет файл журнала во внутреннее хранилище или папку Download.</string>
     <string name="log_share">Поделиться журналом</string>
     <string name="log_share_desc">Отправить файл журнала через другое приложение.</string>
-    <string name="log_clear_row">Очистить журнал</string>
-    <string name="log_clear_desc">Удаляет записанный на данный момент журнал.</string>
     <string name="log_saved_to">Журнал сохранён в %1$s</string>
     <string name="log_save_failed">Не удалось сохранить файл журнала.</string>
-    <string name="log_cleared">Журнал очищен.</string>
     <string name="apps_no_apps">Приложения не найдены</string>
     <string name="apps_label_system">Системные</string>
     <string name="apps_label_blocked">Заблокированы</string>

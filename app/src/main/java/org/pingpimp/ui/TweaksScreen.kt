@@ -21,6 +21,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,8 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
     val config by vm.config.collectAsState()
     val tcp by vm.availableTcp.collectAsState()
     var dnsTarget by remember { mutableStateOf<DnsTarget?>(null) }
+
+    LaunchedEffect(Unit) { vm.ensureTcpLoaded() }
 
     LazyColumn(contentPadding = contentPadding(pad)) {
         // The tab reads top-down as three blocks: Smart Auto first (it governs

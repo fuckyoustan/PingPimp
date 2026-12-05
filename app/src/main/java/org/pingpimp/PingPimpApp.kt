@@ -1,17 +1,20 @@
 package org.pingpimp
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.os.Build
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
+import coil.memory.MemoryCache
 import java.io.File
 import org.pingpimp.root.Scripts
 import org.pingpimp.root.SuShell
 import org.pingpimp.tweaks.SettingsStore
 import org.pingpimp.tweaks.TweakEngine
 import org.pingpimp.tweaks.TweakLog
+import org.pingpimp.ui.AppIconCache
 
 class PingPimpApp : Application(), ImageLoaderFactory {
     val shell: SuShell by lazy { SuShell() }
@@ -21,21 +24,40 @@ class PingPimpApp : Application(), ImageLoaderFactory {
     }
 
     /**
-     * The app's shared Coil loader. Its only customer is the home banner:
-     * the custom banner flow accepts .gif files, and this loader carries the
-     * decoders that play them - the platform ImageDecoder on API 28+ and
-     * Coil's software GIF decoder below that (minSdk is 26). Every still
-     * format keeps decoding through the default components, so nothing
-     * else changes for PNG/JPG/WebP banners.
+     * Shared Coil loader for the home banner. The default memory cache can take
+     * a quarter of the app heap; banners are only 180dp tall, so a fixed 10 MB
+     * cap is plenty and leaves the rest to the tuning service. The instance is
+     * kept nullable so memory cleanup never creates it on first app stop.
      */
-    override fun newImageLoader(): ImageLoader =
-        ImageLoader.Builder(this)
-            .components {
-                if (Build.VERSION.SDK_INT >= 28) {
-                    add(ImageDecoderDecoder.Factory())
-                } else {
-                    add(GifDecoder.Factory())
-                }
+    private var imageLoader: ImageLoader? = null
+
+    @Synchronized
+    override fun newImageLoader(): ImageLoader = imageLoader ?: ImageLoader.Builder(this)
+        .memoryCache {
+            MemoryCache.Builder(this@PingPimpApp)
+                .maxSizeBytes(10L * 1024 * 1024)
+                .build()
+        }
+        .components {
+            if (Build.VERSION.SDK_INT >= 28) {
+                add(ImageDecoderDecoder.Factory())
+            } else {
+                add(GifDecoder.Factory())
             }
-            .build()
+        }
+        .build()
+        .also { imageLoader = it }
+
+    /** Drops decoded banners while the UI is in the background. */
+    fun clearImageMemoryCache() {
+        synchronized(this) { imageLoader }?.memoryCache?.clear()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            clearImageMemoryCache()
+            AppIconCache.clear()
+        }
+    }
 }

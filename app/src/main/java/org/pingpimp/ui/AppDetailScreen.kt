@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -38,8 +39,12 @@ import org.pingpimp.tweaks.AppRule
 @Composable
 fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
     val apps by vm.apps.collectAsState()
+    val appsLoaded by vm.appsLoaded.collectAsState()
     val config by vm.config.collectAsState()
     val app = remember(pkg, apps) { apps.find { it.packageName == pkg } }
+    // Process recreation can land directly on this route, and the list is also
+    // dropped when the app goes to the background: reload whenever it is missing.
+    LaunchedEffect(pkg, appsLoaded) { if (!appsLoaded) vm.ensureAppsLoaded() }
     val blocked = pkg in config.isolated
     val boosted = pkg in config.boosted
 

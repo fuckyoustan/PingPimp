@@ -109,7 +109,6 @@
     <string name="settings_hide_notif_desc">ステータス通知なしでチューニングデーモンを実行します。非表示の間はAndroidに早めに停止される場合があります。</string>
     <string name="settings_log">アクティビティログ</string>
     <string name="log_export">エクスポート</string>
-    <string name="log_clear">クリア</string>
     <string name="log_empty">まだアクティビティなし</string>
     <string name="home_card_connection">接続</string>
     <string name="home_card_connection_online">オンライン</string>
@@ -152,11 +151,8 @@
     <string name="log_save_desc">ログファイルを内部ストレージまたはDownloadフォルダに保存します。</string>
     <string name="log_share">ログを共有</string>
     <string name="log_share_desc">ログファイルを別のアプリで送信します。</string>
-    <string name="log_clear_row">ログをクリア</string>
-    <string name="log_clear_desc">これまでに書かれたログを削除します。</string>
     <string name="log_saved_to">ログを %1$s に保存しました</string>
     <string name="log_save_failed">ログファイルの保存に失敗しました。</string>
-    <string name="log_cleared">ログをクリアしました。</string>
     <string name="apps_no_apps">アプリが見つかりません</string>
     <string name="apps_label_system">システム</string>
     <string name="apps_label_blocked">ブロック済み</string>

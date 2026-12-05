@@ -109,7 +109,6 @@
     <string name="settings_hide_notif_desc">Jalankan daemon penalaan tanpa pemberitahuan statusnya. Ketika disembunyi, Android mungkin menghentikannya lebih awal.</string>
     <string name="settings_log">Log aktiviti</string>
     <string name="log_export">Eksport</string>
-    <string name="log_clear">Kosongkan</string>
     <string name="log_empty">Belum ada aktiviti</string>
     <string name="home_card_connection">Sambungan</string>
     <string name="home_card_connection_online">Atas talian</string>
@@ -152,11 +151,8 @@
     <string name="log_save_desc">Simpan fail log ke storan dalaman atau folder Download.</string>
     <string name="log_share">Kongsi log</string>
     <string name="log_share_desc">Hantar fail log melalui apl lain.</string>
-    <string name="log_clear_row">Kosongkan log</string>
-    <string name="log_clear_desc">Padam log yang telah ditulis setakat ini.</string>
     <string name="log_saved_to">Log disimpan di %1$s</string>
     <string name="log_save_failed">Gagal menyimpan fail log.</string>
-    <string name="log_cleared">Log dikosongkan.</string>
     <string name="apps_no_apps">Tiada apl ditemui</string>
     <string name="apps_label_system">Sistem</string>
     <string name="apps_label_blocked">Disekat</string>

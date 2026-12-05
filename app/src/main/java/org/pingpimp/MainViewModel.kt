@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -12,6 +11,7 @@ import android.provider.MediaStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,7 +51,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val config = store.config
     val status = engine.status
-    val log = engine.log.lines
     val mergePhase = Engine.phase
     val mergeStats = Engine.stats
     val evenSplit = Engine.evenSplit
@@ -80,26 +79,71 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val ok = engine.hasRoot()
             _root.value = if (ok) RootState.GRANTED else RootState.MISSING
             if (ok) {
-                _tcp.value = engine.availableTcp()
+                ensureTcpLoaded()
                 if (config.value.runInBackground) TweakService.start(app)
             }
         }
+        // The installed-app list and the TCP algorithm list are only needed by
+        // their own tabs. Loading them in the background at launch kept a full
+        // ApplicationInfo list (and a root shell round-trip) alive even when the
+        // user only opened Home, so both are now lazy.
+    }
+
+    private var tcpLoading = false
+    private var appsJob: Job? = null
+    private var appsScreenVisible = false
+
+    /** Loads the TCP algorithms the first time the Tweaks tab asks for them. */
+    fun ensureTcpLoaded() {
+        if (_tcp.value.isNotEmpty() || tcpLoading) return
+        tcpLoading = true
         viewModelScope.launch {
+            try {
+                _tcp.value = engine.availableTcp()
+            } finally {
+                tcpLoading = false
+            }
+        }
+    }
+
+    /** Enumerates installed apps only when the Apps tab is actually visible. */
+    fun ensureAppsLoaded() {
+        if (_appsLoaded.value || appsJob?.isActive == true) return
+        appsJob = viewModelScope.launch {
             _apps.value = loadApps()
             _appsLoaded.value = true
         }
     }
 
+    /** Tracks whether Apps is on screen, so its large list can be dropped on stop. */
+    fun setAppsScreenVisible(visible: Boolean) {
+        appsScreenVisible = visible
+        if (visible) ensureAppsLoaded()
+    }
+
+    /** Called when the activity stops: free the app list and icons the daemon does not need. */
+    fun onHostStopped() {
+        // An in-flight enumeration must not repopulate the list after it clears.
+        appsJob?.cancel()
+        appsJob = null
+        if (!_appsLoaded.value) return
+        _apps.value = emptyList()
+        _appsLoaded.value = false
+    }
+
+    /** Called when the activity starts again; the Apps tab reloads on demand. */
+    fun onHostStarted() {
+        if (appsScreenVisible) ensureAppsLoaded()
+    }
+
     private suspend fun loadApps(): List<AppEntry> = withContext(Dispatchers.IO) {
         val pm = getApplication<Application>().packageManager
-        // AZenith's enumeration: one getInstalledPackages(GET_META_DATA) pass;
-        // user vs system detection is the FLAG_SYSTEM bit on each package's
-        // ApplicationInfo. Labels resolve from the same pass, and the list is
-        // ordered with a locale-aware Collator like the reference.
+        // One getInstalledApplications pass is enough: label, icon and the
+        // FLAG_SYSTEM bit all live on ApplicationInfo. GET_META_DATA used to
+        // inflate every package with metadata the Apps tab never reads.
         val collator = Collator.getInstance(Locale.getDefault())
-        pm.getInstalledPackages(PackageManager.GET_META_DATA)
-            .mapNotNull { pkg ->
-                val ai = pkg.applicationInfo ?: return@mapNotNull null
+        pm.getInstalledApplications(0)
+            .map { ai ->
                 AppEntry(
                     packageName = ai.packageName,
                     label = ai.loadLabel(pm).toString(),
@@ -116,7 +160,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _root.value = RootState.CHECKING
         val ok = engine.hasRoot()
         _root.value = if (ok) RootState.GRANTED else RootState.MISSING
-        if (ok && _tcp.value.isEmpty()) _tcp.value = engine.availableTcp()
+        if (ok) ensureTcpLoaded()
     }
 
     /**
@@ -128,7 +172,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshApps() {
         if (_isRefreshing.value) return
         _isRefreshing.value = true
-        viewModelScope.launch {
+        appsJob?.cancel()
+        appsJob = viewModelScope.launch {
             try {
                 _apps.value = loadApps()
                 _appsLoaded.value = true
@@ -206,9 +251,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setStartOnBoot(on: Boolean) = Engine.setStartOnBoot(getApplication(), on)
     fun setLimit(name: String, mbps: Double) = Engine.setLimit(getApplication(), name, mbps)
 
-    fun exportLog(): String = engine.log.exportText()
-    fun clearLog() = engine.log.clear()
-
     /**
      * Writes the log where the user can grab it: the shared Download folder
      * on API 29+ via MediaStore (pending-file protocol), the app's external
@@ -279,7 +321,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return runCatching {
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                put(MediaStore.MediaColumns.MIME_TYPE, "text/x-log")
                 put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }

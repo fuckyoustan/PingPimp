@@ -111,7 +111,6 @@
     <string name="settings_hide_notif_desc">Run the tuning daemon without its status notification. Android may stop it sooner while it is hidden.</string>
     <string name="settings_log">Activity log</string>
     <string name="log_export">Export</string>
-    <string name="log_clear">Clear</string>
     <string name="log_empty">No activity yet</string>
 
     <!-- Home (WebUI v11 style) -->
@@ -163,11 +162,8 @@
     <string name="log_save_desc">Save the log file to internal storage or the Download folder.</string>
     <string name="log_share">Share log</string>
     <string name="log_share_desc">Send the log file through another app.</string>
-    <string name="log_clear_row">Clear log</string>
-    <string name="log_clear_desc">Delete the log written so far.</string>
     <string name="log_saved_to">Log saved to %1$s</string>
     <string name="log_save_failed">Failed to save the log file.</string>
-    <string name="log_cleared">Log cleared.</string>
 
     <!-- Apps (AZenith style) -->
     <string name="apps_no_apps">No apps found</string>

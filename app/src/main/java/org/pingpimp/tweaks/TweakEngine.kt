@@ -182,7 +182,12 @@ class TweakEngine(
         }
     }
 
-    /** Runs until cancelled: a 10 s tick that reacts to network changes and runs the adaptive engine. */
+    /**
+     * Runs until cancelled. The tick is deliberately cheap: 15 s while the
+     * screen is on, 60 s while it is off (the adaptive/health pass is already
+     * skipped then), so an idle background service wakes the shell and radio
+     * far less often without losing network-change detection.
+     */
     suspend fun runDaemon() {
         val power = context.getSystemService(PowerManager::class.java)
         var last = NetSnapshot.EMPTY
@@ -211,10 +216,10 @@ class TweakEngine(
                     }
                     if (config.autoMode) lock.withLock { adaptive.detect() }
                     // Rules can vanish (netd/iptables flush on some ROMs): a
-                    // cheap -C check every ~100 s re-installs what went missing.
+                    // cheap -C check every ~150 s re-installs what went missing.
                     if (tick % 10 == 0) lock.withLock { firewall.verifyIsolation(config.isolated) }
                 }
-                delay(TICK_MS)
+                delay(if (interactive) TICK_MS else IDLE_TICK_MS)
             }
         } catch (e: CancellationException) {
             log.add("Daemon stopped", LogStatus.INFO)
@@ -231,6 +236,7 @@ class TweakEngine(
     }
 
     private companion object {
-        const val TICK_MS = 10_000L
+        const val TICK_MS = 15_000L
+        const val IDLE_TICK_MS = 60_000L
     }
 }
