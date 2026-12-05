@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# Builds the Rust merge engine for every ABI the APK ships, and copies the
-# shared libraries where Gradle picks them up (jniLibs).
+# Builds the Rust crates for every ABI the APK ships, and copies the
+# artifacts where Gradle picks them up (jniLibs):
+#   - rust/netmerge  -> libnetmerge.so   (JNI merge engine, dlopen'ed)
+#   - rust/pingtweak -> libpingtweak.so  (native tweak binary, exec'ed via
+#                        the root shell; Android only extracts jniLibs
+#                        entries named lib*.so into nativeLibraryDir)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MANIFEST="$ROOT/rust/netmerge/Cargo.toml"
+TWEAK_MANIFEST="$ROOT/rust/pingtweak/Cargo.toml"
 OUT="$ROOT/app/src/main/jniLibs"
 API=26
 
@@ -46,6 +51,15 @@ build() {
         "AR_${triple//-/_}=$LLVM_AR" \
         RUSTFLAGS="$rustflags" \
         cargo build --locked --manifest-path "$MANIFEST" --release --target "$triple"
+
+    # The native tweak binary: same toolchain, one executable per ABI.
+    env \
+        "CARGO_TARGET_$(echo "$triple" | tr 'a-z-' 'A-Z_')_LINKER=$linker" \
+        "${cc_env}_${triple//-/_}=$linker" \
+        "AR_${triple//-/_}=$LLVM_AR" \
+        RUSTFLAGS="$rustflags" \
+        cargo build --locked --manifest-path "$TWEAK_MANIFEST" --release --target "$triple"
+
     mkdir -p "$OUT/$abi"
     local lib="$OUT/$abi/libnetmerge.so"
     cp "$ROOT/rust/netmerge/target/$triple/release/libnetmerge.so" "$lib"
@@ -78,6 +92,24 @@ build() {
         fi
         echo "    16 KB alignment OK (min PT_LOAD align: $min_align)"
     fi
+
+    # The tweak executable masquerades as libpingtweak.so so the APK
+    # packaging + nativeLibraryDir extraction picks it up. Strip, then prove
+    # it is a real ELF executable (PIE binaries report Type: DYN).
+    local tbin="$OUT/$abi/libpingtweak.so"
+    cp "$ROOT/rust/pingtweak/target/$triple/release/pingtweak" "$tbin"
+    if [ -x "$TOOLCHAIN/llvm-strip" ]; then
+        "$TOOLCHAIN/llvm-strip" --strip-unneeded "$tbin"
+    fi
+    if [ -x "$TOOLCHAIN/llvm-readelf" ]; then
+        if ! "$TOOLCHAIN/llvm-readelf" -h "$tbin" | grep -qE 'Type:[[:space:]]+(EXEC|DYN)'; then
+            echo "$tbin is not an ELF executable" >&2
+            exit 1
+        fi
+    fi
+    if [ -x "$TOOLCHAIN/llvm-nm" ] && "$TOOLCHAIN/llvm-nm" "$tbin" 2>/dev/null | grep -q ' T main'; then
+        echo "    pingtweak entry point OK"
+    fi
 }
 
 rm -rf "$OUT"
@@ -85,4 +117,4 @@ build aarch64-linux-android aarch64-linux-android arm64-v8a CC
 build armv7-linux-androideabi armv7a-linux-androideabi armeabi-v7a CC
 build x86_64-linux-android x86_64-linux-android x86_64 CC
 
-ls -l "$OUT"/*/libnetmerge.so
+ls -l "$OUT"/*/libnetmerge.so "$OUT"/*/libpingtweak.so
