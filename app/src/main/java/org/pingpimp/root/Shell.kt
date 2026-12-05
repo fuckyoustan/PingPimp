@@ -22,6 +22,9 @@ interface Shell {
     /** True when `su` grants uid 0. */
     suspend fun isRoot(): Boolean
 
+    /** Releases the session (and its root shell process) when it is not needed. */
+    suspend fun close() {}
+
     companion object {
         const val DEFAULT_TIMEOUT_MS = 20_000L
     }
@@ -52,6 +55,12 @@ class SuShell : Shell {
                 closeSession()
                 ShellResult(EXIT_TIMEOUT, "")
             }
+        }
+    }
+
+    override suspend fun close() {
+        mutex.withLock {
+            withContext(Dispatchers.IO) { closeSession() }
         }
     }
 

@@ -1,11 +1,16 @@
 package org.pingpimp.tweaks
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.PowerManager
+import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import org.pingpimp.root.Scripts
 import org.pingpimp.root.Shell
 
@@ -197,23 +202,65 @@ class TweakEngine(
      * - Screen on, UI in background (the common "using another app" case):
      *   30 s tick, adapt/health every 2 minutes. Smart Auto still samples the
      *   foreground app every 30 s, so presets keep switching.
-     * - Screen off: 60 s tick, no adaptive probes at all.
+     * - Screen off: no periodic probes at all. The loop drops the root shell
+     *   and sleeps until a network callback arrives, with a 5 minute safety
+     *   snapshot in case a callback was missed.
      *
      * Before this, "screen on" was treated as "user is looking at PingPimp",
      * so a background daemon ran pings, dumpsys and shell probes every 45 s
-     * while the phone was being used for something else.
+     * while the phone was being used for something else, and the screen-off
+     * path still woke the root shell every minute.
      */
     suspend fun runDaemon() {
         val power = context.getSystemService(PowerManager::class.java)
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        // Network callbacks let the screen-off daemon sleep without polling
+        // the root shell; a conflated channel means a burst of events still
+        // costs one probe.
+        val signals = Channel<Unit>(Channel.CONFLATED)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                signals.trySend(Unit)
+            }
+
+            override fun onLost(network: Network) {
+                signals.trySend(Unit)
+            }
+        }
+        runCatching { cm?.registerDefaultNetworkCallback(callback) }
+
         var last = NetSnapshot.EMPTY
         var tick = 0
         var changePending = false
+        var nextIdleProbe = 0L
         log.add("Daemon started", LogStatus.INFO)
         try {
             while (true) {
-                val snap = probe.snapshot()
                 val screenOn = power?.isInteractive != false
+                if (!screenOn) {
+                    // Screen off: hold no root shell and do no periodic probes.
+                    // Wake for a network change or a rare safety snapshot so a
+                    // missed callback cannot leave tuning stale forever.
+                    if (last == NetSnapshot.EMPTY) {
+                        last = probe.snapshot()
+                        nextIdleProbe = SystemClock.elapsedRealtime() + IDLE_PROBE_MS
+                    }
+                    shell.close()
+                    val signaled = withTimeoutOrNull(IDLE_TICK_MS) { signals.receive() } != null
+                    val now = SystemClock.elapsedRealtime()
+                    if (!signaled && now < nextIdleProbe) continue
+                    nextIdleProbe = now + IDLE_PROBE_MS
+                    val snap = probe.snapshot()
+                    if (snap != last) {
+                        last = snap
+                        onNetworkChanged(snap)
+                    }
+                    continue
+                }
+
                 val visible = hostVisible
+                nextIdleProbe = SystemClock.elapsedRealtime() + IDLE_PROBE_MS
+                val snap = probe.snapshot()
                 if (snap != last) {
                     changePending = last != NetSnapshot.EMPTY
                     last = snap
@@ -222,37 +269,31 @@ class TweakEngine(
                     onNetworkChanged(snap)
                 }
                 tick++
-                if (screenOn) {
-                    val adaptEvery = if (visible) 3 else 4
-                    if (tick % adaptEvery == 0) {
-                        // Measurement runs OUTSIDE the engine lock so a ping never
-                        // blocks user toggles (and vice versa); only the tweak
-                        // application below takes the lock.
-                        adaptive.measureHealth()
-                        lock.withLock { adaptive.adapt(config, snap.vpn, snap.ap) }
-                    }
-                    // Foreground detection shells out to dumpsys, the single
-                    // heaviest probe in the loop: every 30 s is plenty for
-                    // Smart Auto and halves those process/memory spikes.
-                    val detectEvery = if (visible) 2 else 1
-                    if (config.autoMode && tick % detectEvery == 0) {
-                        lock.withLock { adaptive.detect() }
-                    }
-                    // Rules can vanish (netd/iptables flush on some ROMs): a
-                    // cheap -C check every ~150 s re-installs what went missing.
-                    if (tick % 10 == 0) lock.withLock { firewall.verifyIsolation(config.isolated) }
+                val adaptEvery = if (visible) 3 else 4
+                if (tick % adaptEvery == 0) {
+                    // Measurement runs OUTSIDE the engine lock so a ping never
+                    // blocks user toggles (and vice versa); only the tweak
+                    // application below takes the lock.
+                    adaptive.measureHealth()
+                    lock.withLock { adaptive.adapt(config, snap.vpn, snap.ap) }
                 }
-                delay(
-                    when {
-                        !screenOn -> IDLE_TICK_MS
-                        visible -> TICK_MS
-                        else -> BACKGROUND_TICK_MS
-                    },
-                )
+                // Foreground detection shells out to dumpsys, the single
+                // heaviest probe in the loop: every 30 s is plenty for
+                // Smart Auto and halves those process/memory spikes.
+                val detectEvery = if (visible) 2 else 1
+                if (config.autoMode && tick % detectEvery == 0) {
+                    lock.withLock { adaptive.detect() }
+                }
+                // Rules can vanish (netd/iptables flush on some ROMs): a
+                // cheap -C check every ~150 s re-installs what went missing.
+                if (tick % 10 == 0) lock.withLock { firewall.verifyIsolation(config.isolated) }
+                delay(if (visible) TICK_MS else BACKGROUND_TICK_MS)
             }
         } catch (e: CancellationException) {
             log.add("Daemon stopped", LogStatus.INFO)
             throw e
+        } finally {
+            runCatching { cm?.unregisterNetworkCallback(callback) }
         }
     }
 
@@ -268,5 +309,6 @@ class TweakEngine(
         const val TICK_MS = 15_000L
         const val BACKGROUND_TICK_MS = 30_000L
         const val IDLE_TICK_MS = 60_000L
+        const val IDLE_PROBE_MS = 5 * 60_000L
     }
 }
