@@ -44,7 +44,14 @@ pub fn spawn(
     set_nonblocking(&owned)?;
     // SAFETY: `owned` is the only owner of this detached TUN descriptor, and the
     // AsyncFd keeps it open for as long as the registration lives.
-    let tun = Arc::new(unsafe { AsyncFd::register(owned) }?);
+    //
+    // The VPN service calls this on the Android main thread, which carries no
+    // Tokio runtime context; `AsyncFd::register` resolves the reactor through
+    // the calling thread's context and panics without one ("there is no
+    // reactor running"), which aborts the whole app. block_on parks the caller
+    // only for the microseconds the registration takes while the runtime's
+    // workers drive the future, and the io::Result still reaches the caller.
+    let tun = Arc::new(handle.block_on(async { unsafe { AsyncFd::register(owned) } })?);
 
     let (stack, runner, udp, tcp) = StackBuilder::default()
         .enable_tcp(true)
@@ -643,6 +650,50 @@ mod tests {
             got = payload;
         }
         assert_eq!(&got, b"to app");
+    }
+
+    /// `Java_netmerge_Native_start` runs on the Android main thread, which has
+    /// no Tokio runtime context. Registering the TUN descriptor used to panic
+    /// there ("there is no reactor running"), which — with panic=abort — took
+    /// the whole app down the instant merging was switched on. This test calls
+    /// `spawn` from exactly such a thread, so the regression can never come
+    /// back silently.
+    #[test]
+    fn tunnel_spawns_from_a_thread_without_a_runtime() {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .thread_name("netmerge-test")
+            .enable_all()
+            .build()
+            .expect("runtime");
+        let handle = rt.handle().clone();
+
+        let bal = Arc::new(Balancer::new(Arc::new(Scheduler::new())));
+        let cancel = CancellationToken::new();
+        // A UDP socket stands in for the TUN: spawn only needs a valid,
+        // non-blocking descriptor it can own and register.
+        let sock = socket2::Socket::new(
+            socket2::Domain::IPV4,
+            socket2::Type::DGRAM,
+            Some(socket2::Protocol::UDP),
+        )
+        .expect("socket");
+        let fd = sock.as_raw_fd();
+        // The tunnel takes ownership of the descriptor; forgetting the socket
+        // avoids a double close.
+        std::mem::forget(sock);
+
+        let cancel_tunnel = cancel.clone();
+        let worker = std::thread::spawn(move || {
+            spawn(&handle, fd, 1280, bal, cancel_tunnel)
+        });
+        // A panic on the worker propagates through join with the original
+        // message; before the fix that was "there is no reactor running".
+        let spawned = worker.join().expect("spawn thread must not panic");
+        assert!(spawned.is_ok(), "spawn must succeed outside a runtime: {spawned:?}");
+
+        cancel.cancel();
+        drop(rt);
     }
 }
 

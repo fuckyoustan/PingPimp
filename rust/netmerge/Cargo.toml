@@ -27,5 +27,8 @@ tracing = "0.1"
 opt-level = "s"
 lto = true
 codegen-units = 1
-panic = "abort"
+# Unwind, not abort: tokio contains a panic to the faulting flow, so one bug
+# drops a connection instead of force-closing the whole app (and JNI entry
+# points convert panics into Java exceptions).
+panic = "unwind"
 strip = "debuginfo"

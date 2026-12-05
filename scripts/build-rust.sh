@@ -27,11 +27,24 @@ build() {
         echo "missing linker $linker" >&2
         exit 1
     fi
+    # 64-bit ABIs must load on 16 KB-page kernels (Android 15+ devices; 16 KB
+    # is also a Play requirement for apps targeting API 35+). lld in NDK r28+
+    # aligns to 16 KB by default, but pass the flag explicitly so the guarantee
+    # never depends on which NDK version the runner happens to have: a 4
+    # KB-aligned .so fails dlopen with an UnsatisfiedLinkError, which crashed
+    # the app the moment merging was enabled.
+    local rustflags=""
+    case "$triple" in
+        aarch64-linux-android|x86_64-linux-android)
+            rustflags="-C link-arg=-Wl,-z,max-page-size=16384"
+            ;;
+    esac
     echo "==> $triple -> $abi"
     env \
         "CARGO_TARGET_$(echo "$triple" | tr 'a-z-' 'A-Z_')_LINKER=$linker" \
         "${cc_env}_${triple//-/_}=$linker" \
         "AR_${triple//-/_}=$LLVM_AR" \
+        RUSTFLAGS="$rustflags" \
         cargo build --locked --manifest-path "$MANIFEST" --release --target "$triple"
     mkdir -p "$OUT/$abi"
     local lib="$OUT/$abi/libnetmerge.so"
@@ -48,6 +61,22 @@ build() {
         fi
     else
         echo "llvm-nm not found, skipping JNI symbol check" >&2
+    fi
+    if [ -n "$rustflags" ] && [ -x "$TOOLCHAIN/llvm-readelf" ]; then
+        # Every PT_LOAD segment of a 64-bit library must be aligned to at least
+        # 16 KB, or a 16 KB-page device cannot map it.
+        local min_align=999999999 align v
+        for align in $("$TOOLCHAIN/llvm-readelf" -lW "$lib" | awk '$1 == "LOAD" { print $NF }'); do
+            v=$((align))
+            if [ "$v" -lt "$min_align" ]; then
+                min_align=$v
+            fi
+        done
+        if [ "$min_align" -lt 16384 ]; then
+            echo "16 KB page alignment check failed for $lib (min PT_LOAD align: $min_align)" >&2
+            exit 1
+        fi
+        echo "    16 KB alignment OK (min PT_LOAD align: $min_align)"
     fi
 }
 

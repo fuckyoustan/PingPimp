@@ -208,18 +208,36 @@ pub extern "system" fn Java_netmerge_Native_start(
     if let Some(old) = current.take() {
         old.cancel();
     }
-    match tunnel::spawn(
-        engine.rt.handle(),
-        fd as i32,
-        mtu.max(1280) as usize,
-        engine.bal.clone(),
-        token.clone(),
-    ) {
-        Ok(()) => *current = Some(token),
-        Err(err) => {
+    // A Rust panic must never unwind across the JNI boundary: that is
+    // undefined behaviour and aborts the whole app process (the reported
+    // force close). Catch it here and hand Kotlin a RuntimeException, which
+    // MergeVpnService turns into a clean shutdown instead of a crash.
+    let spawned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        tunnel::spawn(
+            engine.rt.handle(),
+            fd as i32,
+            mtu.max(1280) as usize,
+            engine.bal.clone(),
+            token.clone(),
+        )
+    }));
+    match spawned {
+        Ok(Ok(())) => *current = Some(token),
+        Ok(Err(err)) => {
             let _ = env.throw_new(
                 "java/lang/RuntimeException",
                 format!("netmerge start: {err}"),
+            );
+        }
+        Err(payload) => {
+            let msg = payload
+                .downcast_ref::<String>()
+                .map(|s| s.as_str())
+                .or_else(|| payload.downcast_ref::<&'static str>().copied())
+                .unwrap_or("unknown panic");
+            let _ = env.throw_new(
+                "java/lang/RuntimeException",
+                format!("netmerge engine panicked: {msg}"),
             );
         }
     }

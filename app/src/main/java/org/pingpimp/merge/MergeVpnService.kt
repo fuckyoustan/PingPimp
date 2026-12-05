@@ -110,6 +110,30 @@ class MergeVpnService : VpnService() {
     private val main = Handler(Looper.getMainLooper())
 
     /**
+     * Set once any native engine call has thrown. The library loads lazily, so
+     * a broken load surfaces as an Error (UnsatisfiedLinkError /
+     * NoClassDefFoundError), not an Exception; without this latch every call
+     * would crash the process again, and START_STICKY would restart the service
+     * straight back into the same crash: the app could not be reopened.
+     */
+    @Volatile private var engineBroken = false
+
+    /**
+     * Runs one native engine call. A failure marks the engine broken for this
+     * run and the service shuts itself down cleanly instead of force-closing
+     * the whole app.
+     */
+    private fun <T> native(fallback: T, call: () -> T): T = try {
+        call()
+    } catch (t: Throwable) {
+        if (!engineBroken) {
+            engineBroken = true
+            Log.e(TAG, "netmerge engine call failed; stopping the service", t)
+        }
+        fallback
+    }
+
+    /**
      * Hotspot guard: a full-tunnel capture under a live SoftAP breaks the
      * tethered data path on several devices (tethering DNS is forwarded by
      * the phone's own resolver, which the capture reroutes). While any AP
@@ -122,15 +146,23 @@ class MergeVpnService : VpnService() {
 
     private val refresh = object : Runnable {
         override fun run() {
-            Engine.sample()
+            native(Unit) { Engine.sample() }
+            if (engineBroken) {
+                shutdown()
+                return
+            }
             if (ticks++ % 2 == 0) updateNotification()
             if (ticks % 30 == 1) checkTethering()
             val phase = Engine.phase.value
             if (!tetherPaused) {
-                when (netmerge.Netmerge.autoTick(phase == Engine.Phase.ON).toInt()) {
+                when (native(0L) { netmerge.Netmerge.autoTick(phase == Engine.Phase.ON) }.toInt()) {
                     1 -> if (phase == Engine.Phase.ON) pauseCapture()
                     2 -> if (phase == Engine.Phase.PAUSED) resumeCapture()
                 }
+            }
+            if (engineBroken) {
+                shutdown()
+                return
             }
             main.postDelayed(this, 1000)
         }
@@ -165,14 +197,20 @@ class MergeVpnService : VpnService() {
         Engine.setPhase(Engine.Phase.STARTING)
         Engine.loadSettings(this)
         requestTileUpdate()
-        netmerge.Netmerge.startMonitor()
+        native(Unit) { netmerge.Netmerge.startMonitor() }
         main.removeCallbacks(refresh)
         main.post(refresh)
         tetherPaused = false
         // At boot, with pausing by itself on, merging waits until two networks work, like the PC
         // version at sign-in. A tap (or the system's always-on VPN) starts it right away.
         val wait = fromBoot && Engine.autoPause.value
-        if (fromBoot) netmerge.Netmerge.autoStart() else netmerge.Netmerge.autoUserSet(true)
+        if (fromBoot) native(Unit) { netmerge.Netmerge.autoStart() } else native(Unit) { netmerge.Netmerge.autoUserSet(true) }
+        if (engineBroken) {
+            // The native engine is unusable (bad library, broken environment): unwind
+            // instead of crashing, so the app itself stays alive and reopenable.
+            shutdown()
+            return
+        }
         val t = NetworkTracker(this) { nets -> main.post { onNetworks(nets) } }
         tracker = t
         t.start()
@@ -230,7 +268,10 @@ class MergeVpnService : VpnService() {
             // The engine owns the descriptor from here and closes it in stop().
             netmerge.Netmerge.setOwnerResolver(ownerResolver)
             netmerge.Netmerge.start(pfd.detachFd().toLong(), MTU.toLong())
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Throwable, not Exception: a failed lazy library load raises
+            // UnsatisfiedLinkError/NoClassDefFoundError, and a Rust panic is
+            // rethrown as a RuntimeException - all must unwind cleanly.
             Log.e(TAG, "engine start failed", e)
             shutdown()
             return
@@ -241,7 +282,7 @@ class MergeVpnService : VpnService() {
 
     /** Stops capturing but keeps watching the networks. Traffic goes back to the system's own path. */
     private fun pauseCapture() {
-        netmerge.Netmerge.pause()
+        native(Unit) { netmerge.Netmerge.pause() }
         runCatching { tun?.close() }
         tun = null
         Engine.setPhase(Engine.Phase.PAUSED)
@@ -326,8 +367,8 @@ class MergeVpnService : VpnService() {
         main.removeCallbacks(establishAnyway)
         tetherScope.cancel()
         tetherPaused = false
-        if (Engine.phase.value != Engine.Phase.OFF) netmerge.Netmerge.stop()
-        runCatching { netmerge.Netmerge.setOwnerResolver(null) }
+        if (Engine.phase.value != Engine.Phase.OFF) native(Unit) { netmerge.Netmerge.stop() }
+        native(Unit) { netmerge.Netmerge.setOwnerResolver(null) }
         Engine.setPhase(Engine.Phase.OFF)
         tracker?.stop()
         tracker = null
@@ -336,6 +377,9 @@ class MergeVpnService : VpnService() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         requestTileUpdate()
+        // A fresh START retries the engine (it may load fine after an update or
+        // a reboot); a broken engine never loops because this stop is clean.
+        engineBroken = false
     }
 
     override fun onRevoke() {
