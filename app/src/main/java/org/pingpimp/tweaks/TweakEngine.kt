@@ -24,6 +24,13 @@ class TweakEngine(
     private val adaptive = AdaptiveEngine(context, shell, probe, kernel, firewall, log, store)
     private val lock = Mutex()
 
+    /** Set by the activity: the heavy adaptive probes only run while its UI is visible. */
+    @Volatile private var hostVisible = false
+
+    fun setHostVisible(visible: Boolean) {
+        hostVisible = visible
+    }
+
     val status = adaptive.status
     val config get() = store.config.value
 
@@ -183,10 +190,18 @@ class TweakEngine(
     }
 
     /**
-     * Runs until cancelled. The tick is deliberately cheap: 15 s while the
-     * screen is on, 60 s while it is off (the adaptive/health pass is already
-     * skipped then), so an idle background service wakes the shell and radio
-     * far less often without losing network-change detection.
+     * Runs until cancelled. The loop keeps network-change detection responsive
+     * but scales its heavy probes with what is actually on screen:
+     *
+     * - UI visible: 15 s tick, adapt/health every 45 s.
+     * - Screen on, UI in background (the common "using another app" case):
+     *   30 s tick, adapt/health every 2 minutes. Smart Auto still samples the
+     *   foreground app every 30 s, so presets keep switching.
+     * - Screen off: 60 s tick, no adaptive probes at all.
+     *
+     * Before this, "screen on" was treated as "user is looking at PingPimp",
+     * so a background daemon ran pings, dumpsys and shell probes every 45 s
+     * while the phone was being used for something else.
      */
     suspend fun runDaemon() {
         val power = context.getSystemService(PowerManager::class.java)
@@ -197,7 +212,8 @@ class TweakEngine(
         try {
             while (true) {
                 val snap = probe.snapshot()
-                val interactive = power?.isInteractive != false
+                val screenOn = power?.isInteractive != false
+                val visible = hostVisible
                 if (snap != last) {
                     changePending = last != NetSnapshot.EMPTY
                     last = snap
@@ -206,20 +222,33 @@ class TweakEngine(
                     onNetworkChanged(snap)
                 }
                 tick++
-                if (interactive) {
-                    if (tick % 3 == 0) {
+                if (screenOn) {
+                    val adaptEvery = if (visible) 3 else 4
+                    if (tick % adaptEvery == 0) {
                         // Measurement runs OUTSIDE the engine lock so a ping never
                         // blocks user toggles (and vice versa); only the tweak
                         // application below takes the lock.
                         adaptive.measureHealth()
                         lock.withLock { adaptive.adapt(config, snap.vpn, snap.ap) }
                     }
-                    if (config.autoMode) lock.withLock { adaptive.detect() }
+                    // Foreground detection shells out to dumpsys, the single
+                    // heaviest probe in the loop: every 30 s is plenty for
+                    // Smart Auto and halves those process/memory spikes.
+                    val detectEvery = if (visible) 2 else 1
+                    if (config.autoMode && tick % detectEvery == 0) {
+                        lock.withLock { adaptive.detect() }
+                    }
                     // Rules can vanish (netd/iptables flush on some ROMs): a
                     // cheap -C check every ~150 s re-installs what went missing.
                     if (tick % 10 == 0) lock.withLock { firewall.verifyIsolation(config.isolated) }
                 }
-                delay(if (interactive) TICK_MS else IDLE_TICK_MS)
+                delay(
+                    when {
+                        !screenOn -> IDLE_TICK_MS
+                        visible -> TICK_MS
+                        else -> BACKGROUND_TICK_MS
+                    },
+                )
             }
         } catch (e: CancellationException) {
             log.add("Daemon stopped", LogStatus.INFO)
@@ -237,6 +266,7 @@ class TweakEngine(
 
     private companion object {
         const val TICK_MS = 15_000L
+        const val BACKGROUND_TICK_MS = 30_000L
         const val IDLE_TICK_MS = 60_000L
     }
 }

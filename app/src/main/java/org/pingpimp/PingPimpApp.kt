@@ -14,7 +14,6 @@ import org.pingpimp.root.SuShell
 import org.pingpimp.tweaks.SettingsStore
 import org.pingpimp.tweaks.TweakEngine
 import org.pingpimp.tweaks.TweakLog
-import org.pingpimp.ui.AppIconCache
 
 class PingPimpApp : Application(), ImageLoaderFactory {
     val shell: SuShell by lazy { SuShell() }
@@ -55,9 +54,11 @@ class PingPimpApp : Application(), ImageLoaderFactory {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        // The activity already clears the icon cache in onStop; touching it
+        // here would load the Compose graphics classes in a service-only
+        // process that never opened the UI.
         if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             clearImageMemoryCache()
-            AppIconCache.clear()
         }
     }
 }

@@ -124,7 +124,7 @@ class MergeVpnService : VpnService() {
         override fun run() {
             Engine.sample()
             if (ticks++ % 2 == 0) updateNotification()
-            if (ticks % 10 == 1) checkTethering()
+            if (ticks % 30 == 1) checkTethering()
             val phase = Engine.phase.value
             if (!tetherPaused) {
                 when (netmerge.Netmerge.autoTick(phase == Engine.Phase.ON).toInt()) {
@@ -250,7 +250,7 @@ class MergeVpnService : VpnService() {
     }
 
     /**
-     * Polls (every 10 s) whether a SoftAP / hotspot interface is live and
+     * Polls (every 30 s) whether a SoftAP / hotspot interface is live and
      * pauses or resumes the capture accordingly. Level-triggered: a capture
      * that turns ON while sharing is already active is also paused on the
      * next check. Runs the shell probe off the main thread; the decision

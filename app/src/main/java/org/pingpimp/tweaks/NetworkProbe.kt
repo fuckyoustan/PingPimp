@@ -92,14 +92,13 @@ class NetworkProbe(private val shell: Shell, private val scripts: Scripts, priva
     }
 
     suspend fun wifiLink(iface: String): WifiLink {
+        // `iw` is a tiny C tool. The old dumpsys wifi fallback started a full
+        // app_process runtime (tens of MB, every adapt pass) on devices where
+        // iw is missing; returning "unknown" is cheaper and the link score
+        // already covers the cases where RSSI is unavailable.
         val link = shell.run("iw dev '$iface' link 2>/dev/null").output
-        var rssi = Regex("signal:\\s*(-?\\d+)").find(link)?.groupValues?.get(1)?.toIntOrNull()
-        var freq = Regex("freq:\\s*(\\d+)").find(link)?.groupValues?.get(1)?.toIntOrNull()
-        if (rssi == null || freq == null) {
-            val dump = shell.run("dumpsys wifi 2>/dev/null | grep -im1 mWifiInfo").output
-            rssi = Regex("RSSI:\\s*(-?\\d+)").find(dump)?.groupValues?.get(1)?.toIntOrNull()
-            freq = Regex("Frequency:\\s*(\\d+)").find(dump)?.groupValues?.get(1)?.toIntOrNull()
-        }
+        val rssi = Regex("signal:\\s*(-?\\d+)").find(link)?.groupValues?.get(1)?.toIntOrNull()
+        val freq = Regex("freq:\\s*(\\d+)").find(link)?.groupValues?.get(1)?.toIntOrNull()
         return WifiLink(rssi ?: 0, freq ?: 0)
     }
 

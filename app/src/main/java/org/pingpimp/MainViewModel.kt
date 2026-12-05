@@ -74,7 +74,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     init {
-        Engine.loadSettings(app)
+        // Preferences only: the Go merge engine is loaded by MergeVpnService
+        // when the VPN actually starts, not on every app launch.
+        Engine.loadPrefs(app)
         viewModelScope.launch {
             val ok = engine.hasRoot()
             _root.value = if (ok) RootState.GRANTED else RootState.MISSING
@@ -123,6 +125,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Called when the activity stops: free the app list and icons the daemon does not need. */
     fun onHostStopped() {
+        // Let the daemon drop to its cheaper background cadence even if the
+        // screen stays on (the user switched to another app).
+        engine.setHostVisible(false)
         // An in-flight enumeration must not repopulate the list after it clears.
         appsJob?.cancel()
         appsJob = null
@@ -133,6 +138,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Called when the activity starts again; the Apps tab reloads on demand. */
     fun onHostStarted() {
+        engine.setHostVisible(true)
         if (appsScreenVisible) ensureAppsLoaded()
     }
 

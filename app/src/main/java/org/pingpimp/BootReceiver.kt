@@ -11,7 +11,12 @@ import org.pingpimp.tweaks.TweakService
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        TweakService.start(context, boot = true)
+        // Honour "Run in background": before this check the daemon came back
+        // after every reboot even when the user had switched it off.
+        val prefs = context.getSharedPreferences("pingpimp", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("run_in_background", true)) {
+            TweakService.start(context, boot = true)
+        }
         // The VPN can only start unattended once the user has granted consent before.
         if (Engine.wantsStartOnBoot(context) && VpnService.prepare(context) == null) {
             context.startForegroundService(

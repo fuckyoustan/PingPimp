@@ -103,8 +103,15 @@ class SuShell : Shell {
     }
 
     private fun closeSession() {
+        // Ask the shell to leave, then make sure the su process itself is gone.
+        // A timeout used to leave the old session to be reaped lazily; with
+        // force-kill, repeated probes cannot accumulate root shell processes.
+        runCatching { writer?.write("exit\n") }
+        runCatching { writer?.flush() }
         runCatching { writer?.close() }
+        runCatching { reader?.close() }
         runCatching { process?.destroy() }
+        runCatching { process?.destroyForcibly() }
         process = null
         writer = null
         reader = null
