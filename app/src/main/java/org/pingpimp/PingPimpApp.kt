@@ -35,7 +35,7 @@ class PingPimpApp : Application(), ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader = imageLoader ?: ImageLoader.Builder(this)
         .memoryCache {
             MemoryCache.Builder(this@PingPimpApp)
-                .maxSizeBytes(10L * 1024 * 1024)
+                .maxSizeBytes(10 * 1024 * 1024)
                 .build()
         }
         .components {
