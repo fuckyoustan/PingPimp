@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import org.pingpimp.root.NativeTweak
 import org.pingpimp.root.Scripts
 import org.pingpimp.root.Shell
 
@@ -18,15 +19,16 @@ import org.pingpimp.root.Shell
 class TweakEngine(
     private val context: Context,
     private val shell: Shell,
+    private val native: NativeTweak? = null,
     private val scripts: Scripts,
     val store: SettingsStore,
     val log: TweakLog,
 ) {
-    private val probe = NetworkProbe(shell, scripts, store)
-    private val kernel = KernelTuner(shell, scripts, store, log)
+    private val probe = NetworkProbe(shell, scripts, store, native)
+    private val kernel = KernelTuner(shell, scripts, store, log, native)
     private val firewall = AppFirewall(context, shell, log)
     private val dns = DnsController(shell, probe, log, store)
-    private val adaptive = AdaptiveEngine(context, shell, probe, kernel, firewall, log, store)
+    private val adaptive = AdaptiveEngine(context, shell, probe, kernel, firewall, log, store, native)
     private val lock = Mutex()
 
     /** Set by the activity: the heavy adaptive probes only run while its UI is visible. */
