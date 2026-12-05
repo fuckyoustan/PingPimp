@@ -1,2 +1,6 @@
 /rust/netmerge/target/
+/rust/pingtweak/target/
 /app/src/main/jniLibs/
+/.gradle/
+/app/build/
+/local.properties
