@@ -74,7 +74,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     init {
-        // Preferences only: the Go merge engine is loaded by MergeVpnService
+        // Preferences only: the merge engine is loaded by MergeVpnService
         // when the VPN actually starts, not on every app launch.
         Engine.loadPrefs(app)
         viewModelScope.launch {

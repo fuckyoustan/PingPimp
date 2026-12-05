@@ -35,7 +35,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Captures all traffic with a TUN and hands it to the Go engine, which re-dials every flow over
+ * Captures all traffic with a TUN and hands it to the native engine, which re-dials every flow over
  * Wi-Fi, mobile data or Ethernet. The app itself is excluded from the VPN, so the engine's own
  * sockets (pinned to a specific network) leave the phone directly.
  */

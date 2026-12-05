@@ -8,7 +8,7 @@ import org.json.JSONObject
 
 /**
  * App-wide state shared by the VPN service, the UI and the Quick Settings tile. The service
- * samples the Go engine once a second; the UI only observes.
+ * samples the native engine once a second; the UI only observes.
  */
 object Engine {
     /** PAUSED: the service runs and watches the networks, but nothing is captured (one network works). */
@@ -70,8 +70,8 @@ object Engine {
     /**
      * Reads the saved options into the observable state only. This is what the
      * activity calls at startup: it deliberately does not touch
-     * [netmerge.Netmerge], because loading the Go runtime for a merge feature
-     * the user never opened kept tens of megabytes alive in the background.
+     * [netmerge.Netmerge], because loading the native engine for a merge feature
+     * the user never opened kept a whole runtime alive in the background.
      */
     fun loadPrefs(ctx: Context) {
         val p = prefs(ctx)
@@ -81,11 +81,11 @@ object Engine {
         _startOnBoot.value = p.getBoolean("start_on_boot", false)
     }
 
-    /** Reads the options and pushes them into the native engine (loads the Go runtime). */
+    /** Reads the options and pushes them into the native engine (loads the library). */
     fun loadSettings(ctx: Context) {
         loadPrefs(ctx)
         val p = prefs(ctx)
-        runCatching { netmerge.Netmerge.setLimitsJSON(p.getString("limits", "{}")) }
+        runCatching { netmerge.Netmerge.setLimitsJSON(p.getString("limits", "{}") ?: "{}") }
         applySettings()
         runCatching { netmerge.Netmerge.autoSetEnabled(_autoPause.value, running) }
     }
@@ -117,7 +117,7 @@ object Engine {
 
     /** Caps a network in Mbit/s (0 removes the cap) and remembers it. */
     fun setLimit(ctx: Context, name: String, mbps: Double) {
-        // Persist in the same {"network":mbit} shape the Go engine reads back
+        // Persist in the same {"network":mbit} shape the engine reads back
         // at startup, without loading the engine just to serialize it.
         runCatching {
             val p = prefs(ctx)
