@@ -177,6 +177,14 @@
     <string name="settings_floating_nav_desc">الشريط السفلي يطفو ويبقى في مكانه أثناء التمرير.</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_language_desc">يتبع لغة الجهاز افتراضيًا.</string>
+    <string name="settings_uninstall">إلغاء التثبيت</string>
+    <string name="settings_uninstall_desc">استعادة إعدادات الشبكة الأصلية ثم إزالة PingPimp.</string>
+    <string name="uninstall_confirm_title">استعادة الإعدادات وإلغاء التثبيت؟</string>
+    <string name="uninstall_confirm_message">يلزم الوصول إلى الجذر. ستتوقف الخدمة الخلفية وVPN، وستُستعاد إعدادات الشبكة الأصلية، ثم يلغي PingPimp تثبيت نفسه.</string>
+    <string name="uninstall_working">جارٍ الاستعادة وإلغاء التثبيت…</string>
+    <string name="uninstall_root_required">يلزم الوصول إلى الجذر. لم يتم تغيير أو إلغاء تثبيت أي شيء.</string>
+    <string name="uninstall_stop_failed">تعذّر إيقاف الخدمة الخلفية أو VPN. لم يتم تغيير أي شيء.</string>
+    <string name="uninstall_restore_failed">فشل إلغاء التثبيت. لا يزال التطبيق مثبّتًا.</string>
     <string name="settings_about">حول</string>
     <string name="about_version_format">الإصدار %1$s</string>
     <string name="about_telegram_group">مجموعة تيليجرام</string>

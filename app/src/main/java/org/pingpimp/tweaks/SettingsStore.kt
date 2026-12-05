@@ -2,6 +2,7 @@ package org.pingpimp.tweaks
 
 import android.content.Context
 import androidx.core.content.edit
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +30,34 @@ class SettingsStore(context: Context) {
     fun clearRuntime(prefix: String) {
         sp.edit {
             sp.all.keys.filter { it.startsWith("rt_$prefix") }.forEach { remove(it) }
+        }
+    }
+
+    // --- original-value backups on disk -------------------------------------
+    // Preset and TCP backups are files, not prefs: the Default preset and the
+    // Kernel default TCP option read these exact values back.
+
+    private val backupDir = File(context.applicationContext.filesDir, "system_backup")
+
+    /** Reads one `key=value` backup file; a missing file reads as empty. */
+    fun readBackup(name: String): Map<String, String> {
+        val file = File(backupDir, name)
+        if (!file.isFile) return emptyMap()
+        return runCatching {
+            file.readLines().mapNotNull { line ->
+                val at = line.indexOf('=')
+                if (at <= 0) null else line.substring(0, at) to line.substring(at + 1)
+            }.toMap()
+        }.getOrDefault(emptyMap())
+    }
+
+    fun hasBackup(name: String): Boolean = File(backupDir, name).isFile
+
+    /** Replaces a backup file atomically enough for this single-process writer. */
+    fun writeBackup(name: String, values: Map<String, String>) {
+        runCatching {
+            backupDir.mkdirs()
+            File(backupDir, name).writeText(values.entries.joinToString("\n") { "${it.key}=${it.value}" })
         }
     }
 

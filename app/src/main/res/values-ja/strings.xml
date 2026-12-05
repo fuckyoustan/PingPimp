@@ -177,6 +177,14 @@
     <string name="settings_floating_nav_desc">下部バーが浮いて表示され、スクロールしても位置は固定されたまま。</string>
     <string name="settings_language">言語</string>
     <string name="settings_language_desc">デフォルトで端末の言語に従います。</string>
+    <string name="settings_uninstall">アンインストール</string>
+    <string name="settings_uninstall_desc">元のネットワーク設定を復元してから PingPimp を削除します。</string>
+    <string name="uninstall_confirm_title">設定を復元してアンインストールしますか？</string>
+    <string name="uninstall_confirm_message">root 権限が必要です。バックグラウンドサービスと VPN を停止し、元のネットワーク設定を復元してから、PingPimp 自身をアンインストールします。</string>
+    <string name="uninstall_working">復元してアンインストール中…</string>
+    <string name="uninstall_root_required">root 権限が必要です。何も変更・アンインストールされていません。</string>
+    <string name="uninstall_stop_failed">バックグラウンドサービスまたは VPN を停止できませんでした。何も変更されていません。</string>
+    <string name="uninstall_restore_failed">アンインストールに失敗しました。アプリはまだインストールされています。</string>
     <string name="settings_about">アプリについて</string>
     <string name="about_version_format">バージョン %1$s</string>
     <string name="about_telegram_group">Telegram グループ</string>

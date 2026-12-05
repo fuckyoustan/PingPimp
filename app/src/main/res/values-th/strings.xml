@@ -177,6 +177,14 @@
     <string name="settings_floating_nav_desc">แถบล่างลอยและอยู่กับที่ขณะที่คุณเลื่อนดู</string>
     <string name="settings_language">ภาษา</string>
     <string name="settings_language_desc">ค่าเริ่มต้นตามภาษาของอุปกรณ์</string>
+    <string name="settings_uninstall">ถอนการติดตั้ง</string>
+    <string name="settings_uninstall_desc">คืนค่าการตั้งค่าเครือข่ายเดิม แล้วลบ PingPimp</string>
+    <string name="uninstall_confirm_title">คืนค่าการตั้งค่าและถอนการติดตั้งหรือไม่</string>
+    <string name="uninstall_confirm_message">ต้องมีสิทธิ์ root บริการเบื้องหลังและ VPN จะหยุดทำงาน ระบบจะคืนค่าการตั้งค่าเครือข่ายเดิม แล้ว PingPimp จะถอนการติดตั้งตัวเอง</string>
+    <string name="uninstall_working">กำลังคืนค่าและถอนการติดตั้ง…</string>
+    <string name="uninstall_root_required">ต้องมีสิทธิ์ root ไม่มีการเปลี่ยนแปลงหรือถอนการติดตั้งใด ๆ</string>
+    <string name="uninstall_stop_failed">ไม่สามารถหยุดบริการเบื้องหลังหรือ VPN ได้ ไม่มีการเปลี่ยนแปลงใด ๆ</string>
+    <string name="uninstall_restore_failed">ถอนการติดตั้งไม่สำเร็จ แอปยังคงติดตั้งอยู่</string>
     <string name="settings_about">เกี่ยวกับ</string>
     <string name="about_version_format">เวอร์ชัน %1$s</string>
     <string name="about_telegram_group">กลุ่ม Telegram</string>

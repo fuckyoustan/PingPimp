@@ -177,6 +177,14 @@
     <string name="settings_floating_nav_desc">Нижняя панель плавает и остаётся на месте при прокрутке.</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_desc">По умолчанию следует языку устройства.</string>
+    <string name="settings_uninstall">Удалить</string>
+    <string name="settings_uninstall_desc">Восстановить исходные настройки сети, затем удалить PingPimp.</string>
+    <string name="uninstall_confirm_title">Восстановить настройки и удалить приложение?</string>
+    <string name="uninstall_confirm_message">Требуется доступ root. Фоновая служба и VPN будут остановлены, исходные настройки сети восстановлены, после чего PingPimp удалит себя.</string>
+    <string name="uninstall_working">Восстановление и удаление…</string>
+    <string name="uninstall_root_required">Требуется доступ root. Ничего не изменено и не удалено.</string>
+    <string name="uninstall_stop_failed">Не удалось остановить фоновую службу или VPN. Ничего не изменено.</string>
+    <string name="uninstall_restore_failed">Не удалось удалить приложение. Оно всё ещё установлено.</string>
     <string name="settings_about">О приложении</string>
     <string name="about_version_format">Версия %1$s</string>
     <string name="about_telegram_group">Группа Telegram</string>

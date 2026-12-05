@@ -105,13 +105,7 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                         uninstallRunning = true
                         scope.launch {
                             when (vm.restoreBeforeUninstall()) {
-                                UninstallRestoreResult.SUCCESS -> {
-                                    showUninstallConfirm = false
-                                    val delete = Intent(Intent.ACTION_DELETE, Uri.parse("package:${context.packageName}"))
-                                    runCatching { context.startActivity(delete) }.onFailure {
-                                        Toast.makeText(context, context.getString(R.string.uninstall_launch_failed), Toast.LENGTH_LONG).show()
-                                    }
-                                }
+                                UninstallRestoreResult.SUCCESS -> showUninstallConfirm = false
                                 UninstallRestoreResult.ROOT_REQUIRED -> Toast.makeText(context, context.getString(R.string.uninstall_root_required), Toast.LENGTH_LONG).show()
                                 UninstallRestoreResult.STOP_FAILED -> Toast.makeText(context, context.getString(R.string.uninstall_stop_failed), Toast.LENGTH_LONG).show()
                                 UninstallRestoreResult.RESTORE_FAILED -> Toast.makeText(context, context.getString(R.string.uninstall_restore_failed), Toast.LENGTH_LONG).show()

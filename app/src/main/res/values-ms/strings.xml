@@ -177,6 +177,14 @@
     <string name="settings_floating_nav_desc">Bar bawah terapung dan kekal di tempat semasa anda menatal.</string>
     <string name="settings_language">Bahasa</string>
     <string name="settings_language_desc">Lalai mengikut bahasa peranti.</string>
+    <string name="settings_uninstall">Nyahpasang</string>
+    <string name="settings_uninstall_desc">Pulihkan tetapan rangkaian asal, kemudian buang PingPimp.</string>
+    <string name="uninstall_confirm_title">Pulihkan tetapan dan nyahpasang?</string>
+    <string name="uninstall_confirm_message">Akses root diperlukan. Perkhidmatan latar belakang dan VPN akan dihentikan, tetapan rangkaian asal dipulihkan, kemudian PingPimp akan menyahpasang dirinya.</string>
+    <string name="uninstall_working">Memulihkan dan menyahpasang…</string>
+    <string name="uninstall_root_required">Akses root diperlukan. Tiada apa-apa diubah atau dinyahpasang.</string>
+    <string name="uninstall_stop_failed">Perkhidmatan latar belakang atau VPN tidak dapat dihentikan. Tiada apa-apa diubah.</string>
+    <string name="uninstall_restore_failed">Nyahpasang gagal. Aplikasi masih dipasang.</string>
     <string name="settings_about">Tentang</string>
     <string name="about_version_format">Versi %1$s</string>
     <string name="about_telegram_group">Kumpulan Telegram</string>

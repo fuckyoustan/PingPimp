@@ -20,40 +20,53 @@ class KernelTuner(
 
     private fun sysctlBackupKey(path: String) = "sc_" + path.removePrefix("/proc/sys/net/").replace('/', '_')
 
-    /** The persisted vendor snapshot an earlier run took, or null when none exists yet. */
+    /** The on-disk vendor snapshot an earlier run took, or null when none exists yet. */
     private fun loadVendorBackup(keys: List<String>): Map<String, String>? {
+        val file = store.readBackup(SYSCTL_BACKUP)
+        if (file.isNotEmpty()) {
+            val map = keys.mapNotNull { k -> file[k]?.let { k to it } }.toMap()
+            if (map.isNotEmpty()) return map
+        }
+        // Migration fallback for backups written by older builds into prefs.
         if (store.runtime("sc_done") != "1") return null
         val map = HashMap<String, String>()
         for (k in keys) store.runtime(sysctlBackupKey(k))?.let { map[k] = it }
-        return map.ifEmpty { null }
+        if (map.isEmpty()) return null
+        store.writeBackup(SYSCTL_BACKUP, map)
+        return map
     }
 
     /** Saves the device's own values once, so the Default preset can always put them back exactly. */
     private fun saveVendorBackup(keys: List<String>, current: Map<String, String>) {
-        var saved = 0
+        val values = LinkedHashMap<String, String>()
         for (k in keys) {
             val v = current[k] ?: continue
-            if (v.matches(NUMERIC)) {
-                store.putRuntime(sysctlBackupKey(k), v)
-                saved++
-            }
+            if (v.matches(NUMERIC)) values[k] = v
         }
-        if (saved > 0) store.putRuntime("sc_done", "1")
+        if (values.isEmpty()) return
+        store.writeBackup(SYSCTL_BACKUP, values)
+        // Keep the old pref copy too: it covers upgrades that already had a backup.
+        values.forEach { (k, v) -> store.putRuntime(sysctlBackupKey(k), v) }
+        store.putRuntime("sc_done", "1")
     }
 
     suspend fun applyPreset(preset: Preset): Boolean {
         val keys = PresetTable.keys
         val table = PresetTable.values.getValue(preset.tableKey)
-        // Read the current values once: (a) to snapshot what the device shipped
-        // with before we touch anything, so DEFAULT restores exactly that
-        // ("completely reversible" then means what it says), and (b) to write
-        // only the keys that actually differ instead of re-writing the whole
-        // table on every Smart Auto step.
+        // Snapshot the device's own values before the first non-default write.
+        // DEFAULT then only reads that backup back; it never invents values.
         val current = readSysctls(keys)
+        if (vendor == null) vendor = loadVendorBackup(keys)
+        if (preset == Preset.DEFAULT && vendor == null) {
+            log.add("Network Preset: default (no original backup yet, system values left unchanged)", LogStatus.SKIP)
+            return true
+        }
         if (vendor == null) {
-            vendor = loadVendorBackup(keys) ?: current.also { saveVendorBackup(keys, it) }
+            vendor = current.also { saveVendorBackup(keys, it) }
         }
         val values = if (preset == Preset.DEFAULT) {
+            // Every key comes from the pre-tweak snapshot; the table value only
+            // covers a key a very old or partial backup did not contain.
             keys.mapIndexed { i, k -> vendor?.get(k) ?: table[i] }
         } else {
             table
@@ -120,13 +133,40 @@ class KernelTuner(
     suspend fun currentTcp(): String =
         shell.run("cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null").output.trim()
 
+    /** The algorithm the kernel used before PingPimp first changed it, or null when none was saved. */
+    fun originalTcp(): String? =
+        store.readBackup(TCP_BACKUP)["tcp_congestion_control"]?.takeIf { it.isNotBlank() }
+            ?: store.runtime("tcp_original")?.takeIf { it.isNotBlank() }
+
+    /** Saves the pre-tweak algorithm once; later calls must never overwrite it with a tweaked value. */
+    private fun saveTcpOriginal(current: String) {
+        if (store.hasBackup(TCP_BACKUP)) return
+        // An older build may have saved the real original in prefs already; migrate
+        // that value instead of snapshotting the algorithm it just wrote.
+        val known = store.runtime("tcp_original")?.takeIf { it.isNotBlank() }
+        val value = known ?: current.takeIf { it.isNotBlank() } ?: return
+        store.writeBackup(TCP_BACKUP, mapOf("tcp_congestion_control" to value))
+        if (known == null) store.putRuntime("tcp_original", value)
+    }
+
+    /** Puts back the algorithm saved before the first manual/Smart Auto TCP change. */
+    suspend fun restoreTcpDefault(): Boolean {
+        val original = originalTcp()
+        if (original == null) {
+            log.add("TCP congestion control: no original backup yet, left unchanged", LogStatus.SKIP)
+            return true
+        }
+        val ok = shell.run("echo '$original' > /proc/sys/net/ipv4/tcp_congestion_control").ok
+        if (ok) log.add("TCP congestion control: $original (kernel default restored)")
+        else log.add("TCP congestion control: could not restore $original", LogStatus.FAILED)
+        return ok
+    }
+
     /** Sets the first algorithm in [candidates] the kernel offers; returns it, or null when none could be set. */
     suspend fun setTcp(vararg candidates: String): String? {
         val available = availableTcp()
         val current = currentTcp()
-        if (current.isNotBlank() && store.runtime("tcp_original") == null) {
-            store.putRuntime("tcp_original", current)
-        }
+        saveTcpOriginal(current)
         for (algo in candidates) {
             if (algo in available && shell.run("echo '$algo' > /proc/sys/net/ipv4/tcp_congestion_control").ok) {
                 log.add("TCP congestion control: $algo")
@@ -389,6 +429,8 @@ class KernelTuner(
     }
 
     private companion object {
+        const val SYSCTL_BACKUP = "sysctl_backup.txt"
+        const val TCP_BACKUP = "tcp_backup.txt"
         val NUMERIC = Regex("^[0-9 \t]+$")
     }
 }

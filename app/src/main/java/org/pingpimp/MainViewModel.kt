@@ -188,7 +188,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun startMerge() = MergeVpnService.start(getApplication())
     fun stopMerge() = MergeVpnService.stop(getApplication())
 
-    /** Root-gated, awaited shutdown and best-effort tweak restoration before Android uninstall UI. */
+    /** Root-gated shutdown, limited restore and package-manager uninstall. */
     suspend fun restoreBeforeUninstall(): UninstallRestoreResult = withContext(Dispatchers.IO) {
         if (!engine.hasRoot()) return@withContext UninstallRestoreResult.ROOT_REQUIRED
         if (!TweakService.stopAndWait(getApplication())) return@withContext UninstallRestoreResult.STOP_FAILED
@@ -196,7 +196,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // The persistent su shell may still be finishing a command interrupted by coroutine
         // cancellation; this serialized marker is a barrier before any restore writes.
         if (!engine.awaitRootShell()) return@withContext UninstallRestoreResult.STOP_FAILED
-        if (!engine.restoreForUninstall()) UninstallRestoreResult.RESTORE_FAILED else UninstallRestoreResult.SUCCESS
+        // Restore is best-effort; the package must still be removed if one resetprop is missing.
+        engine.restoreForUninstall()
+        if (!engine.uninstallSelf()) UninstallRestoreResult.RESTORE_FAILED else UninstallRestoreResult.SUCCESS
     }
     fun setEvenSplit(on: Boolean) = Engine.setEvenSplit(getApplication(), on)
     fun setUseAllNetworks(on: Boolean) = Engine.setUseAllNetworks(getApplication(), on)
