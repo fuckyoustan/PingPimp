@@ -32,26 +32,23 @@ jobs:
       release_tag: ${{ steps.meta.outputs.release_tag }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: golib/go.mod
-          cache-dependency-path: golib/go.sum
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/netmerge
       - name: Make scripts executable
         run: chmod +x gradlew scripts/*.sh release/telegram/*.sh
-      - name: Go engine unit tests
-        run: |
-          cd golib
-          go vet ./...
-          go test ./...
-      - name: Build Go engine (gomobile)
+      - name: Build Rust engine (JNI)
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          bash scripts/build-go.sh
+          bash scripts/build-rust.sh
       - name: Release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

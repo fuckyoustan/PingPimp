@@ -76,9 +76,6 @@ kotlin {
 }
 
 dependencies {
-    // Dibangun oleh scripts/build-go.sh (gomobile bind golib/netmerge).
-    implementation(files("libs/netmerge.aar"))
-
     // Material 3 Expressive: di 1.4.0 API-nya internal, publik mulai 1.5.0.
     implementation(platform("androidx.compose:compose-bom:2025.10.00"))
     implementation("androidx.compose.ui:ui")

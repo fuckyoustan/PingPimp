@@ -15,7 +15,7 @@
 |---|---|
 | Min SDK | Android 8.0 (API 26) |
 | Target SDK | Android 17 (API 37) |
-| Languages | Kotlin · Go |
+| Languages | Kotlin · Rust |
 | License | MIT |
 
 ## Screenshots
@@ -55,8 +55,8 @@
 │       ├── tweaks/             # Presets, DNS, kernel tuner, firewall, etc.
 │       ├── ui/                 # Compose screens (Home, Tweaks, Merge, Apps, ...)
 │       └── theme/              # Material 3 Expressive theme
-├── golib/                      # Go engine (netmerge) → bundled via gomobile
-├── scripts/build-go.sh         # Builds the AAR from golib
+├── rust/netmerge/              # Rust merge engine (JNI, smoltcp netstack)
+├── scripts/build-rust.sh       # Builds the .so files for every ABI
 ├── screenshot/                 # App screenshots
 └── .github/workflows/build.yml # CI: builds engine + APK
 ```
