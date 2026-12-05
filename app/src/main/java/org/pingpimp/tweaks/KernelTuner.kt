@@ -1,6 +1,7 @@
 package org.pingpimp.tweaks
 
 import android.os.Build
+import org.pingpimp.root.NativeTweak
 import org.pingpimp.root.Scripts
 import org.pingpimp.root.Shell
 
@@ -10,6 +11,7 @@ class KernelTuner(
     private val scripts: Scripts,
     private val store: SettingsStore,
     private val log: TweakLog,
+    private val native: NativeTweak? = null,
 ) {
     /**
      * Vendor sysctl values snapshotted before this app wrote anything, persisted in the
@@ -73,14 +75,24 @@ class KernelTuner(
         }
         val toWrite = keys.filterIndexed { i, k -> current[k] != values[i] }
         val missed = if (toWrite.isEmpty()) 0 else {
-            val script = buildString {
-                toWrite.forEach { key ->
-                    val i = keys.indexOf(key)
-                    append("echo '").append(values[i]).append("' > ").append(key)
-                    append(" 2>/dev/null || echo \"MISS ").append(key).append("\"\n")
+            // One native process writes every key; MISS lines mark failures
+            // (the generated echo-loop was one shell round-trip per write).
+            val nativeMissed = native?.run(
+                "sysctl-write",
+                *toWrite.map { key -> "$key=${values[keys.indexOf(key)]}" }.toTypedArray(),
+            )?.output?.lineSequence()?.count { it.startsWith("MISS ") }
+            if (nativeMissed != null) {
+                nativeMissed
+            } else {
+                val script = buildString {
+                    toWrite.forEach { key ->
+                        val i = keys.indexOf(key)
+                        append("echo '").append(values[i]).append("' > ").append(key)
+                        append(" 2>/dev/null || echo \"MISS ").append(key).append("\"\n")
+                    }
                 }
+                shell.run(script).output.lineSequence().count { it.startsWith("MISS ") }
             }
-            shell.run(script).output.lineSequence().count { it.startsWith("MISS ") }
         }
         val total = toWrite.size
         val name = "Network Preset: ${preset.id}"
@@ -98,12 +110,21 @@ class KernelTuner(
         return allApplied
     }
 
-    /** One shell round-trip for every key: `V <key> <value>` lines, missing keys absent. */
+    /** Every requested key in one round-trip: `V <key> <value>` lines, missing keys absent. */
     private suspend fun readSysctls(keys: List<String>): Map<String, String> {
+        native?.run("sysctl-read", *keys.toTypedArray())?.let { r ->
+            if (r.output.lineSequence().any { it.startsWith("V ") || it.startsWith("MISS ") }) {
+                return parseSysctlOutput(r.output)
+            }
+        }
         val script = keys.joinToString("\n") { key ->
             "v=\$(cat '$key' 2>/dev/null) && echo \"V $key \$v\" || echo \"MISS $key\""
         }
         val out = shell.run(script).output
+        return parseSysctlOutput(out)
+    }
+
+    private fun parseSysctlOutput(out: String): Map<String, String> {
         val map = HashMap<String, String>()
         out.lineSequence().forEach { line ->
             if (line.startsWith("V ")) {
@@ -126,12 +147,14 @@ class KernelTuner(
         }
     }
 
-    suspend fun availableTcp(): List<String> =
-        shell.run("cat /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null")
-            .output.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    suspend fun availableTcp(): List<String> = readOneSysctl("/proc/sys/net/ipv4/tcp_available_congestion_control")
+        .trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
 
-    suspend fun currentTcp(): String =
-        shell.run("cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null").output.trim()
+    suspend fun currentTcp(): String = readOneSysctl("/proc/sys/net/ipv4/tcp_congestion_control").trim()
+
+    /** One key, native first: /proc read in-process instead of a `cat` spawn. */
+    private suspend fun readOneSysctl(path: String): String =
+        readSysctls(listOf(path))[path] ?: ""
 
     /** The algorithm the kernel used before PingPimp first changed it, or null when none was saved. */
     fun originalTcp(): String? =
@@ -156,7 +179,7 @@ class KernelTuner(
             log.add("TCP congestion control: no original backup yet, left unchanged", LogStatus.SKIP)
             return true
         }
-        val ok = shell.run("echo '$original' > /proc/sys/net/ipv4/tcp_congestion_control").ok
+        val ok = writeSysctl("/proc/sys/net/ipv4/tcp_congestion_control", original)
         if (ok) log.add("TCP congestion control: $original (kernel default restored)")
         else log.add("TCP congestion control: could not restore $original", LogStatus.FAILED)
         return ok
@@ -168,13 +191,19 @@ class KernelTuner(
         val current = currentTcp()
         saveTcpOriginal(current)
         for (algo in candidates) {
-            if (algo in available && shell.run("echo '$algo' > /proc/sys/net/ipv4/tcp_congestion_control").ok) {
+            if (algo in available && writeSysctl("/proc/sys/net/ipv4/tcp_congestion_control", algo)) {
                 log.add("TCP congestion control: $algo")
                 return algo
             }
         }
         log.add("TCP congestion control: none of ${candidates.joinToString()} could be set", LogStatus.FAILED)
         return null
+    }
+
+    /** One key write: native in-process, `echo` through the shell otherwise. */
+    private suspend fun writeSysctl(path: String, value: String): Boolean {
+        native?.run("sysctl-write", "$path=$value")?.let { return it.ok }
+        return shell.run("echo '$value' > $path").ok
     }
 
     suspend fun setNicOffloadOff(off: Boolean) {
@@ -246,9 +275,10 @@ class KernelTuner(
         if (optimized) {
             // Back up the kernel defaults once, so turning the tweak off restores them exactly.
             if (files.keys.none { store.runtime("ct_$it") != null }) {
+                // One native round-trip for all five (was five `cat`s).
+                val current = readSysctls(files.values.toList())
                 for ((k, f) in files) {
-                    val v = shell.run("cat $dir/$f 2>/dev/null").output.trim()
-                    if (v.isNotEmpty()) store.putRuntime("ct_$k", v)
+                    current[f]?.let { v -> store.putRuntime("ct_$k", v) }
                 }
             }
             // Only the table size is raised (double the default, floor 65536 -
@@ -258,7 +288,7 @@ class KernelTuner(
             // timeouts now stay exactly where the kernel put them.
             val defMax = store.runtime("ct_max")?.toIntOrNull() ?: 32768
             val target = (defMax * 2).coerceAtLeast(65536)
-            val ok = shell.run("echo '$target' > $dir/nf_conntrack_max").ok
+            val ok = writeSysctl("$dir/nf_conntrack_max", target.toString())
             if (ok) log.add("ConnTrack: table max raised to $target (timeouts left at kernel defaults)")
             else log.add("ConnTrack: table max write failed", LogStatus.FAILED)
         } else {
@@ -266,10 +296,20 @@ class KernelTuner(
                 log.add("ConnTrack: no backup to restore", LogStatus.SKIP)
                 return
             }
+            val pairs = files.entries.mapNotNull { (k, f) ->
+                store.runtime("ct_$k")?.let { v -> "$dir/$f=$v" }
+            }
             var failed = 0
-            for ((k, f) in files) {
-                val v = store.runtime("ct_$k") ?: continue
-                if (!shell.run("echo '$v' > $dir/$f 2>/dev/null").ok) failed++
+            if (pairs.isNotEmpty()) {
+                val restored = native?.run("sysctl-write", *pairs.toTypedArray())
+                if (restored != null) {
+                    failed = restored.output.lineSequence().count { it.startsWith("MISS ") }
+                } else {
+                    for (p in pairs) {
+                        val (path, value) = p.substringBefore('=') to p.substringAfter('=')
+                        if (!shell.run("echo '$value' > $path 2>/dev/null").ok) failed++
+                    }
+                }
             }
             if (failed == 0) log.add("ConnTrack: kernel defaults restored")
             else log.add("ConnTrack: $failed/${files.size} restores failed", LogStatus.FAILED)
@@ -417,12 +457,19 @@ class KernelTuner(
 
     /** One boot-time report of which root binaries this ROM actually ships. */
     suspend fun reportBinaryAvailability() {
-        val script = "for b in iw ethtool tc sysctl awk iptables ip; do " +
-            "if command -v \$b >/dev/null 2>&1; then echo \"OK \$b\"; else echo \"MISSING \$b\"; fi; done"
-        val missing = shell.run(script).output.lineSequence()
-            .filter { it.startsWith("MISSING ") }
-            .map { it.removePrefix("MISSING ") }
-            .toList()
+        val missing: List<String> =
+            native?.run("bincheck")?.output?.lineSequence()
+                ?.filter { it.startsWith("MISSING ") }
+                ?.map { it.removePrefix("MISSING ") }
+                ?.toList()
+                ?: run {
+                    val script = "for b in iw ethtool tc sysctl awk iptables ip; do " +
+                        "if command -v \$b >/dev/null 2>&1; then echo \"OK \$b\"; else echo \"MISSING \$b\"; fi; done"
+                    shell.run(script).output.lineSequence()
+                        .filter { it.startsWith("MISSING ") }
+                        .map { it.removePrefix("MISSING ") }
+                        .toList()
+                }
         if (missing.isNotEmpty()) {
             log.add("Missing binaries, related tweaks will be skipped: ${missing.joinToString()}", LogStatus.INFO)
         }
