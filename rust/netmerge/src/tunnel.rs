@@ -42,7 +42,9 @@ pub fn spawn(
 ) -> io::Result<()> {
     let owned = unsafe { OwnedFd::from_raw_fd(fd) };
     set_nonblocking(&owned)?;
-    let tun = Arc::new(AsyncFd::new(owned)?);
+    // SAFETY: `owned` is the only owner of this detached TUN descriptor, and the
+    // AsyncFd keeps it open for as long as the registration lives.
+    let tun = Arc::new(unsafe { AsyncFd::register(owned) }?);
 
     let (stack, runner, udp, tcp) = StackBuilder::default()
         .enable_tcp(true)

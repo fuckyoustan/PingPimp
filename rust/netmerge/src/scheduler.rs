@@ -501,7 +501,9 @@ impl Scheduler {
             g.down_until[f] = None;
         } else if Slot::busy_carrying_locked(&g)
             && (Slot::carrying_locked(&g, f)
-                || now.saturating_duration_since(g.timed_out[f].unwrap_or(now)) >= TIMED_OUT_MEMORY)
+                || g.timed_out[f].map_or(true, |t| {
+                    now.saturating_duration_since(t) >= TIMED_OUT_MEMORY
+                }))
         {
             // Set aside while the link is busy; the next regular probe decides.
         } else {
@@ -800,7 +802,10 @@ impl AutoPauser {
     }
 
     pub fn tick(&mut self, on: bool, usable: i64, active: i64) -> i32 {
-        let now = Instant::now();
+        self.tick_at(Instant::now(), on, usable, active)
+    }
+
+    pub fn tick_at(&mut self, now: Instant, on: bool, usable: i64, active: i64) -> i32 {
         let mut dt = Duration::from_secs(1);
         if let Some(last) = self.last_tick {
             let d = now.saturating_duration_since(last);
@@ -889,4 +894,131 @@ pub fn usable_and_moving(stats: &[SlotStats]) -> (i64, i64) {
         moving = 0;
     }
     (usable, moving)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn nic(name: &str, v4: bool, v6: bool, weight: f64) -> Nic {
+        Nic {
+            name: name.to_string(),
+            handle: 1,
+            v4,
+            v6,
+            weight,
+        }
+    }
+
+    fn slot(sched: &Scheduler, name: &str) -> Arc<Slot> {
+        sched
+            .inner
+            .lock()
+            .slots
+            .iter()
+            .find(|sl| sl.name == name)
+            .cloned()
+            .expect("slot")
+    }
+
+    #[test]
+    fn acquire_prefers_a_probed_up_network() {
+        let sched = Scheduler::new();
+        sched.update(&[nic("wifi", true, false, 1.0), nic("lte", true, false, 1.0)]);
+        sched.set_state(&slot(&sched, "wifi"), FAM4, true);
+        sched.set_state(&slot(&sched, "lte"), FAM4, false);
+
+        let empty = HashSet::new();
+        for _ in 0..10 {
+            let picked = sched.acquire_dest(FAM4, &empty, "").expect("a slot");
+            assert_eq!(picked.name, "wifi");
+            sched.release_for(&picked, FAM4);
+        }
+        assert_eq!(slot(&sched, "wifi").active.load(RELAXED), 0);
+    }
+
+    #[test]
+    fn an_apps_parallel_flows_spread_over_networks() {
+        let sched = Scheduler::new();
+        sched.update(&[nic("wifi", true, false, 1.0), nic("lte", true, false, 1.0)]);
+        sched.set_state(&slot(&sched, "wifi"), FAM4, true);
+        sched.set_state(&slot(&sched, "lte"), FAM4, true);
+
+        let empty = HashSet::new();
+        let first = sched.acquire_dest(FAM4, &empty, "app:42").expect("first");
+        let second = sched.acquire_dest(FAM4, &empty, "app:42").expect("second");
+        assert_ne!(first.name, second.name);
+        sched.release_dest(&first, FAM4, "app:42");
+        sched.release_dest(&second, FAM4, "app:42");
+        assert_eq!(slot(&sched, "wifi").active.load(RELAXED), 0);
+        assert_eq!(slot(&sched, "lte").active.load(RELAXED), 0);
+    }
+
+    #[test]
+    fn v6_is_balanced_only_when_every_network_has_it() {
+        let sched = Scheduler::new();
+        sched.update(&[nic("wifi", true, true, 1.0), nic("lte", true, false, 1.0)]);
+        sched.set_state(&slot(&sched, "wifi"), FAM4, true);
+        sched.set_state(&slot(&sched, "lte"), FAM4, true);
+        sched.set_state(&slot(&sched, "wifi"), FAM6, true);
+        assert!(sched.v6_usable());
+        assert!(!sched.v6_covers_all());
+
+        // LTE gains IPv6: the update resets its family state, then a probe marks it up.
+        sched.update(&[nic("wifi", true, true, 1.0), nic("lte", true, true, 1.0)]);
+        sched.set_state(&slot(&sched, "lte"), FAM6, true);
+        assert!(sched.v6_covers_all());
+    }
+
+    #[test]
+    fn autopause_pauses_after_ten_quiet_seconds_and_resumes_after_the_gap() {
+        let mut ap = AutoPauser::new();
+        ap.set_enabled(true, true);
+        let mut now = Instant::now();
+
+        let mut action = 0;
+        for _ in 0..12 {
+            now += Duration::from_secs(1);
+            action = ap.tick_at(now, true, 1, 0);
+            if action != 0 {
+                break;
+            }
+        }
+        assert_eq!(action, 1, "one quiet network should pause");
+
+        // Automatic switches are spaced by autoGap, so the resume waits.
+        let mut action = 0;
+        for _ in 0..35 {
+            now += Duration::from_secs(1);
+            action = ap.tick_at(now, false, 2, 0);
+            if action != 0 {
+                break;
+            }
+        }
+        assert_eq!(action, 2, "a second network should resume after the gap");
+    }
+
+    #[test]
+    fn a_user_start_with_one_network_does_not_auto_pause() {
+        let mut ap = AutoPauser::new();
+        ap.set_enabled(true, true);
+        ap.user_set(true, 1);
+        let mut now = Instant::now();
+        for _ in 0..130 {
+            now += Duration::from_secs(1);
+            assert_eq!(ap.tick_at(now, true, 1, 0), 0);
+        }
+    }
+
+    #[test]
+    fn manual_off_is_never_resumed() {
+        let mut ap = AutoPauser::new();
+        ap.set_enabled(true, true);
+        ap.user_set(false, 1);
+        let mut now = Instant::now();
+        for _ in 0..60 {
+            now += Duration::from_secs(1);
+            assert_eq!(ap.tick_at(now, false, 2, 0), 0);
+        }
+    }
 }

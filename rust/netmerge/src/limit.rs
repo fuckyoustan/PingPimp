@@ -49,7 +49,10 @@ impl Bucket {
     fn take(&self, n: usize) -> Duration {
         let mut s = self.state.lock();
         let now = Instant::now();
-        s.tokens = (s.tokens + now.duration_since(s.last).as_secs_f64() * s.rate).min(s.burst);
+        // Another flow may have reserved a future instant on this shared
+        // bucket; the gap is then negative and simply means no new tokens.
+        s.tokens =
+            (s.tokens + now.saturating_duration_since(s.last).as_secs_f64() * s.rate).min(s.burst);
         s.last = now;
 
         let need = n as f64;
@@ -88,5 +91,49 @@ impl LimitPair {
     pub fn take(&self, down: bool, n: usize) -> Duration {
         let bucket = if down { &self.down } else { &self.up };
         bucket.take(n)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_fresh_bucket_lets_the_first_chunk_through() {
+        let pair = LimitPair::new(10.0);
+        assert!(pair.take(true, pair.chunk).is_zero());
+    }
+
+    #[test]
+    fn sustained_traffic_is_paced_at_the_cap() {
+        let pair = LimitPair::new(10.0);
+        let mut waited = Duration::ZERO;
+        let mut seen_wait = false;
+        for _ in 0..10 {
+            let wait = pair.take(true, pair.chunk);
+            waited += wait;
+            seen_wait |= !wait.is_zero();
+        }
+        assert!(seen_wait, "draining the burst must start to wait");
+        // 10 chunks at 10 Mbit/s is about 16 ms once the burst is used up.
+        assert!(waited < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn a_second_flow_can_reserve_before_the_first_wait_ends() {
+        // A low rate makes the first reservation land seconds in the future;
+        // another flow asking now must not panic on the negative gap.
+        let bucket = Bucket::new(1_000.0);
+        let first = bucket.take(64 * 1024);
+        let second = bucket.take(64 * 1024);
+        assert!(first > Duration::ZERO);
+        assert!(second >= first);
+    }
+
+    #[test]
+    fn directions_are_capped_independently() {
+        let pair = LimitPair::new(10.0);
+        assert!(pair.take(true, pair.chunk).is_zero());
+        assert!(pair.take(false, pair.chunk).is_zero());
     }
 }

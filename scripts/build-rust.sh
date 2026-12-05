@@ -34,7 +34,21 @@ build() {
         "AR_${triple//-/_}=$LLVM_AR" \
         cargo build --locked --manifest-path "$MANIFEST" --release --target "$triple"
     mkdir -p "$OUT/$abi"
-    cp "$ROOT/rust/netmerge/target/$triple/release/libnetmerge.so" "$OUT/$abi/libnetmerge.so"
+    local lib="$OUT/$abi/libnetmerge.so"
+    cp "$ROOT/rust/netmerge/target/$triple/release/libnetmerge.so" "$lib"
+    # Gradle's strip cannot handle the Rust output, so strip here. Only
+    # unreferenced sections go: JNI entry points stay in the dynamic table.
+    if [ -x "$TOOLCHAIN/llvm-strip" ]; then
+        "$TOOLCHAIN/llvm-strip" --strip-unneeded "$lib"
+    fi
+    if [ -x "$TOOLCHAIN/llvm-nm" ]; then
+        if ! "$TOOLCHAIN/llvm-nm" -D "$lib" 2>/dev/null | grep -q Java_netmerge_Native_start; then
+            echo "JNI entry points missing from $lib" >&2
+            exit 1
+        fi
+    else
+        echo "llvm-nm not found, skipping JNI symbol check" >&2
+    fi
 }
 
 rm -rf "$OUT"

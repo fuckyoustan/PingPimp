@@ -45,6 +45,8 @@ jobs:
           workspaces: rust/netmerge
       - name: Make scripts executable
         run: chmod +x gradlew scripts/*.sh release/telegram/*.sh
+      - name: Test Rust engine
+        run: cargo test --locked --manifest-path rust/netmerge/Cargo.toml
       - name: Build Rust engine (JNI)
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
