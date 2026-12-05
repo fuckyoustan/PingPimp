@@ -1,0 +1,568 @@
+//! Interface-facing tweaks, translated one-to-one from assets/sh: nic.sh,
+//! wifips.sh, hwtweak.sh, tc.sh, tclear.sh, qdisc.sh, plus the small
+//! per-interface probes (ifstat, wifilink, setlink) that used to be inline
+//! `cat`/`ip link set` round-trips.
+//!
+//! SoftAP protection rules are kept exactly: a live hotspot interface is
+//! never touched by offload, power-save, qdisc or RPS changes. One fix over
+//! the scripts: `iw` being present with zero AP interfaces now really means
+//! "no AP" (the scripts could not tell that apart from "no iw" and skipped
+//! every wlan* interface even in pure client mode).
+
+use crate::route;
+use crate::util::{
+    cpu_max_freqs, list_dir_names, mask_hex, parse_cpu_list, read_trim, run_quiet, tool_exists,
+    write_sys,
+};
+
+// ---------------------------------------------------------------------------
+// `iw dev` parsing (one spawn instead of per-interface re-queries)
+// ---------------------------------------------------------------------------
+
+pub struct IwIfaces {
+    pub has_iw: bool,
+    /// (name, type) in iw output order.
+    pub pairs: Vec<(String, String)>,
+    pub aps: Vec<String>,
+}
+
+pub fn iw_interfaces() -> IwIfaces {
+    if !tool_exists("iw") {
+        return IwIfaces {
+            has_iw: false,
+            pairs: Vec::new(),
+            aps: Vec::new(),
+        };
+    }
+    let out = run_quiet("iw", &["dev"]).map(|(_, s)| s).unwrap_or_default();
+    let pairs = parse_iw_pairs(&out);
+    let aps = pairs
+        .iter()
+        .filter(|(_, t)| t == "AP" || t == "AP_VLAN" || t == "P2P-GO")
+        .map(|(n, _)| n.clone())
+        .collect();
+    IwIfaces {
+        has_iw: true,
+        pairs,
+        aps,
+    }
+}
+
+/// "Interface <name>" followed by "type <t>" lines, tab-indented.
+pub fn parse_iw_pairs(text: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut current: Option<String> = None;
+    for line in text.lines() {
+        let l = line.trim();
+        if let Some(rest) = l.strip_prefix("Interface ") {
+            current = Some(rest.trim().to_string());
+        } else if let Some(rest) = l.strip_prefix("type ") {
+            if let Some(n) = &current {
+                out.push((n.clone(), rest.trim().to_string()));
+            }
+        }
+    }
+    out
+}
+
+/// First "type <t>" line of `iw dev <if> info` output.
+pub fn parse_iw_type(text: &str) -> Option<String> {
+    text.lines()
+        .map(str::trim)
+        .find_map(|l| l.strip_prefix("type ").map(|s| s.trim().to_string()))
+}
+
+/// Shared SoftAP skip set: with iw, only actual AP interfaces are skipped;
+/// without iw, conservative name patterns stand in.
+pub struct ApSkip {
+    pub has_iw: bool,
+    pub aps: Vec<String>,
+}
+
+pub fn ap_skip() -> ApSkip {
+    let iw = iw_interfaces();
+    ApSkip {
+        has_iw: iw.has_iw,
+        aps: iw.aps,
+    }
+}
+
+fn is_wlan(n: &str) -> bool {
+    n.starts_with("wlan")
+}
+
+fn is_wlan_like(n: &str) -> bool {
+    n.starts_with("wlan")
+        || n.starts_with("ap")
+        || n.starts_with("swlan")
+        || n.starts_with("p2p")
+}
+
+impl ApSkip {
+    fn skip(&self, iface: &str, conservative: fn(&str) -> bool) -> bool {
+        if self.has_iw {
+            self.aps.iter().any(|a| a == iface)
+        } else {
+            conservative(iface)
+        }
+    }
+}
+
+fn data_ifaces() -> Vec<String> {
+    list_dir_names("/sys/class/net")
+}
+
+// ---------------------------------------------------------------------------
+// qdisc.sh (report-only)
+// ---------------------------------------------------------------------------
+
+pub fn cmd_qdisc() -> i32 {
+    let path = "/proc/sys/net/core/default_qdisc";
+    if std::path::Path::new(path).exists() {
+        let cur = read_trim(path).filter(|s| !s.is_empty()).unwrap_or_else(|| "unknown".into());
+        println!("QDISC {cur} UNCHANGED");
+    } else {
+        println!("QDISC none");
+    }
+    0
+}
+
+// ---------------------------------------------------------------------------
+// nic.sh - GRO/GSO offload
+// ---------------------------------------------------------------------------
+
+pub fn cmd_nic(args: &[&str]) -> i32 {
+    let off = args.first().copied() != Some("on");
+    if !tool_exists("ethtool") {
+        println!("UNSUPPORTED");
+        return 0;
+    }
+    let skip = ap_skip();
+    let v = if off { "off" } else { "on" };
+    let mut ok = 0;
+    let mut total = 0;
+    for n in data_ifaces() {
+        let data = n.starts_with("wlan")
+            || n.starts_with("eth")
+            || n.starts_with("rmnet")
+            || n.starts_with("ccmni")
+            || n.starts_with("radio");
+        if !data || skip.skip(&n, is_wlan) {
+            continue;
+        }
+        total += 1;
+        let ok_run = run_quiet("ethtool", &["-K", &n, "gro", v, "gso", v])
+            .map(|(c, _)| c == 0)
+            .unwrap_or(false);
+        if ok_run {
+            ok += 1;
+        }
+    }
+    println!("RESULT {ok} {total}");
+    0
+}
+
+// ---------------------------------------------------------------------------
+// wifips.sh - Wi-Fi client power save
+// ---------------------------------------------------------------------------
+
+pub fn cmd_wifips(args: &[&str]) -> i32 {
+    let off = args.first().copied() != Some("on");
+    let iw = iw_interfaces();
+    if !iw.has_iw {
+        println!("UNSUPPORTED");
+        return 0;
+    }
+    let aps: Vec<&str> = iw.aps.iter().map(|s| s.as_str()).collect();
+    let mut target: Option<String> = None;
+
+    let default_if = route::default_iface();
+    let default_is_client = !default_if.is_empty()
+        && default_if.starts_with("wlan")
+        && !aps.contains(&default_if.as_str());
+    if default_is_client {
+        target = Some(default_if);
+    } else {
+        // Uplink is not Wi-Fi (or is the AP itself): any managed wlan iface.
+        for (n, t) in &iw.pairs {
+            if !n.starts_with("wlan") || aps.contains(&n.as_str()) {
+                continue;
+            }
+            if t == "managed" {
+                target = Some(n.clone());
+                break;
+            }
+        }
+    }
+
+    match target {
+        None => println!("SKIP"),
+        Some(iface) => {
+            let v = if off { "off" } else { "on" };
+            let accepted = run_quiet("iw", &["dev", &iface, "set", "power_save", v])
+                .map(|(c, _)| c == 0)
+                .unwrap_or(false);
+            if accepted {
+                println!("OK {iface}");
+            } else {
+                println!("REJECTED {iface}");
+            }
+        }
+    }
+    0
+}
+
+// ---------------------------------------------------------------------------
+// hwtweak.sh - RPS/XPS masks
+// ---------------------------------------------------------------------------
+
+fn present_cpus() -> Vec<u32> {
+    let s = read_trim("/sys/devices/system/cpu/present").unwrap_or_default();
+    parse_cpu_list(&s)
+}
+
+/// big.LITTLE mask over the *present* CPUs (hwtweak read present, irq read
+/// online - kept that way on purpose).
+fn hw_mask() -> u64 {
+    let present = present_cpus();
+    let m = crate::util::big_mask(&present, &cpu_max_freqs());
+    if m != 0 {
+        return m;
+    }
+    // Topology unreadable: plain core count fallback (the .sh's ff/f/3/1).
+    match present.len() {
+        0 => 0xff,
+        n if n >= 8 => 0xff,
+        n if n >= 4 => 0xf,
+        n if n >= 2 => 0x3,
+        _ => 0x1,
+    }
+}
+
+pub fn cmd_hwtweak(args: &[&str]) -> i32 {
+    if args.first().copied() == Some("restore") {
+        return hw_restore();
+    }
+    let skip = ap_skip();
+    let mask_s = mask_hex(hw_mask());
+    if !skip.has_iw {
+        // Without iw the SoftAP interfaces are invisible: everything that
+        // could be one is conservatively left alone.
+        println!("NOIW");
+    }
+    let rps_ok = write_sys("/proc/sys/net/core/rps_sock_flow_entries", "32768");
+    if rps_ok {
+        println!("RPS ok");
+    } else {
+        println!("RPS fail");
+    }
+    for iface in data_ifaces() {
+        if iface.starts_with("lo")
+            || iface.starts_with("dummy")
+            || iface.starts_with("ifb")
+        {
+            continue;
+        }
+        if skip.skip(&iface, is_wlan_like) {
+            continue;
+        }
+        // Qualcomm SHS flow steering owns the RX path of rmnet/ccmni: XPS on
+        // the TX side stays, RPS would fight it.
+        let do_rps = !(iface.starts_with("rmnet")
+            || iface.starts_with("ccmni")
+            || iface.starts_with("v4-rmnet"));
+        for q in list_dir_names(&format!("/sys/class/net/{iface}/queues")) {
+            if q.starts_with("rx-") && do_rps {
+                let _ = write_sys(
+                    &format!("/sys/class/net/{iface}/queues/{q}/rps_cpus"),
+                    &mask_s,
+                );
+                let _ = write_sys(
+                    &format!("/sys/class/net/{iface}/queues/{q}/rps_flow_cnt"),
+                    "2048",
+                );
+            }
+            if q.starts_with("tx-") {
+                let _ = write_sys(
+                    &format!("/sys/class/net/{iface}/queues/{q}/xps_cpus"),
+                    &mask_s,
+                );
+            }
+        }
+    }
+    println!("MASK {mask_s}");
+    0
+}
+
+fn hw_restore() -> i32 {
+    let mut failed = 0;
+    for iface in data_ifaces() {
+        for q in list_dir_names(&format!("/sys/class/net/{iface}/queues")) {
+            if q.starts_with("rx-") {
+                if !write_sys(&format!("/sys/class/net/{iface}/queues/{q}/rps_cpus"), "0") {
+                    failed += 1;
+                }
+                let _ = write_sys(
+                    &format!("/sys/class/net/{iface}/queues/{q}/rps_flow_cnt"),
+                    "0",
+                );
+            }
+            if q.starts_with("tx-") {
+                if !write_sys(&format!("/sys/class/net/{iface}/queues/{q}/xps_cpus"), "0") {
+                    failed += 1;
+                }
+            }
+        }
+    }
+    if !write_sys("/proc/sys/net/core/rps_sock_flow_entries", "0") {
+        failed += 1;
+    }
+    println!("RESTORE_FAILED {failed}");
+    0
+}
+
+// ---------------------------------------------------------------------------
+// tc.sh - CAKE / fq_codel shaping on the default-route interface
+// ---------------------------------------------------------------------------
+
+/// Token after "dev" of `ip route get` output (field 5 is NOT the interface:
+/// it is the gateway, table number or source IP depending on the route).
+pub fn parse_route_get_iface(text: &str) -> String {
+    let toks: Vec<&str> = text.split_whitespace().collect();
+    for (i, t) in toks.iter().enumerate() {
+        if *t == "dev" {
+            if let Some(n) = toks.get(i + 1) {
+                return n.to_string();
+            }
+        }
+    }
+    String::new()
+}
+
+fn is_ap_iface(iface: &str) -> bool {
+    let out = run_quiet("iw", &["dev", iface, "info"]).map(|(_, s)| s).unwrap_or_default();
+    matches!(
+        parse_iw_type(&out).as_deref(),
+        Some("AP") | Some("AP_VLAN") | Some("P2P-GO")
+    )
+}
+
+fn tc(args: &[&str]) -> bool {
+    run_quiet("tc", args).map(|(c, _)| c == 0).unwrap_or(false)
+}
+
+pub fn cmd_tc(args: &[&str]) -> i32 {
+    let act = args.first().copied().unwrap_or("default");
+    let limit: u32 = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(1000);
+    let flows: u32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1024);
+
+    let out = run_quiet("ip", &["route", "get", "1.1.1.1"])
+        .map(|(_, s)| s)
+        .unwrap_or_default();
+    let iface = parse_route_get_iface(&out);
+    if iface.is_empty() || is_ap_iface(&iface) {
+        println!("NOIFACE");
+        return 0;
+    }
+    let (limit_s, flows_s, interval, target) = if act == "game" {
+        // Stay near stock fq_codel: the old 1ms/10ms/64 dropped good packets.
+        ("256".to_string(), "512".to_string(), "50ms", "5ms")
+    } else {
+        (limit.to_string(), flows.to_string(), "100ms", "5ms")
+    };
+
+    let _ = tc(&["qdisc", "del", "dev", &iface, "root"]);
+    let has_cake = tc(&["qdisc", "add", "dev", "lo", "root", "cake"]);
+    if has_cake {
+        let _ = tc(&["qdisc", "del", "dev", "lo", "root"]);
+    }
+
+    if has_cake {
+        // diffserv (not besteffort) so DSCP 46 marks land in the priority
+        // tin; no bandwidth keyword: flow isolation + AQM unshaped.
+        let added = tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "cake", "diffserv4", "nat"])
+            || tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "cake", "nat"])
+            || tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "cake"]);
+        if !added {
+            println!("NOIFACE");
+            return 0;
+        }
+        // fw MARK steering only works on the classful prio tree; under CAKE
+        // the mark is inert (kept so both paths share one filter set).
+        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ip", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
+        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ipv6", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
+        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ip", "prio", "2", "u32", "match", "ip", "tos", "0xb8", "0xfc", "flowid", "1:1"]);
+        println!("CAKE {iface}");
+    } else {
+        let band3_limit = limit.saturating_mul(4).to_string();
+        let added = tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "prio", "bands", "3", "priomap", "1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1"]);
+        if !added {
+            println!("NOIFACE");
+            return 0;
+        }
+        let _ = tc(&["qdisc", "add", "dev", &iface, "parent", "1:1", "handle", "10:", "fq_codel", "quantum", "1514", "limit", &limit_s, "flows", &flows_s, "interval", interval, "target", target, "noecn"]);
+        let _ = tc(&["qdisc", "add", "dev", &iface, "parent", "1:2", "handle", "20:", "fq_codel", "quantum", "1514", "limit", &limit_s, "flows", &flows_s, "interval", "100ms", "target", "5ms", "noecn"]);
+        let _ = tc(&["qdisc", "add", "dev", &iface, "parent", "1:3", "handle", "30:", "fq_codel", "quantum", "1514", "limit", &band3_limit, "flows", &flows_s, "interval", "100ms", "target", "10ms", "noecn"]);
+        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ip", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
+        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ipv6", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
+        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ip", "prio", "2", "u32", "match", "ip", "tos", "0xb8", "0xfc", "flowid", "1:1"]);
+        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ip", "prio", "3", "u32", "match", "ip", "protocol", "6", "0xff", "match", "u8", "0x10", "0xff", "at", "33", "flowid", "1:1"]);
+        println!("FQCODEL {iface} {limit_s} {target}");
+    }
+    0
+}
+
+// ---------------------------------------------------------------------------
+// tclear.sh - remove only the qdisc trees this app built
+// ---------------------------------------------------------------------------
+
+pub fn cmd_tclear() -> i32 {
+    let skip = ap_skip();
+    let mut cleared = 0;
+    for n in data_ifaces() {
+        if n == "lo" || skip.skip(&n, is_wlan_like) {
+            continue;
+        }
+        let out = run_quiet("tc", &["qdisc", "show", "dev", &n, "root"])
+            .map(|(_, s)| s)
+            .unwrap_or_default();
+        if !(out.contains("qdisc cake 1:") || out.contains("qdisc prio 1:")) {
+            continue;
+        }
+        if tc(&["qdisc", "del", "dev", &n, "root"]) {
+            cleared += 1;
+        }
+    }
+    println!("CLEARED {cleared}");
+    0
+}
+
+// ---------------------------------------------------------------------------
+// Per-interface probes and link writes (inline-shell replacements)
+// ---------------------------------------------------------------------------
+
+pub fn cmd_ifstat(args: &[&str]) -> i32 {
+    let iface = args.first().copied().unwrap_or("");
+    let base = format!("/sys/class/net/{iface}");
+    let rx = read_trim(&format!("{base}/statistics/rx_bytes"))
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(0);
+    let mtu = read_trim(&format!("{base}/mtu"))
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(1500);
+    let txq = read_trim(&format!("{base}/tx_queue_len"))
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(0);
+    println!("rx={rx} mtu={mtu} txq={txq}");
+    0
+}
+
+pub fn cmd_wifilink(args: &[&str]) -> i32 {
+    let iface = args.first().copied().unwrap_or("");
+    let out = run_quiet("iw", &["dev", iface, "link"])
+        .map(|(_, s)| s)
+        .unwrap_or_default();
+    let rssi = parse_kw_i32(&out, "signal:");
+    let freq = parse_kw_i32(&out, "freq:");
+    println!("rssi={} freq={}", rssi.unwrap_or(0), freq.unwrap_or(0));
+    0
+}
+
+/// "signal: -52 dBm" -> -52; "freq: 2412" -> 2412.
+pub fn parse_kw_i32(text: &str, kw: &str) -> Option<i32> {
+    for line in text.lines() {
+        let l = line.trim();
+        if let Some(rest) = l.strip_prefix(kw) {
+            let tok: String = rest
+                .trim_start()
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '-')
+                .collect();
+            if let Ok(v) = tok.parse::<i32>() {
+                return Some(v);
+            }
+        }
+    }
+    None
+}
+
+pub fn cmd_setlink(args: &[&str]) -> i32 {
+    // setlink <iface> <mtu|txqlen> <n>
+    if args.len() < 3 {
+        eprintln!("usage: setlink <iface> <mtu|txqlen> <n>");
+        return 64;
+    }
+    let iface = args[0];
+    let what = args[1];
+    let value = args[2];
+    let path = match what {
+        "mtu" => format!("/sys/class/net/{iface}/mtu"),
+        "txqlen" => format!("/sys/class/net/{iface}/tx_queue_len"),
+        _ => {
+            eprintln!("setlink: unknown field {what}");
+            return 64;
+        }
+    };
+    if write_sys(&path, value) {
+        println!("OK");
+        0
+    } else {
+        println!("FAIL");
+        1
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn iw_pairs() {
+        let text = "phy#0\n\tInterface wlan0\n\t\tifindex 2\n\t\twdev 0x1\n\t\ttype managed\n\t\tchannel 1 (2412 MHz)\n\tInterface ap0\n\t\tifindex 6\n\t\ttype AP\n";
+        let pairs = parse_iw_pairs(text);
+        assert_eq!(pairs.len(), 2);
+        assert_eq!(pairs[0], ("wlan0".into(), "managed".into()));
+        assert_eq!(pairs[1], ("ap0".into(), "AP".into()));
+    }
+
+    #[test]
+    fn iw_type_of_info() {
+        let text = "Interface ap0\n\tifindex 6\n\twdev 0x100000001\n\taddr 02:..\n\ttype AP\n\tchannel 6";
+        assert_eq!(parse_iw_type(text).as_deref(), Some("AP"));
+    }
+
+    #[test]
+    fn route_get_dev_token() {
+        let text = "1.1.1.1 via 192.168.43.1 dev wlan0 table main src 192.168.43.123 uid 0";
+        assert_eq!(parse_route_get_iface(text), "wlan0");
+        assert_eq!(parse_route_get_iface("1.1.1.1 dev rmnet_data0"), "rmnet_data0");
+        assert_eq!(parse_route_get_iface(""), "");
+        // Field 5 is the gateway, not the interface.
+        assert_eq!(parse_route_get_iface("x via 10.0.0.1 dev eth1"), "eth1");
+    }
+
+    #[test]
+    fn kw_i32() {
+        let link = "Connected to aa:bb (on wlan0)\n\tSSID: Home\n\tfreq: 2412\n\tsignal: -52 dBm\n\ttx bitrate: 130.0 MBit/s";
+        assert_eq!(parse_kw_i32(link, "signal:"), Some(-52));
+        assert_eq!(parse_kw_i32(link, "freq:"), Some(2412));
+        assert_eq!(parse_kw_i32(link, "rx bitrate:"), None);
+    }
+
+    #[test]
+    fn skip_rules() {
+        let with_iw = ApSkip {
+            has_iw: true,
+            aps: vec!["ap0".into()],
+        };
+        assert!(with_iw.skip("ap0", is_wlan));
+        assert!(!with_iw.skip("wlan0", is_wlan)); // client WLAN is fair game
+        let no_iw = ApSkip {
+            has_iw: false,
+            aps: vec![],
+        };
+        assert!(no_iw.skip("wlan0", is_wlan));
+        assert!(no_iw.skip("swlan0", is_wlan_like));
+        assert!(!no_iw.skip("rmnet_data0", is_wlan_like));
+    }
+}
