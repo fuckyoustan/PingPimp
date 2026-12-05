@@ -531,3 +531,176 @@ async fn udp_recv(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use etherparse::SlicedPacket;
+    use futures::StreamExt;
+    use std::net::{Ipv4Addr, SocketAddrV4};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    fn ipv4_tcp(src: SocketAddr, dst: SocketAddr, header: TcpHeader, payload: &[u8]) -> Vec<u8> {
+        let (SocketAddr::V4(src), SocketAddr::V4(dst)) = (src, dst) else {
+            panic!("IPv4 only")
+        };
+        let builder =
+            PacketBuilder::ipv4(src.ip().octets(), dst.ip().octets(), 64).tcp_header(header);
+        let mut out = Vec::with_capacity(builder.size(payload.len()));
+        builder.write(&mut out, payload).unwrap();
+        out
+    }
+
+    fn next_tcp(packet: &[u8]) -> (TcpHeader, Vec<u8>) {
+        let sliced = SlicedPacket::from_ip(packet).unwrap();
+        let Some(TransportSlice::Tcp(tcp)) = sliced.transport else {
+            panic!("not TCP")
+        };
+        (tcp.to_header(), tcp.payload().to_vec())
+    }
+
+    /// Drives a TCP handshake through the real netstack and checks the addresses
+    /// the listener reports, which are what the balancer dials and the owner
+    /// resolver looks up.
+    #[tokio::test]
+    async fn tcp_handshake_reaches_the_listener_with_the_right_addresses() {
+        let (stack, runner, _udp, tcp) = StackBuilder::default()
+            .enable_tcp(true)
+            .mtu(1500)
+            .build()
+            .unwrap();
+        let mut listener = tcp.expect("listener");
+        tokio::spawn(runner.expect("runner"));
+        let (mut sink, mut stream) = stack.split();
+
+        let client = SocketAddr::from(SocketAddrV4::new(Ipv4Addr::new(10, 0, 0, 2), 40000));
+        let server = SocketAddr::from(SocketAddrV4::new(Ipv4Addr::new(192, 0, 2, 10), 80));
+        let isn = 1000u32;
+
+        let mut syn = TcpHeader::new(client.port(), server.port(), isn, 64240);
+        syn.syn = true;
+        sink.send(ipv4_tcp(client, server, syn, &[])).await.unwrap();
+
+        let packet = tokio::time::timeout(Duration::from_secs(5), stream.next())
+            .await
+            .expect("SYN-ACK timeout")
+            .expect("stack closed")
+            .expect("stack error");
+        let (syn_ack, _) = next_tcp(&packet);
+        assert!(syn_ack.syn && syn_ack.ack);
+        assert_eq!(syn_ack.acknowledgment_number, isn + 1);
+
+        let mut ack = TcpHeader::new(client.port(), server.port(), isn + 1, 64240);
+        ack.ack = true;
+        ack.acknowledgment_number = syn_ack.sequence_number + 1;
+        sink.send(ipv4_tcp(client, server, ack, &[])).await.unwrap();
+
+        let (mut accepted, local, remote) =
+            tokio::time::timeout(Duration::from_secs(5), listener.next())
+                .await
+                .expect("accept timeout")
+                .expect("listener closed");
+        assert_eq!(local, client, "local is the app side");
+        assert_eq!(remote, server, "remote is the destination");
+
+        let mut data = TcpHeader::new(client.port(), server.port(), isn + 1, 64240);
+        data.ack = true;
+        data.acknowledgment_number = syn_ack.sequence_number + 1;
+        sink.send(ipv4_tcp(client, server, data, b"from app"))
+            .await
+            .unwrap();
+
+        let mut buf = [0u8; 8];
+        tokio::time::timeout(Duration::from_secs(5), accepted.read_exact(&mut buf))
+            .await
+            .expect("read timeout")
+            .expect("read failed");
+        assert_eq!(&buf, b"from app");
+
+        accepted.write_all(b"to app").await.unwrap();
+        let mut got = Vec::new();
+        while got.is_empty() {
+            let packet = tokio::time::timeout(Duration::from_secs(5), stream.next())
+                .await
+                .expect("reply timeout")
+                .expect("stack closed")
+                .expect("stack error");
+            let (header, payload) = next_tcp(&packet);
+            assert_eq!(header.destination_port, client.port());
+            assert_eq!(header.source_port, server.port());
+            got = payload;
+        }
+        assert_eq!(&got, b"to app");
+    }
+}
+
+#[cfg(test)]
+mod v6_tests {
+    use super::*;
+    use crate::balancer::V6Mode;
+    use etherparse::{SlicedPacket, TcpHeader};
+    use std::net::Ipv6Addr;
+    use std::sync::Arc;
+
+    fn refused_balancer() -> Balancer {
+        let bal = Balancer::new(Arc::new(Scheduler::new()));
+        bal.set_v6_mode(V6Mode::Off);
+        bal
+    }
+
+    fn ipv6_tcp(src: Ipv6Addr, dst: Ipv6Addr, header: TcpHeader, payload: &[u8]) -> Vec<u8> {
+        let builder = PacketBuilder::ipv6(src.octets(), dst.octets(), 64).tcp_header(header);
+        let mut out = Vec::with_capacity(builder.size(payload.len()));
+        builder.write(&mut out, payload).unwrap();
+        out
+    }
+
+    #[test]
+    fn refused_ipv6_syns_get_a_rst_so_happy_eyeballs_moves_on() {
+        let bal = refused_balancer();
+        let client = Ipv6Addr::new(0xfd6e, 0x6d65, 0x7267, 0, 0, 0, 0, 2);
+        let server = Ipv6Addr::new(0x2606, 0x4700, 0, 0, 0, 0, 0, 0x1111);
+        let isn = 7000u32;
+
+        let mut syn = TcpHeader::new(4567, 443, isn, 64240);
+        syn.syn = true;
+        let frame = ipv6_tcp(client, server, syn, &[]);
+
+        let reply = refuse_v6(&bal, &frame).expect("a reply");
+        let sliced = SlicedPacket::from_ip(&reply).unwrap();
+        let Some(TransportSlice::Tcp(tcp)) = sliced.transport else {
+            panic!("not TCP")
+        };
+        assert!(tcp.rst() && tcp.ack());
+        assert_eq!(tcp.source_port(), 443);
+        assert_eq!(tcp.destination_port(), 4567);
+        assert_eq!(tcp.acknowledgment_number(), isn + 1);
+        let Some(NetSlice::Ipv6(net)) = sliced.net else {
+            panic!("not IPv6")
+        };
+        assert_eq!(net.header().source_addr(), server);
+        assert_eq!(net.header().destination_addr(), client);
+    }
+
+    #[test]
+    fn refused_ipv6_datagrams_get_a_port_unreachable() {
+        let bal = refused_balancer();
+        let client = Ipv6Addr::new(0xfd6e, 0x6d65, 0x7267, 0, 0, 0, 0, 2);
+        let server = Ipv6Addr::new(0x2606, 0x4700, 0, 0, 0, 0, 0, 0x1111);
+
+        let builder = PacketBuilder::ipv6(client.octets(), server.octets(), 64).udp(5353, 53);
+        let mut frame = Vec::with_capacity(builder.size(5));
+        builder.write(&mut frame, b"query").unwrap();
+
+        let reply = refuse_v6(&bal, &frame).expect("a reply");
+        let sliced = SlicedPacket::from_ip(&reply).unwrap();
+        let Some(TransportSlice::Icmpv6(icmp)) = sliced.transport else {
+            panic!("not ICMPv6")
+        };
+        assert!(matches!(
+            icmp.icmp_type(),
+            Icmpv6Type::DestinationUnreachable(DestUnreachableCode::Port)
+        ));
+        assert_eq!(icmp.payload(), frame.as_slice());
+    }
+}

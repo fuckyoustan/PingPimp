@@ -2,8 +2,8 @@ package netmerge
 
 /**
  * Kotlin face of the Rust merge engine. The methods keep the names and
- * signatures the old gomobile binding exposed, so the VPN service does not
- * care which language implements them.
+ * signatures the VPN service already calls, so the data path does not care
+ * which language implements them.
  */
 class Netmerge private constructor() {
     companion object {

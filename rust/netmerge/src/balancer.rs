@@ -150,3 +150,62 @@ pub fn group_key(group: i64, host: &str) -> String {
         format!("ip:{host}")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    fn loopback_balancer() -> Balancer {
+        let sched = Arc::new(Scheduler::new());
+        sched.update(&[crate::scheduler::Nic {
+            name: "loopback".to_string(),
+            handle: 0,
+            v4: true,
+            v6: false,
+            weight: 1.0,
+        }]);
+        Balancer::new(sched)
+    }
+
+    #[tokio::test]
+    async fn tcp_flows_reach_a_server_and_release_the_slot() {
+        let bal = loopback_balancer();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut conn, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 4];
+            conn.read_exact(&mut buf).await.unwrap();
+            conn.write_all(&buf).await.unwrap();
+        });
+
+        let (mut client, slot, fam) = bal.dial_tcp(addr, "ip:127.0.0.1").await.unwrap();
+        assert_eq!(fam, FAM4);
+        assert_eq!(slot.active.load(Ordering::Relaxed), 1);
+        client.write_all(b"ping").await.unwrap();
+        let mut buf = [0u8; 4];
+        client.read_exact(&mut buf).await.unwrap();
+        assert_eq!(&buf, b"ping");
+        bal.sched.release_dest(&slot, fam, "ip:127.0.0.1");
+        assert_eq!(slot.active.load(Ordering::Relaxed), 0);
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn udp_sockets_are_bound_and_send_datagrams() {
+        let bal = loopback_balancer();
+        let (socket, _slot) = bal.listen_udp(FAM4, "").await.unwrap();
+        let server = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let addr = server.local_addr().unwrap();
+
+        socket.send_to(b"hello", addr).await.unwrap();
+        let mut buf = [0u8; 16];
+        let (n, from) = server.recv_from(&mut buf).await.unwrap();
+        assert_eq!(&buf[..n], b"hello");
+        server.send_to(b"world", from).await.unwrap();
+
+        let (n, _) = socket.recv_from(&mut buf).await.unwrap();
+        assert_eq!(&buf[..n], b"world");
+    }
+}
