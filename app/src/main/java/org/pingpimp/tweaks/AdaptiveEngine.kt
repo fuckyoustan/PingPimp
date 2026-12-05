@@ -3,6 +3,7 @@ package org.pingpimp.tweaks
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.SystemClock
+import org.pingpimp.root.NativeTweak
 import org.pingpimp.root.Shell
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +37,7 @@ class AdaptiveEngine(
     private val firewall: AppFirewall,
     private val log: TweakLog,
     private val store: SettingsStore,
+    private val native: NativeTweak? = null,
 ) {
     private val _status = MutableStateFlow(EngineStatus())
     val status: StateFlow<EngineStatus> = _status.asStateFlow()
@@ -111,7 +113,7 @@ class AdaptiveEngine(
         if (!onVpn && !ifaceIsAp) {
             val target = probe.probeMtu(iface)
             if (target != mtu) {
-                shell.run("ip link set dev '$iface' mtu $target")
+                setLink(iface, "mtu", target)
                 mtu = target
             }
             // adapt() is the single writer of the queue length and only writes
@@ -120,7 +122,7 @@ class AdaptiveEngine(
             // the band), which is pure bufferbloat on a low-latency profile.
             val txq = active.txQueue
             if (probe.txQueueOf(iface) != txq) {
-                shell.run("ip link set dev '$iface' txqueuelen $txq")
+                setLink(iface, "txqlen", txq)
             }
         }
         // RPS/XPS writes are idempotent: re-running the whole script every 30 s
@@ -185,6 +187,15 @@ class AdaptiveEngine(
         log.add("Smart Auto: ${found.id} (${fg.ifEmpty { "no app" }})")
         applyActivity(found)
         return found
+    }
+
+    /** `ip link set`, natively: a sysfs write instead of a spawned tool. */
+    private suspend fun setLink(iface: String, what: String, value: Int) {
+        val r = native?.run("setlink", iface, what, value.toString())
+        if (r == null) {
+            val shellWhat = if (what == "txqlen") "txqueuelen" else what
+            shell.run("ip link set dev '$iface' $shellWhat $value")
+        }
     }
 
     fun reset() {
