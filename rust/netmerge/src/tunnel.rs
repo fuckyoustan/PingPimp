@@ -216,18 +216,21 @@ async fn tun_write(
 /// Returns a packet to send straight back when IPv6 must not be used, or an
 /// empty vector when the packet should just be dropped.
 fn refuse_v6(bal: &Balancer, frame: &[u8]) -> Option<Vec<u8>> {
+    // IPv4 is the common case; skip the full parse for it.
+    if frame.first().map(|b| b >> 4) != Some(6) {
+        return None;
+    }
     let packet = SlicedPacket::from_ip(frame).ok()?;
     let (src, dst) = match packet.net.as_ref()? {
         NetSlice::Ipv6(v6) => (v6.header().source_addr(), v6.header().destination_addr()),
         _ => return None,
     };
-    if bal.v6_allowed() {
-        return None;
-    }
     match packet.transport.as_ref() {
         Some(TransportSlice::Tcp(tcp)) => {
-            if !tcp.syn() || tcp.ack() {
-                return Some(Vec::new());
+            // Established flows keep running even if IPv6 stops being usable;
+            // only new connections are refused, so apps move to IPv4.
+            if !tcp.syn() || tcp.ack() || bal.v6_allowed() {
+                return None;
             }
 
             let mut header = TcpHeader::new(tcp.destination_port(), tcp.source_port(), 0, 0);
@@ -240,6 +243,9 @@ fn refuse_v6(bal: &Balancer, frame: &[u8]) -> Option<Vec<u8>> {
             Some(out)
         }
         Some(TransportSlice::Udp(_)) => {
+            if bal.v6_allowed() {
+                return None;
+            }
             // ICMPv6 port unreachable makes QUIC and DNS fall back to IPv4
             // immediately instead of waiting for a timeout.
             let builder = PacketBuilder::ipv6(dst.octets(), src.octets(), 64).icmpv6(
@@ -250,7 +256,13 @@ fn refuse_v6(bal: &Balancer, frame: &[u8]) -> Option<Vec<u8>> {
             builder.write(&mut out, payload).ok()?;
             Some(out)
         }
-        _ => Some(Vec::new()),
+        _ => {
+            if bal.v6_allowed() {
+                None
+            } else {
+                Some(Vec::new())
+            }
+        }
     }
 }
 
@@ -702,5 +714,47 @@ mod v6_tests {
             Icmpv6Type::DestinationUnreachable(DestUnreachableCode::Port)
         ));
         assert_eq!(icmp.payload(), frame.as_slice());
+    }
+}
+
+#[cfg(test)]
+mod v6_pass_tests {
+    use super::*;
+    use crate::balancer::V6Mode;
+    use std::net::{Ipv4Addr, Ipv6Addr, SocketAddrV4};
+    use std::sync::Arc;
+
+    fn refused_balancer() -> Balancer {
+        let bal = Balancer::new(Arc::new(Scheduler::new()));
+        bal.set_v6_mode(V6Mode::Off);
+        bal
+    }
+
+    #[test]
+    fn established_ipv6_flows_keep_passing() {
+        let bal = refused_balancer();
+        let client = Ipv6Addr::new(0xfd6e, 0x6d65, 0x7267, 0, 0, 0, 0, 2);
+        let server = Ipv6Addr::new(0x2606, 0x4700, 0, 0, 0, 0, 0, 0x1111);
+        let mut data = TcpHeader::new(4567, 443, 7001, 64240);
+        data.ack = true;
+        data.acknowledgment_number = 9001;
+        let builder = PacketBuilder::ipv6(client.octets(), server.octets(), 64).tcp_header(data);
+        let mut frame = Vec::new();
+        builder.write(&mut frame, b"hello").unwrap();
+        assert!(refuse_v6(&bal, &frame).is_none());
+    }
+
+    #[test]
+    fn ipv4_skips_the_ipv6_check_entirely() {
+        let bal = refused_balancer();
+        let client = SocketAddrV4::new(Ipv4Addr::new(10, 0, 0, 2), 4567);
+        let server = SocketAddrV4::new(Ipv4Addr::new(192, 0, 2, 10), 443);
+        let mut syn = TcpHeader::new(client.port(), server.port(), 7000, 64240);
+        syn.syn = true;
+        let builder =
+            PacketBuilder::ipv4(client.ip().octets(), server.ip().octets(), 64).tcp_header(syn);
+        let mut frame = Vec::new();
+        builder.write(&mut frame, &[]).unwrap();
+        assert!(refuse_v6(&bal, &frame).is_none());
     }
 }
