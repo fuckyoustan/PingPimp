@@ -356,21 +356,36 @@ fn tc_cap(args: &[&str], stage: &'static str, diags: &mut Vec<(&'static str, Str
     }
 }
 
-/// One "stage: reason" entry per distinct kernel refusal, joined for QDISCFAIL.
-/// Identical reasons (the three CAKE variants usually fail alike) collapse to
-/// the first stage that hit them.
+/// One entry per distinct kernel refusal, joined for QDISCFAIL. Stages that
+/// hit the same refusal share that entry ("cake|fq_codel|prio: RTNETLINK
+/// answers: ..."), so the line both names every reason the chain hit and
+/// shows that the later fallbacks actually ran. The previous dedup kept only
+/// the first stage per reason, which read as "fq_codel was never tried" on
+/// kernels that refuse the whole chain with the same errno.
 fn diag_summary(diags: &[(&'static str, String)]) -> String {
-    let mut parts: Vec<String> = Vec::new();
+    let mut parts: Vec<(Vec<&'static str>, String)> = Vec::new();
     for (stage, reason) in diags {
-        if reason.is_empty() || parts.iter().any(|p| p.ends_with(reason.as_str())) {
+        if reason.is_empty() {
             continue;
         }
-        parts.push(format!("{stage}: {reason}"));
+        match parts.iter_mut().find(|(_, r)| *r == *reason) {
+            Some((stages, _)) => {
+                if !stages.contains(stage) {
+                    stages.push(*stage);
+                }
+            }
+            None => parts.push((vec![*stage], reason.clone())),
+        }
     }
-    if parts.is_empty() {
+    let joined = parts
+        .iter()
+        .map(|(stages, reason)| format!("{}: {}", stages.join("|"), reason))
+        .collect::<Vec<_>>()
+        .join(" | ");
+    if joined.is_empty() {
         "no diagnostics".to_string()
     } else {
-        parts.join(" | ")
+        joined
     }
 }
 
@@ -600,17 +615,33 @@ mod tests {
     }
 
     #[test]
-    fn qdiscfail_summary_one_entry_per_distinct_reason() {
+    fn qdiscfail_summary_merges_stages_that_share_a_refusal() {
+        // The on-device shape on a kernel with no sched modules: every stage
+        // from plain cake on returns the same ENOENT. One shared entry keeps
+        // the line short AND proves fq_codel and prio were tried, not skipped.
         let diags = vec![
-            ("cake/diffserv4+nat", "Specified qdisc kind is unknown".to_string()),
-            ("cake/nat", "Specified qdisc kind is unknown".to_string()),
+            ("cake/diffserv4+nat", "Unknown qdisc \"cake\", hence option \"diffserv4\" is unparsable".to_string()),
+            ("cake/nat", "Unknown qdisc \"cake\", hence option \"nat\" is unparsable".to_string()),
+            ("cake", "RTNETLINK answers: No such file or directory".to_string()),
+            ("fq_codel", "RTNETLINK answers: No such file or directory".to_string()),
+            ("prio", "RTNETLINK answers: No such file or directory".to_string()),
+        ];
+        assert_eq!(
+            diag_summary(&diags),
+            "cake/diffserv4+nat: Unknown qdisc \"cake\", hence option \"diffserv4\" is unparsable | cake/nat: Unknown qdisc \"cake\", hence option \"nat\" is unparsable | cake|fq_codel|prio: RTNETLINK answers: No such file or directory"
+        );
+    }
+
+    #[test]
+    fn qdiscfail_summary_keeps_distinct_refusals_apart() {
+        let diags = vec![
             ("cake", "Specified qdisc kind is unknown".to_string()),
             ("fq_codel", "RTNETLINK answers: Invalid argument".to_string()),
             ("prio", "Illegal \"priomap\" element".to_string()),
         ];
         assert_eq!(
             diag_summary(&diags),
-            "cake/diffserv4+nat: Specified qdisc kind is unknown | fq_codel: RTNETLINK answers: Invalid argument | prio: Illegal \"priomap\" element"
+            "cake: Specified qdisc kind is unknown | fq_codel: RTNETLINK answers: Invalid argument | prio: Illegal \"priomap\" element"
         );
     }
 }
