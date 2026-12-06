@@ -561,7 +561,7 @@ mod tests {
 
     #[test]
     fn iw_pairs() {
-        let text = "phy#0\n\tInterface wlan0\n\t\tifindex 2\n\t\twdev 0x1\n\t\ttype managed\n\t\tchannel 1 (2412 MHz)\nInterface ap0\n\t\tifindex 6\n\t\ttype AP\n";
+        let text = "phy#0\n\tInterface wlan0\n\t\tifindex 2\n\t\twdev 0x1\n\t\ttype managed\n\t\tchannel 1 (2412 MHz)\n\tInterface ap0\n\t\tifindex 6\n\t\ttype AP\n";
         let pairs = parse_iw_pairs(text);
         assert_eq!(pairs.len(), 2);
         assert_eq!(pairs[0], ("wlan0".into(), "managed".into()));
