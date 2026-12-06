@@ -46,8 +46,6 @@ class AdaptiveEngine(
     private var pendingCount = 0
     private var profile: Profile? = null
 
-    private var lastRx = 0L
-    private var lastRxAt = 0L
     private var candidate: Preset? = null
     private var candidateSince = 0L
     var activity: Preset? = null
@@ -141,10 +139,13 @@ class AdaptiveEngine(
             // Shape only when the combination that defines the shaper actually
             // changed: the old code tore down and rebuilt the qdisc on every
             // single tick, which both spammed the log and dropped the odd burst.
-            val act = activity?.id ?: "default"
-            val tcKey = "$act|${active.name}|$iface"
+            // The key is the shaper's identity, not the activity label: every
+            // non-game activity maps to the same qdisc parameters, so a
+            // social -> default switch (or a manual preset apply) is NOT a
+            // rebuild - the kernel tree is already exactly right for it.
+            val tcKey = "${shaperKeyOf(activity)}|${active.name}|$iface"
             if (tcKey != lastTcKey) {
-                kernel.initTrafficControl(act, active.fqLimit, active.fqFlows)
+                kernel.initTrafficControl(shaperKeyOf(activity), active.fqLimit, active.fqFlows)
                 lastTcKey = tcKey
             }
         } else {
@@ -164,23 +165,60 @@ class AdaptiveEngine(
         )
     }
 
-    /** One Smart Auto step. Returns the new activity when it changed, otherwise null. */
-    suspend fun detect(): Preset? {
-        val iface = probe.defaultInterface() ?: return null
+    /**
+     * One throughput sample per daemon tick: a single `ifstat` read through
+     * the default-route interface. Cheap enough to run every ~15 s so the
+     * bulk-transfer window in [detect] has full resolution; the heavy
+     * foreground probe keeps its slower cadence.
+     *
+     * A delta is only a rate while the counter, the interface and the clock
+     * all stay comparable: a VPN coming up or down, a wifi->data handover, a
+     * driver counter reset, or a sampling gap longer than the window (the
+     * screen-off stretch) each make `rx - lastRx` mean nothing, so the base
+     * restarts and the window is dropped instead of recording garbage.
+     */
+    suspend fun sampleThroughput() {
+        val iface = probe.defaultInterface() ?: return
         val now = SystemClock.elapsedRealtime()
         val rx = probe.rxBytes(iface)
-        val speed = if (lastRxAt > 0 && now > lastRxAt) (rx - lastRx) * 1000 / (now - lastRxAt) else 0L
-        lastRx = rx
-        lastRxAt = now
-
-        val fg = probe.foregroundPackage()
-        var found = classify(fg)
-        if (speed > DOWNLOAD_BYTES_PER_SEC) {
-            // Sustained bulk receive beats the foreground class - including a
-            // game that is patching or streaming assets: it needs throughput
-            // tuning then, not the latency-tuned GAME set.
-            found = Preset.DOWNLOAD
+        val span = now - rxBaseAt
+        if (iface != rxIface || rx < rxBase || span <= 0 || span > RATE_GAP_RESET_MS) {
+            rxIface = iface
+            rxBase = rx
+            rxBaseAt = now
+            rateSamples.clear()
+            return
         }
+        rateSamples.addLast(RateSample(span, rx - rxBase))
+        rxBase = rx
+        rxBaseAt = now
+        while (rateSamples.size > 1 && rateSamples.sumOf { it.spanMs } > RATE_WINDOW_MS) {
+            rateSamples.removeFirst()
+        }
+    }
+
+    /** Sustained receive rate over the window, in bytes per second. */
+    private fun sustainedRateBps(): Long {
+        if (rateSamples.isEmpty()) return 0L
+        val span = rateSamples.sumOf { it.spanMs }
+        if (span <= 0) return 0L
+        return rateSamples.sumOf { it.bytes } * 1000 / span
+    }
+
+    /** One Smart Auto step. Returns the new activity when it changed, otherwise null. */
+    suspend fun detect(): Preset? {
+        if (probe.defaultInterface() == null) return null
+        val now = SystemClock.elapsedRealtime()
+        val fg = probe.foregroundPackage()
+        val rate = sustainedRateBps()
+        // Hysteresis: entering bulk mode needs ENTER_BPS sustained across the
+        // window, staying in it only EXIT_BPS, so a bursty download does not
+        // flap the label on and off around a single threshold. Sustained bulk
+        // receive still beats the foreground class - including a game that is
+        // patching or streaming assets: it needs throughput tuning then, not
+        // the latency-tuned GAME set.
+        val bulk = if (activity == Preset.DOWNLOAD) rate >= EXIT_BPS else rate >= ENTER_BPS
+        val found = if (bulk) Preset.DOWNLOAD else classify(fg)
 
         if (found != candidate) {
             candidate = found
@@ -189,7 +227,18 @@ class AdaptiveEngine(
         }
         if (now - candidateSince < CONFIRM_MS || found == activity) return null
         activity = found
-        log.add("Smart Auto: ${found.id} (${fg.ifEmpty { "no app" }})")
+        // The notification names the Smart Auto preset, and status only
+        // re-emitted from adapt() used to leave the label a full adapt cycle
+        // (45-120 s) behind the switch; push it the moment it changes.
+        _status.value = _status.value.copy(autoActivity = activity)
+        // The measured rate rides along in the log line: when bulk mode does
+        // NOT trigger, the next report shows real numbers to debug with
+        // instead of a silent absence (the same lesson as the qdisc
+        // refusals: silent failures are unfixable failures).
+        log.add(
+            if (found == Preset.DOWNLOAD) "Smart Auto: download (sustained ${rate / 1024} KB/s, ${fg.ifEmpty { "no app" }})"
+            else "Smart Auto: ${found.id} (${fg.ifEmpty { "no app" }})"
+        )
         applyActivity(found)
         return found
     }
@@ -207,6 +256,13 @@ class AdaptiveEngine(
         activity = null
         candidate = null
         lastTcKey = null
+        rxIface = null
+        rxBase = 0L
+        rxBaseAt = 0L
+        rateSamples.clear()
+        // Same reason as in detect(): without this the notification keeps
+        // naming the last Smart Auto activity until the next adapt() pass.
+        _status.value = _status.value.copy(autoActivity = null)
     }
 
     private suspend fun applyActivity(act: Preset) {
@@ -233,13 +289,16 @@ class AdaptiveEngine(
         }
     }
 
-    /** Shape immediately (Smart Auto activity change), and remember the key so the next adapt() does not repeat it. */
-    private suspend fun shapeNow(activityId: String) {
+    /** Shape immediately (Smart Auto activity change or a user toggle), and remember the key so the next adapt() does not repeat it. [activityId] is the shaper key - every non-game activity shapes identically, so callers pass "game" or "default". */
+    suspend fun shapeNow(activityId: String) {
         if (!store.config.value.isOn(Toggle.TRAFFIC_CONTROL)) return
         val active = profile ?: Profile.LOW_LATENCY
         kernel.initTrafficControl(activityId, active.fqLimit, active.fqFlows)
         lastTcKey = "$activityId|${active.name}|${probe.defaultInterface().orEmpty()}"
     }
+
+    /** The shaper's kernel identity: only GAME gets its own qdisc parameters, every other activity shapes the same tree. */
+    private fun shaperKeyOf(act: Preset?): String = if (act == Preset.GAME) "game" else "default"
 
     private suspend fun restoreHardware() {
         val c = store.config.value
@@ -272,7 +331,17 @@ class AdaptiveEngine(
     }
 
     private companion object {
-        const val DOWNLOAD_BYTES_PER_SEC = 512_000L
+        // Bulk-transfer detection. The old one-shot check needed a single
+        // ~30 s sample to clear 512 KB/s (4 Mbit/s): on a weak link a real
+        // download never reaches that, and a bursty one oscillates around the
+        // line and flaps the candidate reset forever. The windowed rate with
+        // hysteresis catches ~0.5 Mbit/s sustained (weak-link downloads,
+        // 480p+ streams) while music streaming and feed scrolling stay below
+        // the entry bar.
+        const val ENTER_BPS = 64_000L
+        const val EXIT_BPS = 16_000L
+        const val RATE_WINDOW_MS = 90_000L
+        const val RATE_GAP_RESET_MS = 90_000L
         const val CONFIRM_MS = 5_000L
         const val HEALTH_INTERVAL_MS = 60_000L
         const val HW_INTERVAL_MS = 300_000L
@@ -284,4 +353,11 @@ class AdaptiveEngine(
             "com.garena", "com.supercell", "com.miHoYo", "com.HoYoverse", "com.epicgames", "com.riotgames",
         )
     }
+
+    /** One per-tick rx delta with the span it accumulated over. */
+    private class RateSample(val spanMs: Long, val bytes: Long)
+    private val rateSamples = ArrayDeque<RateSample>()
+    private var rxIface: String? = null
+    private var rxBase = 0L
+    private var rxBaseAt = 0L
 }
