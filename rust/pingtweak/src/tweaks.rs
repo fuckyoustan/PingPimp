@@ -325,20 +325,6 @@ fn hw_restore() -> i32 {
 // tc.sh - CAKE / fq_codel shaping on the default-route interface
 // ---------------------------------------------------------------------------
 
-/// Token after "dev" of `ip route get` output (field 5 is NOT the interface:
-/// it is the gateway, table number or source IP depending on the route).
-pub fn parse_route_get_iface(text: &str) -> String {
-    let toks: Vec<&str> = text.split_whitespace().collect();
-    for (i, t) in toks.iter().enumerate() {
-        if *t == "dev" {
-            if let Some(n) = toks.get(i + 1) {
-                return n.to_string();
-            }
-        }
-    }
-    String::new()
-}
-
 fn is_ap_iface(iface: &str) -> bool {
     let out = run_quiet("iw", &["dev", iface, "info"]).map(|(_, s)| s).unwrap_or_default();
     matches!(
@@ -383,10 +369,12 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
     let limit: u32 = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(1000);
     let flows: u32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1024);
 
-    let out = run_quiet("ip", &["route", "get", "1.1.1.1"])
-        .map(|(_, s)| s)
-        .unwrap_or_default();
-    let iface = parse_route_get_iface(&out);
+    // Netlink route chain (route.rs): the same answer `ip route get` gives,
+    // with zero spawns - and the chain already falls back to that very spawn
+    // plus /proc/net/route when the netlink transport itself fails, so it is
+    // a strict superset of a bare `ip route get` and does not depend on the
+    // `ip` binary being executable.
+    let iface = route::default_iface();
     if iface.is_empty() || is_ap_iface(&iface) {
         println!("NOIFACE");
         return 0;
@@ -554,16 +542,6 @@ mod tests {
     fn iw_type_of_info() {
         let text = "Interface ap0\n\tifindex 6\n\twdev 0x100000001\n\taddr 02:..\n\ttype AP\n\tchannel 6";
         assert_eq!(parse_iw_type(text).as_deref(), Some("AP"));
-    }
-
-    #[test]
-    fn route_get_dev_token() {
-        let text = "1.1.1.1 via 192.168.43.1 dev wlan0 table main src 192.168.43.123 uid 0";
-        assert_eq!(parse_route_get_iface(text), "wlan0");
-        assert_eq!(parse_route_get_iface("1.1.1.1 dev rmnet_data0"), "rmnet_data0");
-        assert_eq!(parse_route_get_iface(""), "");
-        // Field 5 is the gateway, not the interface.
-        assert_eq!(parse_route_get_iface("x via 10.0.0.1 dev eth1"), "eth1");
     }
 
     #[test]
