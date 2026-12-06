@@ -325,20 +325,6 @@ fn hw_restore() -> i32 {
 // tc.sh - CAKE / fq_codel shaping on the default-route interface
 // ---------------------------------------------------------------------------
 
-/// Token after "dev" of `ip route get` output (field 5 is NOT the interface:
-/// it is the gateway, table number or source IP depending on the route).
-pub fn parse_route_get_iface(text: &str) -> String {
-    let toks: Vec<&str> = text.split_whitespace().collect();
-    for (i, t) in toks.iter().enumerate() {
-        if *t == "dev" {
-            if let Some(n) = toks.get(i + 1) {
-                return n.to_string();
-            }
-        }
-    }
-    String::new()
-}
-
 fn is_ap_iface(iface: &str) -> bool {
     let out = run_quiet("iw", &["dev", iface, "info"]).map(|(_, s)| s).unwrap_or_default();
     matches!(
@@ -356,10 +342,10 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
     let limit: u32 = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(1000);
     let flows: u32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1024);
 
-    let out = run_quiet("ip", &["route", "get", "1.1.1.1"])
-        .map(|(_, s)| s)
-        .unwrap_or_default();
-    let iface = parse_route_get_iface(&out);
+    // Rule-based default-route lookup (netlink chain, see route.rs): the
+    // kernel answer includes Android's per-network tables, which the plain
+    // /proc/net/route read could never see.
+    let iface = route::default_iface();
     if iface.is_empty() || is_ap_iface(&iface) {
         println!("NOIFACE");
         return 0;
@@ -384,7 +370,7 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
             || tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "cake", "nat"])
             || tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "cake"]);
         if !added {
-            println!("NOIFACE");
+            println!("QDISCFAIL {iface}");
             return 0;
         }
         // fw MARK steering only works on the classful prio tree; under CAKE
@@ -397,7 +383,7 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         let band3_limit = limit.saturating_mul(4).to_string();
         let added = tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "prio", "bands", "3", "priomap", "1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1"]);
         if !added {
-            println!("NOIFACE");
+            println!("QDISCFAIL {iface}");
             return 0;
         }
         let _ = tc(&["qdisc", "add", "dev", &iface, "parent", "1:1", "handle", "10:", "fq_codel", "quantum", "1514", "limit", &limit_s, "flows", &flows_s, "interval", interval, "target", target, "noecn"]);
@@ -529,16 +515,6 @@ mod tests {
     fn iw_type_of_info() {
         let text = "Interface ap0\n\tifindex 6\n\twdev 0x100000001\n\taddr 02:..\n\ttype AP\n\tchannel 6";
         assert_eq!(parse_iw_type(text).as_deref(), Some("AP"));
-    }
-
-    #[test]
-    fn route_get_dev_token() {
-        let text = "1.1.1.1 via 192.168.43.1 dev wlan0 table main src 192.168.43.123 uid 0";
-        assert_eq!(parse_route_get_iface(text), "wlan0");
-        assert_eq!(parse_route_get_iface("1.1.1.1 dev rmnet_data0"), "rmnet_data0");
-        assert_eq!(parse_route_get_iface(""), "");
-        // Field 5 is the gateway, not the interface.
-        assert_eq!(parse_route_get_iface("x via 10.0.0.1 dev eth1"), "eth1");
     }
 
     #[test]

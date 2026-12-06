@@ -28,14 +28,24 @@ fn interfaces_line() -> String {
     out
 }
 
-/// Live SoftAP / hotspot / Wi-Fi Direct GO interface names (empty when
-/// `iw` is unavailable - the daemon then only knows it knows nothing).
+/// Live SoftAP / hotspot / Wi-Fi Direct GO interface names. With `iw` this is
+/// the authoritative mode query; without it (many MTK ROMs ship no iw) the
+/// conventional SoftAP interface names stand in, so the daemon can still keep
+/// per-interface tweaks off the tethering path and relax Private DNS while a
+/// hotspot is up. `p2p` names are excluded: several drivers keep a p2p device
+/// interface around permanently, which would read as "hotspot always on".
 fn ap_interfaces() -> Vec<String> {
     let iw = iw_interfaces();
     if iw.has_iw {
         iw.aps
     } else {
-        Vec::new()
+        list_dir_names("/sys/class/net")
+            .into_iter()
+            .filter(|n| {
+                (n.starts_with("ap") && n[2..].chars().all(|c| c.is_ascii_digit()))
+                    || (n.starts_with("swlan") && n[5..].chars().all(|c| c.is_ascii_digit()))
+            })
+            .collect()
     }
 }
 
