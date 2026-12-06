@@ -158,7 +158,14 @@ class TweakEngine(
                 Toggle.KSOFT_BOOST -> kernel.setKsoftBoost(on)
                 Toggle.WIFI_LOW_JITTER -> kernel.setWifiLowJitter(on)
                 Toggle.CONNTRACK -> kernel.setConntrack(on)
-                Toggle.TRAFFIC_CONTROL -> if (on) kernel.initTrafficControl("default") else kernel.clearTrafficControl()
+                // shapeNow applies the shaper AND records the engine's shaping
+                // key. The old direct initTrafficControl call left the key
+                // unset, so the next adapt pass tore the fresh qdisc down and
+                // rebuilt it - a duplicate log line (and a dropped burst, on
+                // kernels where shaping works) every time the toggle was
+                // flipped on. It also picks the live profile's fq limits,
+                // which the raw call never knew about.
+                Toggle.TRAFFIC_CONTROL -> if (on) adaptive.shapeNow("default") else kernel.clearTrafficControl()
             }
         }
     }
@@ -291,10 +298,16 @@ class TweakEngine(
                 }
                 // Foreground detection shells out to dumpsys, the single
                 // heaviest probe in the loop: every 30 s is plenty for
-                // Smart Auto and halves those process/memory spikes.
-                val detectEvery = if (visible) 2 else 1
-                if (config.autoMode && (adaptNow || tick % detectEvery == 0)) {
-                    lock.withLock { adaptive.detect() }
+                // Smart Auto and halves those process/memory spikes. The
+                // throughput counter read beside it is one cheap sysfs pass,
+                // so it samples every tick: the bulk-transfer window needs
+                // that resolution or a burst averages away between samples.
+                if (config.autoMode) {
+                    lock.withLock { adaptive.sampleThroughput() }
+                    val detectEvery = if (visible) 2 else 1
+                    if (adaptNow || tick % detectEvery == 0) {
+                        lock.withLock { adaptive.detect() }
+                    }
                 }
                 // Rules can vanish (netd/iptables flush on some ROMs): a
                 // cheap -C check every ~150 s re-installs what went missing.
