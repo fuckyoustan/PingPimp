@@ -7,6 +7,15 @@
 # txqueuelen is deliberately NOT written here anymore: adapt() owns it. The
 # old 500/1000 here fought the 2000/3000 there and re-inflated the queue on
 # every tick - bufferbloat by tug of war.
+#
+# Shaper chain: CAKE (diffserv4 nat / nat / plain) -> classless fq_codel at
+# the root -> three-band prio tree with fq_codel leaves. Every graft uses
+# `tc qdisc replace`, never add: the interface almost always carries a root
+# qdisc already (vendor mq, kernel default), a handle-0 default can never
+# be deleted ("Cannot delete qdisc with handle of zero"), and plain `add`
+# then fails with EEXIST - the old del-then-add pair reported QDISCFAIL on
+# exactly those devices. On failure the kernel's refusal line is echoed so
+# the app log names the reason instead of just "failed".
 IFACE=$(ip route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit }}')
 ap_iface() {
     T=$(iw dev "$1" info 2>/dev/null | awk '$1 == "type" { print $2; exit }')
@@ -17,50 +26,40 @@ if [ -z "$IFACE" ] || ap_iface "$IFACE"; then
 else
     ACT="$1"
     if [ "$ACT" = "game" ]; then
-        # Stay near stock fq_codel: the old target 1ms interval 10ms limit 64
-        # dropped perfectly good packets on Wi-Fi/cellular and read as lag
-        # spikes on every burst.
         LIMIT=256; FLOWS=512; INTERVAL=50ms; TARGET=5ms
     else
         LIMIT="$2"; FLOWS="$3"; INTERVAL=100ms; TARGET=5ms
     fi
-    tc qdisc del dev $IFACE root 2>/dev/null
-    if tc qdisc add dev lo root cake >/dev/null 2>&1; then
-        HAS_CAKE=1
-        tc qdisc del dev lo root >/dev/null 2>&1
+    REASON=""
+    try_tc() {
+        if ERR=$(tc qdisc "$@" 2>&1); then return 0; fi
+        REASON=$(printf '%s\n' "$ERR" | awk 'NF { sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print; exit }')
+        return 1
+    }
+    mark_filters() {
+        tc filter add dev "$IFACE" parent 1: protocol ip prio 1 handle 0x40000000/0x40000000 fw flowid 1:1 2>/dev/null
+        tc filter add dev "$IFACE" parent 1: protocol ipv6 prio 1 handle 0x40000000/0x40000000 fw flowid 1:1 2>/dev/null
+        tc filter add dev "$IFACE" parent 1: protocol ip prio 2 u32 match ip tos 0xb8 0xfc flowid 1:1 2>/dev/null
+    }
+    if try_tc replace dev "$IFACE" root handle 1: cake diffserv4 nat || \
+       try_tc replace dev "$IFACE" root handle 1: cake nat || \
+       try_tc replace dev "$IFACE" root handle 1: cake; then
+        mark_filters
+        echo "CAKE $IFACE"
+    elif try_tc replace dev "$IFACE" root handle 1: fq_codel quantum 1514 limit "$LIMIT" flows "$FLOWS" interval "$INTERVAL" target "$TARGET" noecn; then
+        mark_filters
+        echo "FQCODEL $IFACE"
+    elif try_tc replace dev "$IFACE" root handle 1: prio bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1 && \
+         try_tc add dev "$IFACE" parent 1:1 handle 10: fq_codel quantum 1514 limit "$LIMIT" flows "$FLOWS" interval "$INTERVAL" target "$TARGET" noecn; then
+        tc qdisc add dev "$IFACE" parent 1:2 handle 20: fq_codel quantum 1514 limit "$LIMIT" flows "$FLOWS" interval 100ms target 5ms noecn 2>/dev/null
+        tc qdisc add dev "$IFACE" parent 1:3 handle 30: fq_codel quantum 1514 limit $((LIMIT * 4)) flows "$FLOWS" interval 100ms target 10ms noecn 2>/dev/null
+        mark_filters
+        tc filter add dev "$IFACE" parent 1: protocol ip prio 3 u32 match ip protocol 6 0xff match u8 0x10 0xff at 33 flowid 1:1 2>/dev/null
+        echo "FQCODEL $IFACE"
     else
-        HAS_CAKE=0
-    fi
-    if [ "$HAS_CAKE" -eq 1 ]; then
-        # diffserv (not besteffort) so the DSCP 46 marks of boosted apps land
-        # in CAKE's priority tin - besteffort ignored them, which made the
-        # whole boost path inert. No bandwidth keyword either: the old
-        # hard 50mbit game cap throttled every link faster than that; CAKE's
-        # flow isolation + AQM work fine unshaped.
-        if tc qdisc add dev $IFACE root handle 1: cake diffserv4 nat 2>/dev/null || \
-           tc qdisc add dev $IFACE root handle 1: cake nat 2>/dev/null || \
-           tc qdisc add dev $IFACE root handle 1: cake 2>/dev/null; then
-            # fw MARK steering only works on the classful prio tree below; under
-            # CAKE the mark is inert (kept so both paths share one filter set).
-            tc filter add dev $IFACE parent 1: protocol ip prio 1 handle 0x40000000/0x40000000 fw flowid 1:1 2>/dev/null
-            tc filter add dev $IFACE parent 1: protocol ipv6 prio 1 handle 0x40000000/0x40000000 fw flowid 1:1 2>/dev/null
-            tc filter add dev $IFACE parent 1: protocol ip prio 2 u32 match ip tos 0xb8 0xfc flowid 1:1 2>/dev/null
-            echo "CAKE $IFACE"
-        else
-            echo "QDISCFAIL $IFACE"
+        if tc qdisc show dev "$IFACE" root 2>/dev/null | grep -q 'qdisc prio 1:'; then
+            tc qdisc del dev "$IFACE" root 2>/dev/null
         fi
-    else
-        if tc qdisc add dev $IFACE root handle 1: prio bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1 2>/dev/null; then
-            tc qdisc add dev $IFACE parent 1:1 handle 10: fq_codel quantum 1514 limit $LIMIT flows $FLOWS interval $INTERVAL target $TARGET noecn 2>/dev/null
-            tc qdisc add dev $IFACE parent 1:2 handle 20: fq_codel quantum 1514 limit $LIMIT flows $FLOWS interval 100ms target 5ms noecn 2>/dev/null
-            tc qdisc add dev $IFACE parent 1:3 handle 30: fq_codel quantum 1514 limit $((LIMIT * 4)) flows $FLOWS interval 100ms target 10ms noecn 2>/dev/null
-            tc filter add dev $IFACE parent 1: protocol ip prio 1 handle 0x40000000/0x40000000 fw flowid 1:1 2>/dev/null
-            tc filter add dev $IFACE parent 1: protocol ipv6 prio 1 handle 0x40000000/0x40000000 fw flowid 1:1 2>/dev/null
-            tc filter add dev $IFACE parent 1: protocol ip prio 2 u32 match ip tos 0xb8 0xfc flowid 1:1 2>/dev/null
-            tc filter add dev $IFACE parent 1: protocol ip prio 3 u32 match ip protocol 6 0xff match u8 0x10 0xff at 33 flowid 1:1 2>/dev/null
-            echo "FQCODEL $IFACE $LIMIT $TARGET"
-        else
-            echo "QDISCFAIL $IFACE"
-        fi
+        echo "QDISCFAIL $IFACE (${REASON:-tc could not be executed})"
     fi
 fi

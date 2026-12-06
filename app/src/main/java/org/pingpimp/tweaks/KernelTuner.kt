@@ -422,17 +422,15 @@ class KernelTuner(
         }
     }
 
-    /** CAKE when the kernel has it, otherwise a three-band prio tree with fq_codel leaves. */
+    /** CAKE, then root fq_codel, then a three-band prio tree; surface kernel refusals on failure. */
     suspend fun initTrafficControl(activity: String, fqLimit: Int = 1000, fqFlows: Int = 1024) {
         val out = scripts.run("tc.sh", activity, fqLimit.toString(), fqFlows.toString(), timeoutMs = 30_000L).output
         val line = out.lineSequence().firstOrNull { it.startsWith("CAKE") || it.startsWith("FQCODEL") || it.startsWith("NOIFACE") || it.startsWith("QDISCFAIL") }
         when {
             line == null -> log.add("Traffic control failed", LogStatus.FAILED)
-            // Offline is not an error: the daemon re-applies the shaper the
-            // moment adapt() sees a default route again (the shaping key is
-            // reset when the route disappears).
+            // Offline is not an error: re-apply when connectivity returns.
             line.startsWith("NOIFACE") -> log.add("Traffic control: no active interface yet, will be applied when the network comes up", LogStatus.INFO)
-            line.startsWith("QDISCFAIL") -> log.add("Traffic control: kernel rejected the qdisc on ${line.removePrefix("QDISCFAIL ").trim()}", LogStatus.FAILED)
+            line.startsWith("QDISCFAIL") -> log.add("Traffic control: kernel rejected every shaper on ${line.removePrefix("QDISCFAIL ").trim()}", LogStatus.FAILED)
             line.startsWith("CAKE") -> log.add("Applied CAKE on ${line.removePrefix("CAKE ")} (mode: $activity)")
             else -> log.add("Applied fq_codel on ${line.removePrefix("FQCODEL ")} (mode: $activity)")
         }

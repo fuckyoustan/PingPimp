@@ -143,6 +143,25 @@ pub fn run_quiet(cmd: &str, args: &[&str]) -> Option<(i32, String)> {
     Some((code, String::from_utf8_lossy(&out.stdout).into_owned()))
 }
 
+/// Runs `cmd` with args, capturing stderr as well: unlike [run_quiet] the
+/// kernel/tool refusal text survives, which is the difference between a
+/// "failed" log line and one that names the reason. Returns
+/// (exit_code, stdout, stderr).
+pub fn run_capture(cmd: &str, args: &[&str]) -> Option<(i32, String, String)> {
+    let out = Command::new(cmd)
+        .args(args)
+        .stdin(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .ok()?;
+    let code = out.status.code().unwrap_or(-1);
+    Some((
+        code,
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    ))
+}
+
 /// PATH lookup plus the standard Android tool locations, so `command -v`
 /// semantics survive shells with a stripped PATH.
 pub fn tool_path(tool: &str) -> Option<String> {

@@ -11,8 +11,8 @@
 
 use crate::route;
 use crate::util::{
-    cpu_max_freqs, list_dir_names, mask_hex, parse_cpu_list, read_trim, run_quiet, tool_exists,
-    write_sys,
+    cpu_max_freqs, list_dir_names, mask_hex, parse_cpu_list, read_trim, run_capture, run_quiet,
+    tool_exists, write_sys,
 };
 
 // ---------------------------------------------------------------------------
@@ -325,6 +325,20 @@ fn hw_restore() -> i32 {
 // tc.sh - CAKE / fq_codel shaping on the default-route interface
 // ---------------------------------------------------------------------------
 
+/// Token after "dev" of `ip route get` output (field 5 is NOT the interface:
+/// it is the gateway, table number or source IP depending on the route).
+pub fn parse_route_get_iface(text: &str) -> String {
+    let toks: Vec<&str> = text.split_whitespace().collect();
+    for (i, t) in toks.iter().enumerate() {
+        if *t == "dev" {
+            if let Some(n) = toks.get(i + 1) {
+                return n.to_string();
+            }
+        }
+    }
+    String::new()
+}
+
 fn is_ap_iface(iface: &str) -> bool {
     let out = run_quiet("iw", &["dev", iface, "info"]).map(|(_, s)| s).unwrap_or_default();
     matches!(
@@ -337,15 +351,42 @@ fn tc(args: &[&str]) -> bool {
     run_quiet("tc", args).map(|(c, _)| c == 0).unwrap_or(false)
 }
 
+/// Keep the first diagnostic line from failed tc operations.
+fn tc_cap(args: &[&str], last_err: &mut String) -> bool {
+    match run_capture("tc", args) {
+        Some((0, _, _)) => true,
+        Some((_, _, stderr)) => {
+            *last_err = stderr.lines().map(str::trim).find(|s| !s.is_empty()).unwrap_or("").to_string();
+            false
+        }
+        None => {
+            *last_err = "tc could not be executed".to_string();
+            false
+        }
+    }
+}
+
+fn root_is_ours(iface: &str, kind: &str) -> bool {
+    run_quiet("tc", &["qdisc", "show", "dev", iface, "root"])
+        .map(|(_, output)| output.contains(&format!("qdisc {kind} 1:")))
+        .unwrap_or(false)
+}
+
+fn add_mark_filters(iface: &str) {
+    let _ = tc(&["filter", "add", "dev", iface, "parent", "1:", "protocol", "ip", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
+    let _ = tc(&["filter", "add", "dev", iface, "parent", "1:", "protocol", "ipv6", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
+    let _ = tc(&["filter", "add", "dev", iface, "parent", "1:", "protocol", "ip", "prio", "2", "u32", "match", "ip", "tos", "0xb8", "0xfc", "flowid", "1:1"]);
+}
+
 pub fn cmd_tc(args: &[&str]) -> i32 {
     let act = args.first().copied().unwrap_or("default");
     let limit: u32 = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(1000);
     let flows: u32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1024);
 
-    // Rule-based default-route lookup (netlink chain, see route.rs): the
-    // kernel answer includes Android's per-network tables, which the plain
-    // /proc/net/route read could never see.
-    let iface = route::default_iface();
+    let out = run_quiet("ip", &["route", "get", "1.1.1.1"])
+        .map(|(_, s)| s)
+        .unwrap_or_default();
+    let iface = parse_route_get_iface(&out);
     if iface.is_empty() || is_ap_iface(&iface) {
         println!("NOIFACE");
         return 0;
@@ -357,44 +398,42 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         (limit.to_string(), flows.to_string(), "100ms", "5ms")
     };
 
-    let _ = tc(&["qdisc", "del", "dev", &iface, "root"]);
-    let has_cake = tc(&["qdisc", "add", "dev", "lo", "root", "cake"]);
-    if has_cake {
-        let _ = tc(&["qdisc", "del", "dev", "lo", "root"]);
+    let ifr = iface.as_str();
+    let mut err = String::new();
+    let cake_variants: [&[&str]; 3] = [&["diffserv4", "nat"], &["nat"], &[]];
+    for variant in cake_variants {
+        let mut cmd = vec!["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "cake"];
+        cmd.extend_from_slice(variant);
+        if tc_cap(&cmd, &mut err) {
+            add_mark_filters(ifr);
+            println!("CAKE {iface}");
+            return 0;
+        }
     }
 
-    if has_cake {
-        // diffserv (not besteffort) so DSCP 46 marks land in the priority
-        // tin; no bandwidth keyword: flow isolation + AQM unshaped.
-        let added = tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "cake", "diffserv4", "nat"])
-            || tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "cake", "nat"])
-            || tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "cake"]);
-        if !added {
-            println!("QDISCFAIL {iface}");
-            return 0;
-        }
-        // fw MARK steering only works on the classful prio tree; under CAKE
-        // the mark is inert (kept so both paths share one filter set).
-        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ip", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
-        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ipv6", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
-        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ip", "prio", "2", "u32", "match", "ip", "tos", "0xb8", "0xfc", "flowid", "1:1"]);
-        println!("CAKE {iface}");
-    } else {
-        let band3_limit = limit.saturating_mul(4).to_string();
-        let added = tc(&["qdisc", "add", "dev", &iface, "root", "handle", "1:", "prio", "bands", "3", "priomap", "1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1"]);
-        if !added {
-            println!("QDISCFAIL {iface}");
-            return 0;
-        }
-        let _ = tc(&["qdisc", "add", "dev", &iface, "parent", "1:1", "handle", "10:", "fq_codel", "quantum", "1514", "limit", &limit_s, "flows", &flows_s, "interval", interval, "target", target, "noecn"]);
-        let _ = tc(&["qdisc", "add", "dev", &iface, "parent", "1:2", "handle", "20:", "fq_codel", "quantum", "1514", "limit", &limit_s, "flows", &flows_s, "interval", "100ms", "target", "5ms", "noecn"]);
-        let _ = tc(&["qdisc", "add", "dev", &iface, "parent", "1:3", "handle", "30:", "fq_codel", "quantum", "1514", "limit", &band3_limit, "flows", &flows_s, "interval", "100ms", "target", "10ms", "noecn"]);
-        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ip", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
-        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ipv6", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
-        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ip", "prio", "2", "u32", "match", "ip", "tos", "0xb8", "0xfc", "flowid", "1:1"]);
-        let _ = tc(&["filter", "add", "dev", &iface, "parent", "1:", "protocol", "ip", "prio", "3", "u32", "match", "ip", "protocol", "6", "0xff", "match", "u8", "0x10", "0xff", "at", "33", "flowid", "1:1"]);
+    let fq = ["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "fq_codel", "quantum", "1514", "limit", limit_s.as_str(), "flows", flows_s.as_str(), "interval", interval, "target", target, "noecn"];
+    if tc_cap(&fq, &mut err) {
+        add_mark_filters(ifr);
         println!("FQCODEL {iface} {limit_s} {target}");
+        return 0;
     }
+
+    let prio = ["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "prio", "bands", "3", "priomap", "1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1"];
+    if tc_cap(&prio, &mut err) {
+        let leaf1 = ["qdisc", "add", "dev", ifr, "parent", "1:1", "handle", "10:", "fq_codel", "quantum", "1514", "limit", limit_s.as_str(), "flows", flows_s.as_str(), "interval", interval, "target", target, "noecn"];
+        if tc_cap(&leaf1, &mut err) {
+            let band3_limit = limit.saturating_mul(4).to_string();
+            let _ = tc(&["qdisc", "add", "dev", ifr, "parent", "1:2", "handle", "20:", "fq_codel", "quantum", "1514", "limit", limit_s.as_str(), "flows", flows_s.as_str(), "interval", "100ms", "target", "5ms", "noecn"]);
+            let _ = tc(&["qdisc", "add", "dev", ifr, "parent", "1:3", "handle", "30:", "fq_codel", "quantum", "1514", "limit", band3_limit.as_str(), "flows", flows_s.as_str(), "interval", "100ms", "target", "10ms", "noecn"]);
+            add_mark_filters(ifr);
+            let _ = tc(&["filter", "add", "dev", ifr, "parent", "1:", "protocol", "ip", "prio", "3", "u32", "match", "ip", "protocol", "6", "0xff", "match", "u8", "0x10", "0xff", "at", "33", "flowid", "1:1"]);
+            println!("FQCODEL {iface} {limit_s} {target}");
+            return 0;
+        }
+        if root_is_ours(ifr, "prio") { let _ = tc(&["qdisc", "del", "dev", ifr, "root"]); }
+    }
+    let reason = if err.is_empty() { "no diagnostics".to_string() } else { err };
+    println!("QDISCFAIL {iface} ({reason})");
     0
 }
 
@@ -412,7 +451,7 @@ pub fn cmd_tclear() -> i32 {
         let out = run_quiet("tc", &["qdisc", "show", "dev", &n, "root"])
             .map(|(_, s)| s)
             .unwrap_or_default();
-        if !(out.contains("qdisc cake 1:") || out.contains("qdisc prio 1:")) {
+        if !(out.contains("qdisc cake 1:") || out.contains("qdisc prio 1:") || out.contains("qdisc fq_codel 1:")) {
             continue;
         }
         if tc(&["qdisc", "del", "dev", &n, "root"]) {
@@ -515,6 +554,16 @@ mod tests {
     fn iw_type_of_info() {
         let text = "Interface ap0\n\tifindex 6\n\twdev 0x100000001\n\taddr 02:..\n\ttype AP\n\tchannel 6";
         assert_eq!(parse_iw_type(text).as_deref(), Some("AP"));
+    }
+
+    #[test]
+    fn route_get_dev_token() {
+        let text = "1.1.1.1 via 192.168.43.1 dev wlan0 table main src 192.168.43.123 uid 0";
+        assert_eq!(parse_route_get_iface(text), "wlan0");
+        assert_eq!(parse_route_get_iface("1.1.1.1 dev rmnet_data0"), "rmnet_data0");
+        assert_eq!(parse_route_get_iface(""), "");
+        // Field 5 is the gateway, not the interface.
+        assert_eq!(parse_route_get_iface("x via 10.0.0.1 dev eth1"), "eth1");
     }
 
     #[test]

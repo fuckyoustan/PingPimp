@@ -3,8 +3,9 @@
 # association and DHCP path of its tethered clients. Without iw the AP
 # interfaces cannot be seen, so wlan*/ap*/swlan*/p2p* are left untouched too
 # instead of the hotspot protection quietly dying.
-# Only qdisc trees this app built (cake/prio with handle 1:) are removed:
-# foreign root qdiscs (vendor mq, fq, fq_codel defaults) stay in place.
+# Only qdisc trees this app built (cake/prio/fq_codel with handle 1:) are
+# removed: foreign root qdiscs (vendor mq, fq, fq_codel defaults) stay in
+# place.
 APS=""
 if command -v iw >/dev/null 2>&1; then
     APS=$(iw dev 2>/dev/null | awk '
@@ -26,7 +27,7 @@ for p in /sys/class/net/*; do
     n="${p##*/}"
     [ "$n" = "lo" ] && continue
     skip_iface "$n" && continue
-    tc qdisc show dev "$n" root 2>/dev/null | grep -qE 'qdisc (cake|prio) 1:' || continue
+    tc qdisc show dev "$n" root 2>/dev/null | grep -qE 'qdisc (cake|prio|fq_codel) 1:' || continue
     tc qdisc del dev "$n" root 2>/dev/null && CLEARED=$((CLEARED + 1))
 done
 echo "CLEARED $CLEARED"
