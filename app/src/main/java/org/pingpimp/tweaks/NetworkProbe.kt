@@ -49,9 +49,14 @@ class NetworkProbe(
 
     /** Interface carrying the default route, or null when offline. */
     suspend fun defaultInterface(): String? {
-        // /proc/net/route parsed in Rust: zero spawns (was `ip route get`).
+        // Rule-based netlink lookup in the Rust binary (see route.rs): zero
+        // spawns and it sees Android's per-network tables. Only a non-empty
+        // answer counts - an empty one (binary crashed, timed out, or truly
+        // offline) must fall through to the shell instead of being reported
+        // as "offline" like it used to.
         native?.run("route")?.let { r ->
-            return r.output.trim().lineSequence().firstOrNull { it.isNotEmpty() }
+            val first = r.output.trim().lineSequence().firstOrNull { it.isNotEmpty() }
+            if (first != null) return first
         }
         val out = shell.run("ip route get 1.1.1.1 2>/dev/null").output
         val tokens = out.trim().split(Regex("\\s+"))
