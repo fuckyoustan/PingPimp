@@ -80,6 +80,11 @@ class AdaptiveEngine(
             if (profile != null) kernel.clearTrafficControl()
             profile = null
             pendingProfile = null
+            // The qdisc was just torn down (or never existed): forget the
+            // shaping key too, or a reconnect with the same
+            // activity/profile/iface combination would look "already shaped"
+            // and never rebuild it.
+            lastTcKey = null
             _status.value = EngineStatus(autoActivity = activity)
             return
         }
