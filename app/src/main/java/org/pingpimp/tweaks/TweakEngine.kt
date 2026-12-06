@@ -34,8 +34,17 @@ class TweakEngine(
     /** Set by the activity: the heavy adaptive probes only run while its UI is visible. */
     @Volatile private var hostVisible = false
 
+    /**
+     * A visibility wake: [setHostVisible] pokes this when the app comes back
+     * to the screen, and the daemon loop cuts its inter-tick sleep short so
+     * the connection card, the Smart Auto notification and the profile all
+     * refresh immediately instead of up to a minute later.
+     */
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+
     fun setHostVisible(visible: Boolean) {
         hostVisible = visible
+        if (visible) wake.trySend(Unit)
     }
 
     val status = adaptive.status
@@ -235,6 +244,7 @@ class TweakEngine(
         var tick = 0
         var changePending = false
         var nextIdleProbe = 0L
+        var adaptNow = false
         log.add("Daemon started", LogStatus.INFO)
         try {
             while (true) {
@@ -272,7 +282,7 @@ class TweakEngine(
                 }
                 tick++
                 val adaptEvery = if (visible) 3 else 4
-                if (tick % adaptEvery == 0) {
+                if (adaptNow || tick % adaptEvery == 0) {
                     // Measurement runs OUTSIDE the engine lock so a ping never
                     // blocks user toggles (and vice versa); only the tweak
                     // application below takes the lock.
@@ -283,13 +293,18 @@ class TweakEngine(
                 // heaviest probe in the loop: every 30 s is plenty for
                 // Smart Auto and halves those process/memory spikes.
                 val detectEvery = if (visible) 2 else 1
-                if (config.autoMode && tick % detectEvery == 0) {
+                if (config.autoMode && (adaptNow || tick % detectEvery == 0)) {
                     lock.withLock { adaptive.detect() }
                 }
                 // Rules can vanish (netd/iptables flush on some ROMs): a
                 // cheap -C check every ~150 s re-installs what went missing.
                 if (tick % 10 == 0) lock.withLock { firewall.verifyIsolation(config.isolated) }
-                delay(if (visible) TICK_MS else BACKGROUND_TICK_MS)
+                // Sleep between ticks; a visibility wake (the app just came
+                // back to the screen) cuts the wait short and forces one
+                // immediate adapt/detect pass on the next iteration.
+                val woken = withTimeoutOrNull(if (visible) TICK_MS else BACKGROUND_TICK_MS) { wake.receive() } != null
+                adaptNow = woken && hostVisible
+                if (adaptNow) tick = 0
             }
         } catch (e: CancellationException) {
             log.add("Daemon stopped", LogStatus.INFO)
@@ -304,6 +319,11 @@ class TweakEngine(
         delay(3000)
         probe.refreshOperator()
         dns.sync(config)
+        // The cached measurement may be hours old after a screen-off idle
+        // stretch: refresh it (measureHealth only re-probes when the cache is
+        // stale) so the profile decision for the new network is not based on
+        // the previous network's ping times.
+        adaptive.measureHealth()
         lock.withLock { adaptive.adapt(config, snap.vpn, snap.ap) }
     }
 
