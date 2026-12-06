@@ -337,18 +337,40 @@ fn tc(args: &[&str]) -> bool {
     run_quiet("tc", args).map(|(c, _)| c == 0).unwrap_or(false)
 }
 
-/// Keep the first diagnostic line from failed tc operations.
-fn tc_cap(args: &[&str], last_err: &mut String) -> bool {
+/// Record the first diagnostic line of every failed tc stage, tagged with the
+/// stage name. The old single-slot buffer kept overwriting itself, so the
+/// QDISCFAIL line only ever named the kernel's last refusal (the final
+/// fallback) and hid why the earlier shapers were rejected.
+fn tc_cap(args: &[&str], stage: &'static str, diags: &mut Vec<(&'static str, String)>) -> bool {
     match run_capture("tc", args) {
         Some((0, _, _)) => true,
         Some((_, _, stderr)) => {
-            *last_err = stderr.lines().map(str::trim).find(|s| !s.is_empty()).unwrap_or("").to_string();
+            let first = stderr.lines().map(str::trim).find(|s| !s.is_empty()).unwrap_or("");
+            diags.push((stage, first.to_string()));
             false
         }
         None => {
-            *last_err = "tc could not be executed".to_string();
+            diags.push((stage, "tc could not be executed".to_string()));
             false
         }
+    }
+}
+
+/// One "stage: reason" entry per distinct kernel refusal, joined for QDISCFAIL.
+/// Identical reasons (the three CAKE variants usually fail alike) collapse to
+/// the first stage that hit them.
+fn diag_summary(diags: &[(&'static str, String)]) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    for (stage, reason) in diags {
+        if reason.is_empty() || parts.iter().any(|p| p.ends_with(reason.as_str())) {
+            continue;
+        }
+        parts.push(format!("{stage}: {reason}"));
+    }
+    if parts.is_empty() {
+        "no diagnostics".to_string()
+    } else {
+        parts.join(" | ")
     }
 }
 
@@ -387,12 +409,16 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
     };
 
     let ifr = iface.as_str();
-    let mut err = String::new();
-    let cake_variants: [&[&str]; 3] = [&["diffserv4", "nat"], &["nat"], &[]];
-    for variant in cake_variants {
+    let mut diags: Vec<(&'static str, String)> = Vec::new();
+    let cake_variants: [(&[&str], &'static str); 3] = [
+        (&["diffserv4", "nat"], "cake/diffserv4+nat"),
+        (&["nat"], "cake/nat"),
+        (&[], "cake"),
+    ];
+    for (variant, stage) in cake_variants {
         let mut cmd = vec!["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "cake"];
         cmd.extend_from_slice(variant);
-        if tc_cap(&cmd, &mut err) {
+        if tc_cap(&cmd, stage, &mut diags) {
             add_mark_filters(ifr);
             println!("CAKE {iface}");
             return 0;
@@ -400,16 +426,21 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
     }
 
     let fq = ["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "fq_codel", "quantum", "1514", "limit", limit_s.as_str(), "flows", flows_s.as_str(), "interval", interval, "target", target, "noecn"];
-    if tc_cap(&fq, &mut err) {
+    if tc_cap(&fq, "fq_codel", &mut diags) {
         add_mark_filters(ifr);
         println!("FQCODEL {iface} {limit_s} {target}");
         return 0;
     }
 
-    let prio = ["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "prio", "bands", "3", "priomap", "1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1"];
-    if tc_cap(&prio, &mut err) {
+    // The priomap must reach tc as 16 separate argv tokens: tc reads one
+    // number per argument, so a single "1 2 2 ..." argument fails get_u8()
+    // with `Illegal "priomap" element` and the prio tree never even reaches
+    // the kernel. 16 tokens mirror the (working) tc.sh invocation exactly.
+    let prio = ["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "prio", "bands", "3", "priomap",
+        "1", "2", "2", "2", "1", "2", "0", "0", "1", "1", "1", "1", "1", "1", "1", "1"];
+    if tc_cap(&prio, "prio", &mut diags) {
         let leaf1 = ["qdisc", "add", "dev", ifr, "parent", "1:1", "handle", "10:", "fq_codel", "quantum", "1514", "limit", limit_s.as_str(), "flows", flows_s.as_str(), "interval", interval, "target", target, "noecn"];
-        if tc_cap(&leaf1, &mut err) {
+        if tc_cap(&leaf1, "prio.leaf", &mut diags) {
             let band3_limit = limit.saturating_mul(4).to_string();
             let _ = tc(&["qdisc", "add", "dev", ifr, "parent", "1:2", "handle", "20:", "fq_codel", "quantum", "1514", "limit", limit_s.as_str(), "flows", flows_s.as_str(), "interval", "100ms", "target", "5ms", "noecn"]);
             let _ = tc(&["qdisc", "add", "dev", ifr, "parent", "1:3", "handle", "30:", "fq_codel", "quantum", "1514", "limit", band3_limit.as_str(), "flows", flows_s.as_str(), "interval", "100ms", "target", "10ms", "noecn"]);
@@ -420,8 +451,7 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         }
         if root_is_ours(ifr, "prio") { let _ = tc(&["qdisc", "del", "dev", ifr, "root"]); }
     }
-    let reason = if err.is_empty() { "no diagnostics".to_string() } else { err };
-    println!("QDISCFAIL {iface} ({reason})");
+    println!("QDISCFAIL {iface} ({})", diag_summary(&diags));
     0
 }
 
@@ -531,7 +561,7 @@ mod tests {
 
     #[test]
     fn iw_pairs() {
-        let text = "phy#0\n\tInterface wlan0\n\t\tifindex 2\n\t\twdev 0x1\n\t\ttype managed\n\t\tchannel 1 (2412 MHz)\n\tInterface ap0\n\t\tifindex 6\n\t\ttype AP\n";
+        let text = "phy#0\n\tInterface wlan0\n\t\tifindex 2\n\t\twdev 0x1\n\t\ttype managed\n\t\tchannel 1 (2412 MHz)\nInterface ap0\n\t\tifindex 6\n\t\ttype AP\n";
         let pairs = parse_iw_pairs(text);
         assert_eq!(pairs.len(), 2);
         assert_eq!(pairs[0], ("wlan0".into(), "managed".into()));
@@ -567,5 +597,20 @@ mod tests {
         assert!(no_iw.skip("wlan0", is_wlan));
         assert!(no_iw.skip("swlan0", is_wlan_like));
         assert!(!no_iw.skip("rmnet_data0", is_wlan_like));
+    }
+
+    #[test]
+    fn qdiscfail_summary_one_entry_per_distinct_reason() {
+        let diags = vec![
+            ("cake/diffserv4+nat", "Specified qdisc kind is unknown".to_string()),
+            ("cake/nat", "Specified qdisc kind is unknown".to_string()),
+            ("cake", "Specified qdisc kind is unknown".to_string()),
+            ("fq_codel", "RTNETLINK answers: Invalid argument".to_string()),
+            ("prio", "Illegal \"priomap\" element".to_string()),
+        ];
+        assert_eq!(
+            diag_summary(&diags),
+            "cake/diffserv4+nat: Specified qdisc kind is unknown | fq_codel: RTNETLINK answers: Invalid argument | prio: Illegal \"priomap\" element"
+        );
     }
 }

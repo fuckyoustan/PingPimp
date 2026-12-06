@@ -14,8 +14,9 @@
 # qdisc already (vendor mq, kernel default), a handle-0 default can never
 # be deleted ("Cannot delete qdisc with handle of zero"), and plain `add`
 # then fails with EEXIST - the old del-then-add pair reported QDISCFAIL on
-# exactly those devices. On failure the kernel's refusal line is echoed so
-# the app log names the reason instead of just "failed".
+# exactly those devices. On failure the kernel's refusal lines are collected
+# (consecutive duplicates collapsed) so the app log names every reason the
+# chain hit instead of just "failed".
 IFACE=$(ip route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit }}')
 ap_iface() {
     T=$(iw dev "$1" info 2>/dev/null | awk '$1 == "type" { print $2; exit }')
@@ -30,10 +31,15 @@ else
     else
         LIMIT="$2"; FLOWS="$3"; INTERVAL=100ms; TARGET=5ms
     fi
-    REASON=""
+    REASONS=""
+    LASTR=""
     try_tc() {
         if ERR=$(tc qdisc "$@" 2>&1); then return 0; fi
         REASON=$(printf '%s\n' "$ERR" | awk 'NF { sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print; exit }')
+        if [ -n "$REASON" ] && [ "$REASON" != "$LASTR" ]; then
+            REASONS="$REASONS${REASONS:+ | }$REASON"
+        fi
+        LASTR="$REASON"
         return 1
     }
     mark_filters() {
@@ -60,6 +66,6 @@ else
         if tc qdisc show dev "$IFACE" root 2>/dev/null | grep -q 'qdisc prio 1:'; then
             tc qdisc del dev "$IFACE" root 2>/dev/null
         fi
-        echo "QDISCFAIL $IFACE (${REASON:-tc could not be executed})"
+        echo "QDISCFAIL $IFACE (${REASONS:-tc could not be executed})"
     fi
 fi
