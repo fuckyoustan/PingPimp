@@ -14,9 +14,11 @@
 # qdisc already (vendor mq, kernel default), a handle-0 default can never
 # be deleted ("Cannot delete qdisc with handle of zero"), and plain `add`
 # then fails with EEXIST - the old del-then-add pair reported QDISCFAIL on
-# exactly those devices. On failure the kernel's refusal lines are collected
-# (consecutive duplicates collapsed) so the app log names every reason the
-# chain hit instead of just "failed".
+# exactly those devices. On failure every attempt records its stage plus the
+# kernel's first refusal line; the merge at QDISCFAIL time emits one entry
+# per distinct refusal with the stages that hit it joined ("cake|fq_codel|
+# prio: RTNETLINK answers: ..."), mirroring the Rust binary's diag_summary,
+# so the log shows the whole chain ran instead of just the first stage.
 IFACE=$(ip route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit }}')
 ap_iface() {
     T=$(iw dev "$1" info 2>/dev/null | awk '$1 == "type" { print $2; exit }')
@@ -31,15 +33,14 @@ else
     else
         LIMIT="$2"; FLOWS="$3"; INTERVAL=100ms; TARGET=5ms
     fi
-    REASONS=""
-    LASTR=""
+    # One "<stage><TAB><first stderr line>" per failed attempt.
+    ATTEMPTS=""
     try_tc() {
+        STAGE="$1"; shift
         if ERR=$(tc qdisc "$@" 2>&1); then return 0; fi
         REASON=$(printf '%s\n' "$ERR" | awk 'NF { sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print; exit }')
-        if [ -n "$REASON" ] && [ "$REASON" != "$LASTR" ]; then
-            REASONS="$REASONS${REASONS:+ | }$REASON"
-        fi
-        LASTR="$REASON"
+        ATTEMPTS="$ATTEMPTS$STAGE	${REASON:-tc could not be executed}
+"
         return 1
     }
     mark_filters() {
@@ -47,16 +48,16 @@ else
         tc filter add dev "$IFACE" parent 1: protocol ipv6 prio 1 handle 0x40000000/0x40000000 fw flowid 1:1 2>/dev/null
         tc filter add dev "$IFACE" parent 1: protocol ip prio 2 u32 match ip tos 0xb8 0xfc flowid 1:1 2>/dev/null
     }
-    if try_tc replace dev "$IFACE" root handle 1: cake diffserv4 nat || \
-       try_tc replace dev "$IFACE" root handle 1: cake nat || \
-       try_tc replace dev "$IFACE" root handle 1: cake; then
+    if try_tc cake/diffserv4+nat replace dev "$IFACE" root handle 1: cake diffserv4 nat || \
+       try_tc cake/nat replace dev "$IFACE" root handle 1: cake nat || \
+       try_tc cake replace dev "$IFACE" root handle 1: cake; then
         mark_filters
         echo "CAKE $IFACE"
-    elif try_tc replace dev "$IFACE" root handle 1: fq_codel quantum 1514 limit "$LIMIT" flows "$FLOWS" interval "$INTERVAL" target "$TARGET" noecn; then
+    elif try_tc fq_codel replace dev "$IFACE" root handle 1: fq_codel quantum 1514 limit "$LIMIT" flows "$FLOWS" interval "$INTERVAL" target "$TARGET" noecn; then
         mark_filters
         echo "FQCODEL $IFACE"
-    elif try_tc replace dev "$IFACE" root handle 1: prio bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1 && \
-         try_tc add dev "$IFACE" parent 1:1 handle 10: fq_codel quantum 1514 limit "$LIMIT" flows "$FLOWS" interval "$INTERVAL" target "$TARGET" noecn; then
+    elif try_tc prio replace dev "$IFACE" root handle 1: prio bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1 && \
+         try_tc prio.leaf add dev "$IFACE" parent 1:1 handle 10: fq_codel quantum 1514 limit "$LIMIT" flows "$FLOWS" interval "$INTERVAL" target "$TARGET" noecn; then
         tc qdisc add dev "$IFACE" parent 1:2 handle 20: fq_codel quantum 1514 limit "$LIMIT" flows "$FLOWS" interval 100ms target 5ms noecn 2>/dev/null
         tc qdisc add dev "$IFACE" parent 1:3 handle 30: fq_codel quantum 1514 limit $((LIMIT * 4)) flows "$FLOWS" interval 100ms target 10ms noecn 2>/dev/null
         mark_filters
@@ -66,6 +67,20 @@ else
         if tc qdisc show dev "$IFACE" root 2>/dev/null | grep -q 'qdisc prio 1:'; then
             tc qdisc del dev "$IFACE" root 2>/dev/null
         fi
-        echo "QDISCFAIL $IFACE (${REASONS:-tc could not be executed})"
+        REASONS=$(printf '%s' "$ATTEMPTS" | awk -F'\t' '
+            # Stages that hit the same refusal share one entry; each stage
+            # label occurs at most once per run, so no duplicate check is
+            # needed on the join.
+            { stage = $1; reason = $2
+              hit = 0
+              for (i = 1; i <= n; i++) {
+                  if (r[i] == reason) { s[i] = s[i] "|" stage; hit = 1; break }
+              }
+              if (!hit) { n++; s[n] = stage; r[n] = reason } }
+            END { line = ""
+                  for (i = 1; i <= n; i++) line = line (line == "" ? "" : " | ") s[i] ": " r[i]
+                  print line }')
+        [ -n "$REASONS" ] || REASONS="tc could not be executed"
+        echo "QDISCFAIL $IFACE ($REASONS)"
     fi
 fi
