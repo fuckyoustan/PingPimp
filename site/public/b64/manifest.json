@@ -1,0 +1,5 @@
+{
+  "favicon.ico": "b64/favicon.ico.b64",
+  "icon-192.png": "b64/icon-192.png.b64",
+  "apple-touch-icon.png": "b64/apple-touch-icon.png.b64"
+}

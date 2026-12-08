@@ -30,6 +30,11 @@ jobs:
       pages_enabled: ${{ steps.pagescheck.outputs.enabled }}
     steps:
       - uses: actions/checkout@v4
+      - name: Materialize favicon files from base64 sidecars
+        # favicon.ico / icon-192.png / apple-touch-icon.png are committed
+        # as base64 sidecars (site/public/b64/) so binary files never have
+        # to travel through text-only tooling; decoded before every build.
+        run: python3 site/scripts/decode_icons.py
       - uses: actions/configure-pages@v5
         continue-on-error: true
         with:

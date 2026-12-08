@@ -12,7 +12,10 @@ site/
 ├── astro.config.mjs        # site + base URL, styles inlined like the original
 ├── public/                 # copied to dist/ as-is
 │   ├── img/                # app screenshots (lossless WebP)
-│   ├── favicon.svg
+│   ├── b64/                # favicon set as base64 sidecars, decoded at build
+│   ├── favicon.ico         # the app icon, 16/32/48
+│   ├── icon-192.png        # the app icon, 192x192
+│   ├── apple-touch-icon.png# the app icon, 180x180
 │   ├── og.png              # Open Graph card (1200x630)
 │   └── robots.txt
 └── src/
@@ -60,6 +63,23 @@ When the app screenshots change, re-export the PNGs into `screenshot/`
 and regenerate the WebP files (for example with
 `cwebp -lossless screenshot/1.png -o public/img/s1.webp`), then update the
 `shots` list in `src/data/site.js` if labels or order changed.
+
+## Site icon
+
+The favicon set (`favicon.ico`, `icon-192.png`, `apple-touch-icon.png`) is
+the flattened PingPimp app icon. The binaries are committed as base64
+sidecars in `public/b64/` and materialized by
+`site/scripts/decode_icons.py` during the CI build (the workflow runs it
+right after checkout, before `npm run build`), so no binary file ever has
+to travel through text-only tooling.
+
+To swap the icon, replace the sidecars, for example:
+
+```bash
+base64 icon-192.png | fold -w 76 > site/public/b64/icon-192.png.b64
+```
+
+Update `b64/manifest.json` only if the file names change.
 
 ## Deploying
 
