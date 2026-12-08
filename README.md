@@ -25,16 +25,6 @@
 | ![Home](screenshot/1.png) | ![Tweaks](screenshot/2.png) | ![Merge](screenshot/3.png) |
 | ![Apps](screenshot/4.png) | ![Settings](screenshot/5.png) | ![Info](screenshot/6.png) |
 
-## Website
-The landing page lives in [`site/`](site/), built with [Astro](https://astro.build) from the v2 design
-(Material 3 Expressive, light/dark, zero client framework, fully static output). It deploys
-automatically to GitHub Pages whenever `site/**` or `screenshot/**` changes
-([workflow](.github/workflows/site.yml)).
-
-**Live:** <https://fuckyoustan.github.io/PingPimp/>
-
-Preview locally: `cd site && npm install && npm run dev`
-
 ## PingPimp vs The Rest
 
 | Feature | PingPimp | Other tweak apps |
