@@ -1,8 +1,11 @@
 name: Site
 
 # Builds the Astro site in site/ and publishes it to GitHub Pages.
-# configure-pages creates the Pages site on the first run, so no manual
-# setup in repo settings is needed.
+# configure-pages tries to create the Pages site automatically, but the
+# workflow token is not allowed to (site creation is admin-only), so the
+# pagescheck step notices that and skips the run with a friendly notice
+# until the owner enables Pages once: Settings > Pages > Source "GitHub
+# Actions". After that every run deploys.
 
 on:
   push:
@@ -23,30 +26,47 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      pages_enabled: ${{ steps.pagescheck.outputs.enabled }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+        continue-on-error: true
         with:
-          # Create the Pages site automatically on the first run;
-          # afterwards this only reads the config.
           enablement: true
+      - name: Check that GitHub Pages is enabled
+        id: pagescheck
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" >/dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Pages not enabled yet::Open Settings > Pages, set Source to 'GitHub Actions', then re-run this workflow to publish the site."
+          fi
       - uses: actions/setup-node@v4
+        if: steps.pagescheck.outputs.enabled == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: site/package-lock.json
       - name: Install
+        if: steps.pagescheck.outputs.enabled == 'true'
         run: npm ci
         working-directory: site
       - name: Build
+        if: steps.pagescheck.outputs.enabled == 'true'
         run: npm run build
         working-directory: site
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pagescheck.outputs.enabled == 'true'
         with:
           path: site/dist
 
   deploy:
     needs: build
+    if: needs.build.outputs.pages_enabled == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

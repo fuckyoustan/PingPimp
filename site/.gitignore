@@ -6,3 +6,7 @@ dist/
 node_modules/
 npm-debug.log*
 .DS_Store
+
+# zcode sites staging (live-preview deploys; not part of the repo)
+.zcode-site/
+.zcode-site.json
