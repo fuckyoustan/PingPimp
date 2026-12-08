@@ -1,0 +1,64 @@
+---
+import { shots } from '../data/site.js';
+const total = shots.length;
+---
+<section id="screens" aria-labelledby="h-screens">
+  <div class="wrap">
+    <div class="shead rv">
+      <div>
+        <h2 id="h-screens">Every screen.</h2>
+        <p class="lead" style="margin-top:16px">Real screenshots from the app. Drag, swipe, use the arrow keys, or open them full size.</p>
+      </div>
+    </div>
+    <div class="car rv">
+      <div class="cv" id="cv" role="region" aria-roledescription="carousel" aria-label="PingPimp screenshots" tabindex="0">
+        {shots.map((s, i) => (
+          <button
+            class="it"
+            type="button"
+            data-label={s.label}
+            aria-label={`${s.label}, ${i + 1} of ${total}, open full size`}
+          >
+            <img
+              src={s.file}
+              width="720"
+              height="1589"
+              {...(i === 0 ? {} : { loading: 'lazy' })}
+              alt={s.alt}
+            />
+            <span class="lbl">{s.label}</span>
+          </button>
+        ))}
+      </div>
+      <div class="ctl">
+        <span class="cnt" id="cnt" aria-live="polite">1 of {total}</span>
+        <button class="btn t" id="all" type="button"><span class="ms" aria-hidden="true">grid_view</span><span class="tx">View all screenshots</span></button>
+        <button class="ibtn tn" id="prev" type="button" aria-label="Previous screenshots"><span class="ms" aria-hidden="true">chevron_left</span></button>
+        <button class="ibtn tn" id="next" type="button" aria-label="Next screenshots"><span class="ms" aria-hidden="true">chevron_right</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+/* screenshots: M3 multi-browse carousel. Large items, one medium, one small,
+   8px gaps, 28px corners. Items clip instead of scaling. */
+.shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px}
+.cv{position:relative;margin-top:40px;display:flex;gap:8px;overflow-x:auto;height:480px;touch-action:pan-y;scrollbar-width:thin}
+.it{position:relative;flex:0 0 220px;height:100%;border:0;padding:0;border-radius:28px;overflow:hidden;background:var(--surface);color:var(--text)}
+.it:focus-visible{outline-offset:-5px}
+.it img{position:absolute;left:50%;top:0;width:220px;height:100%;transform:translateX(-50%);object-fit:cover;object-position:top;pointer-events:none;-webkit-user-drag:none}
+.it .lbl{position:absolute;left:12px;bottom:12px;background:var(--bg);color:var(--text);font:700 14px/20px var(--font);padding:6px 14px;border-radius:999px}
+/* JS layout mode: the inline script sets .js on <html> and the carousel
+   engine positions items absolutely with width/transform. */
+:global(.js) .cv{display:block;overflow:hidden}
+:global(.js) .it{position:absolute;left:0;top:0;width:0;flex:none;transition:none}
+:global(.js) .cv.ready .it{transition:width .65s var(--spatial),transform .65s var(--spatial)}
+:global(.js) .it img{width:var(--L)}
+:global(.js) .it .lbl{opacity:0;transform:translateY(8px);transition:opacity .3s var(--effects),transform .5s var(--spatial)}
+:global(.js) .it.lg .lbl{opacity:1;transform:none}
+.ctl{display:flex;align-items:center;gap:12px;margin-top:20px}
+.cnt{margin-right:auto;font-weight:700;color:var(--muted)}
+@media(max-width:560px){.ctl .btn .tx{display:none}.ctl .btn{padding:0;width:48px;height:48px;justify-content:center}}
+
+</style>

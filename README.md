@@ -25,6 +25,14 @@
 | ![Home](screenshot/1.png) | ![Tweaks](screenshot/2.png) | ![Merge](screenshot/3.png) |
 | ![Apps](screenshot/4.png) | ![Settings](screenshot/5.png) | ![Info](screenshot/6.png) |
 
+## Website
+The landing page lives in [`site/`](site/), built with [Astro](https://astro.build) from the v2 design
+(Material 3 Expressive, light/dark, zero client framework, fully static output). It deploys
+automatically to GitHub Pages whenever `site/**` or `screenshot/**` changes
+([workflow](.github/workflows/site.yml)).
+
+Preview locally: `cd site && npm install && npm run dev`
+
 ## PingPimp vs The Rest
 
 | Feature | PingPimp | Other tweak apps |
@@ -58,7 +66,8 @@
 ├── rust/netmerge/              # Rust merge engine (JNI, smoltcp netstack)
 ├── scripts/build-rust.sh       # Builds the .so files for every ABI
 ├── screenshot/                 # App screenshots
-└── .github/workflows/build.yml # CI: builds engine + APK
+├── site/                       # Marketing site (Astro, deploys to Pages)
+└── .github/workflows/          # build.yml: engine + APK · site.yml: Pages
 ```
 
 ## Community & Support

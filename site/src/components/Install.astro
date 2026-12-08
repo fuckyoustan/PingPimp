@@ -1,0 +1,30 @@
+---
+import { steps } from '../data/site.js';
+---
+<section id="install" aria-labelledby="h-install">
+  <div class="wrap">
+    <h2 id="h-install" class="rv">Three steps to a lower ping.</h2>
+    <ol class="steps">
+      {steps.map((s, i) => (
+        <li class="rv" style={`--i:${i}`}>
+          <b>{s.title}</b>
+          <span><Fragment set:html={s.body} /></span>
+        </li>
+      ))}
+    </ol>
+    <p class="need rv"><span class="ms" aria-hidden="true">lock_open</span><span>PingPimp needs a rooted device. Tweaks back up the values they change and restore them when you switch them off.</span></p>
+  </div>
+</section>
+
+<style>
+/* install: ordered list, CSS counter numerals 88 to 144px */
+.steps{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:48px;counter-reset:s}
+.steps li{counter-increment:s}
+.steps li::before{content:counter(s);display:block;font:800 clamp(88px,11vw,144px)/.9 var(--display);color:var(--accent);letter-spacing:-.04em;margin-bottom:12px}
+.steps b{display:block;font:700 22px/30px var(--display)}
+.steps span{color:var(--muted)}
+.need{margin-top:48px;display:flex;gap:16px;align-items:flex-start;color:var(--muted);max-width:68ch}
+.need :global(.ms){color:var(--accent);flex:none}
+@media(max-width:800px){.steps{grid-template-columns:1fr;gap:32px}}
+
+</style>

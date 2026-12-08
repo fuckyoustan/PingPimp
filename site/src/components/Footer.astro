@@ -1,0 +1,31 @@
+---
+import { footer } from '../data/site.js';
+---
+<footer>
+  <div class="wrap">
+    <div class="fg">
+      <div>
+        <div class="name">{footer.name}</div>
+        <p>{footer.line}</p>
+      </div>
+      {footer.columns.map((col) => (
+        <div>
+          <h4>{col.heading}</h4>
+          {col.links.map((l) => <a href={l.href}>{l.label}</a>)}
+        </div>
+      ))}
+    </div>
+    <p class="fine">{footer.fine}</p>
+  </div>
+</footer>
+
+<style>
+footer{margin-top:112px;padding:48px 0 64px;color:var(--muted);font-size:15px}
+.fg{display:flex;flex-wrap:wrap;gap:48px 96px;justify-content:space-between}
+footer h4{margin:0 0 8px;color:var(--text);font:700 15px var(--font)}
+footer a{display:block;padding:4px 0;text-decoration:none}
+footer a:hover{color:var(--text);text-decoration:underline}
+footer .name{font:800 28px var(--display);color:var(--text);letter-spacing:-.02em}
+footer .fine{margin-top:40px;max-width:78ch;line-height:24px}
+
+</style>

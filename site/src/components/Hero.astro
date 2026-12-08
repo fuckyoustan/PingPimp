@@ -1,0 +1,59 @@
+---
+import { hero, urls } from '../data/site.js';
+---
+<div class="hero" id="hero">
+  <div>
+    <h1><span class="w" style="--i:0">Stop</span> <span class="w" style="--i:1">blaming</span> <span class="w" style="--i:2"><em>lag.</em></span>
+      <span class="tag">{hero.tag}</span>
+    </h1>
+    <p class="lead rv" style="--i:3">{hero.lead}</p>
+    <div class="row rv" style="--i:4">
+      <a class="btn p mag" href={urls.releases}><span class="ms" aria-hidden="true">download</span>{hero.cta.primary}</a>
+      <a class="btn t" href={urls.repo}><span class="ms" aria-hidden="true">code</span>{hero.cta.secondary}</a>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="blob" aria-hidden="true"></div>
+    {hero.phones.map((ph) => (
+      <figure class={ph.cls} data-speed={ph.speed} style="margin:0">
+        <img
+          src={ph.file}
+          width="720"
+          height="1589"
+          alt={ph.alt}
+          {...(ph.fetch ? { fetchpriority: ph.fetch } : {})}
+        />
+      </figure>
+    ))}
+  </div>
+</div>
+
+<style>
+.hero{padding-top:56px;display:grid;grid-template-columns:1.05fr .95fr;gap:32px;align-items:center;min-height:calc(100vh - 72px)}
+.hero h1{font-size:clamp(52px,9vw,104px);line-height:.94;font-weight:800;letter-spacing:-.035em}
+.hero h1 .w{display:inline-block;transition:transform .8s var(--spatial),opacity .6s var(--effects);transition-delay:calc(var(--i)*90ms + 150ms)}
+:global(.js) .hero h1 .w{opacity:0;transform:translateY(60%) rotate(4deg)}
+:global(.js) .hero.in h1 .w{opacity:1;transform:none}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .tag{display:block;margin-top:28px;font:700 clamp(22px,2.6vw,30px)/1.2 var(--display);letter-spacing:-.01em}
+.hero .lead{margin:20px 0 36px}
+.stage{position:relative;height:min(640px,78vh);perspective:1200px;display:grid;place-items:center}
+.blob{position:absolute;width:min(520px,92%);aspect-ratio:1;background:var(--soft);animation:morph 16s ease-in-out infinite alternate}
+@keyframes morph{
+  0%{border-radius:42% 58% 54% 46%/48% 40% 60% 52%;transform:rotate(0)}
+  50%{border-radius:58% 42% 40% 60%/55% 58% 42% 45%;transform:rotate(18deg)}
+  100%{border-radius:46% 54% 60% 40%/40% 52% 48% 60%;transform:rotate(-10deg)}
+}
+.ph{position:absolute;width:var(--w);border-radius:36px;padding:5px;background:var(--surface);box-shadow:var(--shadow);transform:translate3d(var(--x),var(--py,0px),0) rotate(var(--r)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));will-change:transform;transition:transform .5s var(--spatial)}
+.ph img{display:block;width:100%;height:auto;border-radius:31px}
+.ph.c{--w:min(250px,52vw);--x:0px;--r:0deg;z-index:3}
+.ph.l{--w:min(205px,40vw);--x:-150px;--r:-9deg;z-index:2;top:12%}
+.ph.r{--w:min(205px,40vw);--x:150px;--r:9deg;z-index:2;bottom:8%}
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr;min-height:0;padding-top:32px}
+  .stage{height:520px}
+  .ph.l{--x:-92px}.ph.r{--x:92px}
+}
+@media(max-width:480px){.stage{overflow-x:clip}}
+
+</style>

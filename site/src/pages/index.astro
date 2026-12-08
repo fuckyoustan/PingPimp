@@ -1,0 +1,34 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Specs from '../components/Specs.astro';
+import Ticker from '../components/Ticker.astro';
+import Features from '../components/Features.astro';
+import Screens from '../components/Screens.astro';
+import Install from '../components/Install.astro';
+import Faq from '../components/Faq.astro';
+import Cta from '../components/Cta.astro';
+import Footer from '../components/Footer.astro';
+import Viewer from '../components/Viewer.astro';
+import main from '../scripts/main.js?raw';
+---
+<Layout>
+  <Header />
+  <main id="main">
+    <div id="top" class="wrap">
+      <Hero />
+      <Specs />
+    </div>
+    <Ticker />
+    <Features />
+    <Screens />
+    <Install />
+    <Faq />
+    <Cta />
+  </main>
+  <Footer />
+  <Viewer />
+</Layout>
+
+<script is:inline set:html={main}></script>

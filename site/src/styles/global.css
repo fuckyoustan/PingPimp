@@ -1,0 +1,76 @@
+/* PingPimp site - global tokens, reset and shared utilities.
+   Component-specific styles live next to each component.
+   Design Read: Android root-network app landing for gamers and power users,
+   M3 Expressive language with exteraGram-style scroll motion.
+   Dials: ENERGY 3 / RHYTHM 3 / MOTION 3.
+   Light/dark values mirror tokens.json / tokens-dark.json. */
+:root{
+  --bg:#f5fafb;--surface:#e9eff0;--border:#bfc8ca;--border-input:#6f7979;
+  --text:#171d1e;--muted:#3f484a;
+  --accent:#0d5565;--on-accent:#ffffff;--soft:#cde8ee;--on-soft:#001f27;
+  --warm:#8c4a2f;--on-warm:#ffffff;--warm-soft:#ffdbcd;--on-warm-soft:#331100;
+  --shadow:0 12px 32px rgba(23,29,30,.16);
+  --spatial:cubic-bezier(.34,1.4,.64,1);--effects:cubic-bezier(.2,0,0,1);
+  --display:Outfit,system-ui,sans-serif;
+  --font:Lato,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1415;--surface:#182022;--border:#3f484a;--border-input:#899395;
+    --text:#dde4e5;--muted:#a9b4b6;
+    --accent:#82d2e4;--on-accent:#003640;--soft:#004e5c;--on-soft:#b7eaf7;
+    --warm:#ffb597;--on-warm:#522510;--warm-soft:#6f3820;--on-warm-soft:#ffdbcd;
+    --shadow:0 12px 32px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1415;--surface:#182022;--border:#3f484a;--border-input:#899395;
+  --text:#dde4e5;--muted:#a9b4b6;
+  --accent:#82d2e4;--on-accent:#003640;--soft:#004e5c;--on-soft:#b7eaf7;
+  --warm:#ffb597;--on-warm:#522510;--warm-soft:#6f3820;--on-warm-soft:#ffdbcd;
+  --shadow:0 12px 32px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/26px var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+a[href],button:not(:disabled),summary,label,[role="button"]{cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+::selection{background:var(--soft);color:var(--on-soft)}
+.ms{font-family:"Material Symbols Rounded";font-weight:400;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;display:inline-block;white-space:nowrap;font-feature-settings:"liga";user-select:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.skip{position:absolute;left:16px;top:-80px;background:var(--accent);color:var(--on-accent);padding:12px 20px;border-radius:999px;z-index:50;font-weight:700;text-decoration:none}
+.skip:focus{top:12px}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(34px,5vw,56px);line-height:1.04;font-weight:800}
+p{margin:0}
+.lead{color:var(--muted);font-size:18px;line-height:28px;max-width:56ch}
+section{padding:112px 0 0}
+code{font:14px var(--mono);background:var(--bg);padding:2px 8px;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+
+/* reveal on scroll (class .js is set on <html> by the inline head script) */
+.js .rv{opacity:0;transform:translateY(32px);transition:opacity .5s var(--effects),transform .7s var(--spatial);transition-delay:calc(var(--i,0)*70ms)}
+.js .rv.in{opacity:1;transform:none}
+
+/* buttons: pill at rest, squarer on hover and press (M3E shape morph) */
+.btn{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 28px;border-radius:999px;border:0;font:700 16px var(--font);text-decoration:none;transition:border-radius .35s var(--spatial),transform .35s var(--spatial),background-color .2s}
+.btn:hover{border-radius:20px}
+.btn:active{border-radius:12px;transform:scale(.96)}
+.btn.p{background:var(--accent);color:var(--on-accent)}
+.btn.t{background:var(--soft);color:var(--on-soft)}
+.btn.s{height:44px;padding:0 20px;font-size:14px}
+.btn.w{background:var(--on-accent);color:var(--accent)}
+.ibtn{width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:var(--text);display:grid;place-items:center;transition:border-radius .35s var(--spatial),background-color .2s,opacity .2s}
+.ibtn:hover:not(:disabled){background:var(--surface);border-radius:16px}
+.ibtn.tn{background:var(--soft);color:var(--on-soft)}
+.ibtn.tn:hover:not(:disabled){background:var(--soft);border-radius:16px}
+.ibtn:disabled{opacity:.38}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}
+  .js .rv,.js .hero h1 .w{opacity:1;transform:none}
+}

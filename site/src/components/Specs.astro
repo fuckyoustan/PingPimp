@@ -1,0 +1,24 @@
+---
+import { specs } from '../data/site.js';
+---
+<div class="specs">
+  {specs.map((s, i) => (
+    <div class="spec rv" style={`--i:${i}`}>
+      <small>{s.small}</small>
+      <strong>{s.strong}</strong>
+      <span>{s.span}</span>
+    </div>
+  ))}
+</div>
+
+<style>
+/* spec row: 4 facts, divided by a 2px border, no cards */
+.specs{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding-top:96px}
+.spec{padding:8px 24px;border-left:2px solid var(--border)}
+.spec:first-child{border-left:0;padding-left:0}
+.spec small{display:block;color:var(--muted);font-weight:700;font-size:14px}
+.spec strong{display:block;font:800 clamp(28px,3.4vw,40px)/1.1 var(--display);letter-spacing:-.02em;margin-top:6px}
+.spec span{color:var(--muted);font-size:15px}
+@media(max-width:720px){.specs{grid-template-columns:1fr 1fr;row-gap:28px}.spec:nth-child(3){border-left:0;padding-left:0}}
+
+</style>

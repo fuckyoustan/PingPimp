@@ -1,0 +1,47 @@
+---
+import { features } from '../data/site.js';
+---
+<section id="features" aria-labelledby="h-features">
+  <div class="wrap">
+    <div class="fhead rv">
+      <h2 id="h-features">{features.heading}</h2>
+      <p class="lead">{features.lead}</p>
+    </div>
+    {features.panels.map((p, n) => (
+      <article class={`sp ${p.cls}`} style={`--n:${n}`}>
+        <div>
+          <span class="k">{p.kicker}</span>
+          <h3>{p.title}</h3>
+          <p>{p.body}</p>
+        </div>
+        <ul>{p.points.map((pt) => <li>{pt}</li>)}</ul>
+      </article>
+    ))}
+  </div>
+</section>
+
+<style>
+/* features: panels stack as you scroll */
+.fhead{max-width:640px;margin-bottom:48px}
+.fhead .lead{margin-top:16px}
+.sp{position:sticky;top:calc(92px + var(--n)*18px);margin-bottom:28px;border-radius:48px;padding:clamp(28px,5vw,64px);min-height:340px;display:grid;grid-template-columns:1fr 1fr;gap:32px 56px;align-items:start;transform-origin:50% 0;will-change:transform}
+.sp .k{display:block;font:800 14px var(--font);letter-spacing:.04em;text-transform:uppercase;margin-bottom:14px;opacity:.85}
+.sp h3{font-size:clamp(32px,4.4vw,56px);line-height:1;font-weight:800}
+.sp p{margin-top:18px;font-size:18px;line-height:28px;max-width:44ch;opacity:.92}
+.sp ul{list-style:none;margin:0;padding:0;display:grid;gap:14px;align-self:center}
+.sp li{display:flex;gap:14px;align-items:flex-start;font-weight:700;font-size:18px;line-height:26px}
+.sp li::before{content:"";flex:none;width:14px;height:14px;margin-top:6px;background:currentColor;border-radius:40% 60% 55% 45%;transition:border-radius .4s var(--spatial),transform .4s var(--spatial)}
+.sp li:hover::before{border-radius:50%;transform:scale(1.35) rotate(40deg)}
+.t0{background:var(--soft);color:var(--on-soft)}
+.t1{background:var(--warm-soft);color:var(--on-warm-soft)}
+.t1 > div:first-child{order:2}
+.t2{background:var(--surface);color:var(--text)}
+.t2{grid-template-columns:1fr}
+.t2 ul{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-self:start}
+.t3{background:var(--accent);color:var(--on-accent);margin-bottom:0}
+@media(max-width:800px){
+  .sp{grid-template-columns:1fr;border-radius:36px;top:calc(84px + var(--n)*12px);min-height:0}
+  .t1 > div:first-child{order:0}
+}
+
+</style>

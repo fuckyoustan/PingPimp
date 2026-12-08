@@ -1,0 +1,33 @@
+---
+import { navLinks, urls } from '../data/site.js';
+---
+<header id="hd">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="PingPimp, back to top">PingPimp</a>
+    <nav class="links" id="links" aria-label="Main">
+      {navLinks.map((l) => <a href={l.href}>{l.label}</a>)}
+    </nav>
+    <button class="ibtn" id="theme" type="button" aria-label="Switch light or dark theme"><span class="ms" aria-hidden="true">dark_mode</span></button>
+    <a class="btn p s dl" href={urls.releases}>Download</a>
+    <button class="ibtn menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="links"><span class="ms" aria-hidden="true">menu</span></button>
+  </div>
+</header>
+
+<style>
+/* nav: solid surfaces only */
+header{position:sticky;top:0;z-index:30;background:var(--bg);transition:background-color .3s}
+header.scrolled{background:var(--surface)}
+.nav{display:flex;align-items:center;gap:6px;height:72px}
+.brand{font:800 24px var(--display);letter-spacing:-.02em;text-decoration:none;margin-right:auto}
+.links{display:flex;gap:2px}
+.links a{padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;color:var(--muted);transition:border-radius .35s var(--spatial),background-color .2s,color .2s}
+.links a:hover{background:var(--soft);color:var(--on-soft);border-radius:14px}
+.menu{display:none}
+@media(max-width:900px){
+  .menu{display:grid}
+  .nav :global(.dl){display:none}
+  .links{display:none;position:absolute;top:72px;left:0;right:0;flex-direction:column;background:var(--surface);padding:8px 24px 20px;border-radius:0 0 28px 28px}
+  .links.open{display:flex}
+}
+
+</style>

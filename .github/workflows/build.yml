@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    # The APK is unaffected by docs/site-only commits, so skip the
+    # ~20 minute build (and the Telegram ping) for those.
+    paths-ignore: ['site/**', 'screenshot/**', '.github/workflows/site.yml', 'README.md']
   workflow_dispatch:
     inputs:
       run_mode:

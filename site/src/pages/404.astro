@@ -1,0 +1,26 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { urls } from '../data/site.js';
+---
+<Layout>
+  <main class="nf">
+    <div class="wrap">
+      <div class="blob" aria-hidden="true"></div>
+      <h1>404</h1>
+      <p>This page took a wrong route. Every tweak is reversible, so is this click.</p>
+      <a class="btn p" href={urls.repo}><span class="ms" aria-hidden="true">home</span>Back to the site</a>
+    </div>
+  </main>
+</Layout>
+
+<style>
+.nf .wrap{min-height:100vh;display:grid;place-content:center;justify-items:center;text-align:center;gap:20px;position:relative;overflow:hidden}
+.nf .blob{position:absolute;width:min(560px,90vw);aspect-ratio:1;background:var(--soft);animation:morph 16s ease-in-out infinite alternate;z-index:-1}
+@keyframes morph{
+  0%{border-radius:42% 58% 54% 46%/48% 40% 60% 52%;transform:rotate(0)}
+  50%{border-radius:58% 42% 40% 60%/55% 58% 42% 45%;transform:rotate(18deg)}
+  100%{border-radius:46% 54% 60% 40%/40% 52% 48% 60%;transform:rotate(-10deg)}
+}
+.nf h1{font:800 clamp(88px,18vw,200px)/1 var(--display);letter-spacing:-.04em;color:var(--accent);margin:0}
+.nf p{color:var(--muted);font-size:18px;line-height:28px;max-width:36ch}
+</style>

@@ -1,0 +1,43 @@
+---
+import '../styles/global.css';
+import { meta } from '../data/site.js';
+
+// Absolute canonical/OG URLs from the site URL in astro.config.mjs.
+const pagePath = Astro.url.pathname.replace(/^\//, '').replace(/\.html$/, '');
+const canonical = new URL(pagePath, Astro.site);
+const ogImage = new URL('og.png', Astro.site);
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{meta.title}</title>
+<meta name="description" content={meta.description}>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0e1415">
+<link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="canonical" href={canonical.href}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PingPimp">
+<meta property="og:title" content={meta.title}>
+<meta property="og:description" content={meta.description}>
+<meta property="og:url" content={canonical.href}>
+<meta property="og:image" content={ogImage.href}>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content={meta.title}>
+<meta name="twitter:description" content={meta.description}>
+<meta name="twitter:image" content={ogImage.href}>
+<script is:inline>(function(){try{var s=localStorage.getItem('pp-theme');if(s)document.documentElement.setAttribute('data-theme',s)}catch(e){}document.documentElement.classList.add('js')})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Lato:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<slot />
+</body>
+</html>

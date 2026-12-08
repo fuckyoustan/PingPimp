@@ -1,0 +1,28 @@
+---
+import { cta } from '../data/site.js';
+---
+<section id="community" aria-labelledby="h-community">
+  <div class="wrap">
+    <div class="cta rv">
+      <div>
+        <h2 id="h-community">{cta.heading}</h2>
+        <p>{cta.lead}</p>
+      </div>
+      <div class="row">
+        {cta.buttons.map((b) => (
+          <a class="btn w" href={b.href}><span class="ms" aria-hidden="true">{b.icon}</span>{b.label}</a>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+/* cta band: accent bg, three on-accent buttons */
+.cta{background:var(--accent);color:var(--on-accent);border-radius:48px;padding:clamp(36px,6vw,80px);display:grid;grid-template-columns:1.3fr 1fr;gap:32px;align-items:center}
+.cta h2{font-size:clamp(34px,5vw,60px)}
+.cta p{margin-top:14px;font-size:18px;line-height:28px;max-width:44ch}
+.cta .row{justify-content:flex-end}
+@media(max-width:800px){.cta{grid-template-columns:1fr;border-radius:36px}.cta .row{justify-content:flex-start}}
+
+</style>
