@@ -31,6 +31,8 @@ The landing page lives in [`site/`](site/), built with [Astro](https://astro.bui
 automatically to GitHub Pages whenever `site/**` or `screenshot/**` changes
 ([workflow](.github/workflows/site.yml)).
 
+**Live:** <https://fuckyoustan.github.io/PingPimp/>
+
 Preview locally: `cd site && npm install && npm run dev`
 
 ## PingPimp vs The Rest
