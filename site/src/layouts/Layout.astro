@@ -1,3 +1,8 @@
+<!--
+PingPimp site shell. One inline head script restores the saved theme and
+flags JavaScript, so the no-JS layout still renders before anything else
+runs. The #fx canvas is the floating emoji background layer (main.js).
+-->
 ---
 import '../styles/global.css';
 import { meta } from '../data/site.js';
@@ -39,6 +44,7 @@ const ogImage = new URL('og.png', Astro.site);
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
 </head>
 <body>
+<canvas id="fx" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <slot />
 </body>
