@@ -38,11 +38,38 @@ import { hero, urls } from '../data/site.js';
 .hero .tag{display:block;margin-top:28px;font:700 clamp(22px,2.6vw,30px)/1.2 var(--display);letter-spacing:-.01em}
 .hero .lead{margin:20px 0 36px}
 .stage{position:relative;height:min(640px,78vh);perspective:1200px;display:grid;place-items:center}
-.blob{position:absolute;width:min(520px,92%);aspect-ratio:1;background:var(--soft);animation:morph 16s ease-in-out infinite alternate}
+/* Liquid-venom blob: a saturated blue-to-yellow gradient mass behind the
+   phones, after the capsule-render reference (#004FF9 to #FFF94C, blurred).
+   A white sheen on top gives the glossy specular read, and two colored
+   cores churn at different periods inside one filter stack so the mass
+   moves like liquid. Tokens handle light/dark. */
+.blob{position:absolute;width:min(640px,100%);aspect-ratio:1;translate:5% -3%;
+  background:
+    radial-gradient(26% 20% at 34% 16%, rgba(255,255,255,.4), transparent 72%),
+    radial-gradient(30% 26% at 56% 42%, var(--venom-hot) 0%, transparent 76%),
+    radial-gradient(44% 40% at 70% 74%, var(--venom-3) 0%, transparent 66%),
+    radial-gradient(48% 44% at 26% 28%, var(--venom-1) 0%, transparent 64%),
+    linear-gradient(135deg, var(--venom-1) 0%, var(--venom-2) 36%, var(--venom-m) 62%, var(--venom-3) 88%);
+  filter:blur(20px) saturate(1.4);opacity:var(--venom-o);
+  animation:morph 16s ease-in-out infinite alternate}
+.blob::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 30% 32%,var(--venom-1) 0%,transparent 58%);
+  animation:morph-b 13s ease-in-out infinite alternate-reverse}
+.blob::after{content:"";position:absolute;inset:8%;border-radius:50%;
+  background:radial-gradient(circle at 74% 76%,var(--venom-3) 0%,transparent 55%);
+  animation:morph-c 19s ease-in-out infinite alternate}
 @keyframes morph{
-  0%{border-radius:42% 58% 54% 46%/48% 40% 60% 52%;transform:rotate(0)}
-  50%{border-radius:58% 42% 40% 60%/55% 58% 42% 45%;transform:rotate(18deg)}
-  100%{border-radius:46% 54% 60% 40%/40% 52% 48% 60%;transform:rotate(-10deg)}
+  0%{border-radius:42% 58% 54% 46%/48% 40% 60% 52%;transform:translate(0,0) rotate(0)}
+  50%{border-radius:58% 42% 40% 60%/55% 58% 42% 45%;transform:translate(3%, -2%) rotate(18deg)}
+  100%{border-radius:46% 54% 60% 40%/40% 52% 48% 60%;transform:translate(-2%, 2%) rotate(-10deg)}
+}
+@keyframes morph-b{
+  0%{border-radius:40% 60% 58% 42%/52% 44% 56% 48%;transform:rotate(0) scale(.94)}
+  100%{border-radius:60% 40% 44% 56%/44% 58% 42% 56%;transform:rotate(-26deg) scale(1.08)}
+}
+@keyframes morph-c{
+  0%{border-radius:56% 44% 42% 58%/46% 54% 46% 54%;transform:rotate(0) scale(1.06)}
+  100%{border-radius:44% 56% 58% 42%/54% 42% 56% 44%;transform:rotate(24deg) scale(.92)}
 }
 .ph{position:absolute;width:var(--w);border-radius:36px;padding:5px;background:var(--surface);box-shadow:var(--shadow);transform:translate3d(var(--x),var(--py,0px),0) rotate(var(--r)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));will-change:transform;transition:transform .5s var(--spatial)}
 .ph img{display:block;width:100%;height:auto;border-radius:31px}

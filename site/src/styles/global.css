@@ -10,6 +10,9 @@
   --accent:#0d5565;--on-accent:#ffffff;--soft:#cde8ee;--on-soft:#001f27;
   --warm:#8c4a2f;--on-warm:#ffffff;--warm-soft:#ffdbcd;--on-warm-soft:#331100;
   --shadow:0 12px 32px rgba(23,29,30,.16);
+  /* Liquid-venom hero blob (blurred blue-to-yellow gradient, after the
+     capsule-render reference). Stops, hotspot and layer opacity per theme. */
+  --venom-1:#0a4bf2;--venom-2:#14c4d8;--venom-m:#1ed9a5;--venom-3:#ffe14d;--venom-hot:#8ef1ff;--venom-o:.97;
   --spatial:cubic-bezier(.34,1.4,.64,1);--effects:cubic-bezier(.2,0,0,1);
   --display:Outfit,system-ui,sans-serif;
   --font:Lato,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -22,6 +25,7 @@
     --accent:#82d2e4;--on-accent:#003640;--soft:#004e5c;--on-soft:#b7eaf7;
     --warm:#ffb597;--on-warm:#522510;--warm-soft:#6f3820;--on-warm-soft:#ffdbcd;
     --shadow:0 12px 32px rgba(0,0,0,.5);
+    --venom-1:#2f6dff;--venom-2:#22d3ee;--venom-m:#34e8b0;--venom-3:#fff23c;--venom-hot:#a8f4ff;--venom-o:.96;
   }
 }
 :root[data-theme="dark"]{
@@ -30,6 +34,7 @@
   --accent:#82d2e4;--on-accent:#003640;--soft:#004e5c;--on-soft:#b7eaf7;
   --warm:#ffb597;--on-warm:#522510;--warm-soft:#6f3820;--on-warm-soft:#ffdbcd;
   --shadow:0 12px 32px rgba(0,0,0,.5);
+  --venom-1:#2f6dff;--venom-2:#22d3ee;--venom-m:#34e8b0;--venom-3:#fff23c;--venom-hot:#a8f4ff;--venom-o:.96;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:88px}
@@ -37,7 +42,14 @@ body{margin:0;background:var(--bg);color:var(--text);font:400 16px/26px var(--fo
 a{color:inherit}
 a[href],button:not(:disabled),summary,label,[role="button"]{cursor:pointer}
 button:disabled{cursor:not-allowed}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+/* Focus: no visible box on click or tap. Keyboard users on fine-pointer
+   (desktop) devices still get a soft translucent halo so navigation
+   without a mouse stays visible; touch devices show nothing at all. */
+:focus{outline:none}
+html{-webkit-tap-highlight-color:transparent}
+@media (hover:hover) and (pointer:fine){
+  :focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:3px;border-radius:999px}
+}
 ::selection{background:var(--soft);color:var(--on-soft)}
 .ms{font-family:"Material Symbols Rounded";font-weight:400;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;display:inline-block;white-space:nowrap;font-feature-settings:"liga";user-select:none}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}

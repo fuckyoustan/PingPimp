@@ -1,31 +1,56 @@
 ---
 import { footer } from '../data/site.js';
+const year = new Date().getFullYear();
 ---
 <footer>
   <div class="wrap">
     <div class="fg">
-      <div>
-        <div class="name">{footer.name}</div>
-        <p>{footer.line}</p>
+      <div class="brand">
+        <a class="name" href="#top" aria-label="PingPimp, back to top">{footer.name}</a>
+        <p class="tag">{footer.line}</p>
       </div>
       {footer.columns.map((col) => (
-        <div>
+        <nav class="col" aria-label={col.heading}>
           <h4>{col.heading}</h4>
-          {col.links.map((l) => <a href={l.href}>{l.label}</a>)}
-        </div>
+          <ul>
+            {col.links.map((l) => (
+              <li>
+                <a href={l.href} {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{l.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       ))}
     </div>
     <p class="fine">{footer.fine}</p>
+    <div class="bar">
+      <p>© {year} {footer.name} · MIT · Android 8.0+</p>
+      <a class="top" href="#top">Back to top<span class="ms" aria-hidden="true">arrow_upward</span></a>
+    </div>
   </div>
 </footer>
 
 <style>
-footer{margin-top:112px;padding:48px 0 64px;color:var(--muted);font-size:15px}
-.fg{display:flex;flex-wrap:wrap;gap:48px 96px;justify-content:space-between}
-footer h4{margin:0 0 8px;color:var(--text);font:700 15px var(--font)}
-footer a{display:block;padding:4px 0;text-decoration:none}
-footer a:hover{color:var(--text);text-decoration:underline}
-footer .name{font:800 28px var(--display);color:var(--text);letter-spacing:-.02em}
-footer .fine{margin-top:40px;max-width:78ch;line-height:24px}
-
+/* Footer: hairline dividers, a wide brand block plus compact link
+   columns, and a quiet bottom bar. Nothing boxed, nothing colored. */
+footer{margin-top:112px;padding:56px 0 36px;border-top:1px solid var(--border);color:var(--muted)}
+.fg{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:36px 64px;align-items:start}
+.name{font:800 28px var(--display);letter-spacing:-.02em;color:var(--text);text-decoration:none;transition:opacity .2s}
+.name:hover{opacity:.75}
+.tag{margin-top:10px;font:700 17px var(--display);letter-spacing:-.01em;color:var(--text);opacity:.85}
+footer h4{margin:4px 0 10px;font:700 11.5px/1 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);opacity:.85}
+footer ul{list-style:none;margin:0;padding:0}
+footer .col a{display:inline-block;padding:5px 0;color:var(--muted);text-decoration:none;transition:color .2s}
+footer .col a:hover{color:var(--text);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.fine{margin:36px 0 0;max-width:76ch;font-size:13px;line-height:21px;opacity:.78}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;margin-top:26px;padding-top:22px;border-top:1px solid var(--border);font-size:13.5px}
+.top{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-weight:700;transition:color .2s}
+.top:hover{color:var(--text)}
+.top .ms{font-size:18px}
+@media(max-width:760px){
+  footer{padding:44px 0 28px}
+  .fg{grid-template-columns:1fr 1fr;gap:28px 24px}
+  .brand{grid-column:1/-1}
+  .fine{margin-top:28px}
+}
 </style>
