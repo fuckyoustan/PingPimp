@@ -25,7 +25,9 @@ const total = shots.length;
    spring token; the backdrop fades with emphasized decelerate, and
    closing mirrors the entry in reverse. */
 .vw{border:0;padding:0;background:var(--surface);color:var(--text);border-radius:36px;width:min(920px,94vw);max-height:94vh;overflow:hidden}
-.vw::backdrop{background:rgba(0,0,0,.72)}
+/* the scrim blurs and dims the page behind the dialog, so the open
+   screenshot holds the focus */
+.vw::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(10px) saturate(.8);-webkit-backdrop-filter:blur(10px) saturate(.8)}
 .vw[open]{animation:vw-in .6s var(--spatial)}
 @keyframes vw-in{
   from{opacity:0;transform:perspective(1200px) translateY(88px) rotateX(26deg) scale(.64);filter:blur(12px)}
