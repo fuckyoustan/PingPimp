@@ -20,7 +20,7 @@
   }
   ico();
   tb.addEventListener('click', function () {
-    var n = cur() === 'dark' ? 'dark' : 'light';
+    var n = cur() === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', n);
     try { localStorage.setItem('pp-theme', n) } catch (e) { }
     ico();
