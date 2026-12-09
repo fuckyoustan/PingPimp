@@ -19,17 +19,23 @@ const total = shots.length;
 
 <style>
 /* viewer dialog: full-size screenshots. Thumbnails are built by the script,
-   so their styles are global. M3E motion: the dialog rises and settles
-   with the soft spring token, the backdrop fades with emphasized
-   decelerate, and closing mirrors the entry in reverse. */
+   so their styles are global. M3E motion: the dialog pops up in 3D - it
+   rises and pitches toward the camera through a blur that resolves as
+   it settles (the same defocus the particle morphs use), with the soft
+   spring token; the backdrop fades with emphasized decelerate, and
+   closing mirrors the entry in reverse. */
 .vw{border:0;padding:0;background:var(--surface);color:var(--text);border-radius:36px;width:min(920px,94vw);max-height:94vh;overflow:hidden}
 .vw::backdrop{background:rgba(0,0,0,.72)}
-.vw[open]{animation:vw-in .52s var(--spatial)}
-@keyframes vw-in{from{opacity:0;transform:translateY(30px) scale(.93)}to{opacity:1}}
+.vw[open]{animation:vw-in .6s var(--spatial)}
+@keyframes vw-in{
+  from{opacity:0;transform:perspective(1200px) translateY(88px) rotateX(26deg) scale(.64);filter:blur(12px)}
+  55%{opacity:1;filter:blur(0)}
+  to{transform:none;filter:blur(0)}
+}
 .vw::backdrop{animation:bd-in .45s var(--effects)}
 @keyframes bd-in{from{opacity:0}to{opacity:1}}
 .vw.closing{animation:vw-out .3s var(--effects) forwards}
-@keyframes vw-out{to{opacity:0;transform:translateY(14px) scale(.97)}}
+@keyframes vw-out{to{opacity:0;transform:perspective(1100px) translateY(46px) rotateX(-16deg) scale(.86);filter:blur(8px)}}
 .vw.closing::backdrop{animation:bd-out .3s var(--effects) forwards}
 @keyframes bd-out{to{opacity:0}}
 .vh{display:flex;align-items:center;gap:12px;padding:16px 16px 8px 28px}

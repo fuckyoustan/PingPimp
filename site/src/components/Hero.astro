@@ -13,24 +13,26 @@ import { hero, urls } from '../data/site.js';
     </div>
   </div>
   <div class="stage" id="stage">
-    {hero.phones.map((ph, n) => (
-      <button
-        class={ph.cls}
-        type="button"
-        data-speed={ph.speed}
-        data-shot={ph.shot}
-        style={`--i:${n}`}
-        aria-label={`${ph.label} screenshot, open full size`}
-      >
-        <img
-          src={ph.file}
-          width="720"
-          height="1589"
-          alt={ph.alt}
-          {...(ph.fetch ? { fetchpriority: ph.fetch } : {})}
-        />
-      </button>
-    ))}
+    <div class="fan">
+      {hero.phones.map((ph, n) => (
+        <button
+          class={ph.cls}
+          type="button"
+          data-speed={ph.speed}
+          data-shot={ph.shot}
+          style={`--i:${n}`}
+          aria-label={`${ph.label} screenshot, open full size`}
+        >
+          <img
+            src={ph.file}
+            width="720"
+            height="1589"
+            alt={ph.alt}
+            {...(ph.fetch ? { fetchpriority: ph.fetch } : {})}
+          />
+        </button>
+      ))}
+    </div>
   </div>
 </div>
 
@@ -46,21 +48,32 @@ import { hero, urls } from '../data/site.js';
 .hero .lead{margin:20px 0 36px}
 
 /* --- hero stage: the floating screenshot fan -----------------------------
-   Three framed screenshots - tap any of them and it opens full size in
-   the viewer. Scroll parallax and pointer tilt run through a
-   lerp-smoothed rAF engine in main.js (no CSS transition on the
-   transform, so the motion stays frame-continuous and buttery). The
-   one-time rise entrance steps in with the headline, and a slow idle
-   drift keeps the stage alive. */
-.stage{position:relative;height:min(640px,78vh);perspective:1200px;display:grid;place-items:center}
+   Three framed screenshots - tap any of them and it pops out in 3D
+   toward the camera, then opens full size in the viewer. Scroll parallax
+   and pointer tilt run through a lerp-smoothed rAF engine in main.js
+   (no CSS transition on the transform, so the motion stays
+   frame-continuous and buttery). The one-time rise entrance steps in
+   with the headline, a slow idle drift keeps the stage alive, and the
+   press/pop write the --pk/--pz/--prx vars the transform chain below
+   already reads, so JS and CSS share one transform. */
+.stage{position:relative;height:min(640px,78vh);display:grid;place-items:center}
 @supports (height:1svh){.stage{height:min(640px,78svh)}}
+/* the fan wrapper: main.js measures the real fan extent and scales it
+   (var --fs) so the wide spread always fits the window on mid-size
+   screens. The perspective lives here (flat context) so the phones'
+   tilt and pop transforms keep their 3D look while hit-testing and
+   z-index behave like a normal flat stack. */
+.fan{position:absolute;inset:0;display:grid;place-items:center;perspective:1200px;transform:scale(var(--fs,1));will-change:transform}
 .ph{position:absolute;width:var(--w);display:block;margin:0;border:0;border-radius:36px;padding:5px;background:var(--surface);color:var(--text);font:inherit;
-  box-shadow:0 6px 18px color-mix(in srgb,var(--text) 10%,transparent),0 30px 72px -22px color-mix(in srgb,var(--text) 28%,transparent);
-  transform:translate3d(var(--x),var(--py,0px),0) rotate(var(--r)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent),0 6px 18px color-mix(in srgb,var(--text) 10%,transparent),0 34px 80px -24px color-mix(in srgb,var(--text) 32%,transparent);
+  transform:translate3d(var(--x),var(--py,0px),var(--pz,0px)) rotate(var(--r)) rotateX(calc(var(--rx,0deg) + var(--prx,0deg))) rotateY(var(--ry,0deg)) scale(var(--pk,1));
   will-change:transform;transition:box-shadow .5s var(--effects)}
+/* 3D press: the phone dips toward the glass instantly (M3 press), the
+   pop animation in main.js drives it back out past the resting plane */
+.ph.prs{--pk:.955;--pz:-44px}
 @media(hover:hover){
-  .ph:hover{box-shadow:0 10px 26px color-mix(in srgb,var(--text) 13%,transparent),0 38px 92px -26px color-mix(in srgb,var(--text) 33%,transparent)}
-  .ph:active{box-shadow:0 4px 14px color-mix(in srgb,var(--text) 12%,transparent),0 18px 48px -18px color-mix(in srgb,var(--text) 26%,transparent)}
+  .ph:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent),0 10px 26px color-mix(in srgb,var(--text) 13%,transparent),0 40px 96px -26px color-mix(in srgb,var(--text) 36%,transparent)}
+  .ph:active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent),0 4px 14px color-mix(in srgb,var(--text) 12%,transparent),0 18px 48px -18px color-mix(in srgb,var(--text) 28%,transparent)}
 }
 .ph img{display:block;width:100%;height:auto;border-radius:31px;animation:drift var(--ft,12s) ease-in-out infinite}
 .ph:nth-child(1) img{--ft:11.8s;animation-delay:-4.1s}
@@ -70,28 +83,35 @@ import { hero, urls } from '../data/site.js';
 :global(.js) .hero.in .ph{animation:ph-in 1.1s cubic-bezier(.3,1.06,.32,1) backwards;animation-delay:calc(var(--i,0)*120ms + 340ms)}
 @keyframes ph-in{from{opacity:0;transform:translate3d(var(--x),66px,-170px) rotate(calc(var(--r) + 6deg))}to{opacity:1}}
 
-/* the fan: hero shot centered, flanked by two tilted shots. Widths also
-   respect the viewport height, so short windows never clip the fan. */
-.ph.c{--w:min(250px,52vw);--w:min(250px,52vw,33svh);--x:0px;--r:0deg;z-index:3}
-.ph.l{--w:min(205px,40vw);--w:min(205px,40vw,27svh);--x:-150px;--r:-9deg;z-index:2;top:12%}
-.ph.r{--w:min(205px,40vw);--w:min(205px,40vw,27svh);--x:150px;--r:9deg;z-index:2;bottom:8%}
+/* the fan: hero shot centered, flanked by two tilted shots. The spread
+   runs wider than the stage column (capped in vw so it tightens with
+   the viewport) so both back screenshots stay clearly in view, tucked
+   only a little behind the hero shot. Widths also respect the viewport
+   height, so short windows never clip the fan. */
+.ph.c{--w:min(254px,50vw);--w:min(254px,50vw,34svh);--x:0px;--r:0deg;z-index:3}
+.ph.l{--w:min(224px,44vw);--w:min(224px,44vw,30svh);--x:calc(-1*min(176px,13.5vw));--r:-12deg;z-index:2;top:8%}
+.ph.r{--w:min(224px,44vw);--w:min(224px,44vw,30svh);--x:min(176px,13.5vw);--r:12deg;z-index:2;bottom:6%}
 
-/* tablets: hero stacks, the fan tightens */
+/* tablets: hero stacks, the fan keeps a wide spread - both back
+   screenshots still visible beside the hero shot */
 @media(max-width:900px){
   .hero{grid-template-columns:1fr;min-height:0;padding-top:32px}
   .stage{height:520px;height:min(540px,92svh);margin-top:44px}
-  .ph.l{--x:-92px}.ph.r{--x:92px}
+  .ph.l{--x:calc(-1*min(150px,16.5vw))}
+  .ph.r{--x:min(150px,16.5vw)}
 }
 
-/* phones: the classic tucked fan - the sides tuck behind the hero shot,
-   the stage still spans edge to edge and the fan reaches the screen
-   sides, but the composition stays compact and nothing is cut off. */
+/* phones: the stage still spans edge to edge and the fan reaches the
+   screen sides - the sides sit wider than the classic tucked fan so
+   both back screenshots peek clearly past the hero shot, with nothing
+   cut off. */
 @media(max-width:520px){
-  .stage{width:100vw;margin-left:calc(50% - 50vw);height:min(500px,88svh);perspective:900px}
+  .stage{width:100vw;margin-left:calc(50% - 50vw);height:min(500px,88svh)}
+  .fan{perspective:900px}
   .ph{border-radius:30px;padding:4px}
   .ph img{border-radius:26px}
-  .ph.c{--w:min(196px,50vw,40svh);--x:0px;--r:0deg}
-  .ph.l{--w:min(148px,38vw,30svh);--x:-46px;--r:-11deg;top:11%}
-  .ph.r{--w:min(148px,38vw,30svh);--x:46px;--r:11deg;bottom:11%}
+  .ph.c{--w:min(206px,50vw,42svh);--x:0px;--r:0deg}
+  .ph.l{--w:min(170px,42vw,34svh);--x:calc(-1*min(78px,17vw));--r:-13deg;top:9%}
+  .ph.r{--w:min(170px,42vw,34svh);--x:min(78px,17vw);--r:13deg;bottom:9%}
 }
 </style>

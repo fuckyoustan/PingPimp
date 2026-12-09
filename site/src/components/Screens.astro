@@ -50,16 +50,17 @@ const total = shots.length;
 .it .lbl{position:absolute;left:12px;bottom:12px;background:var(--bg);color:var(--text);font:700 14px/20px var(--font);padding:6px 14px;border-radius:999px}
 /* JS layout mode: the inline script sets .js on <html> and the carousel
    engine positions items absolutely with width/transform. Motion uses
-   the softened M3E spring token; large items get a gentle hover zoom
-   (the image scales inside the clipped frame) and a press settle. */
-:global(.js) .cv{display:block;overflow:hidden}
+   the softened M3E spring token; the strip gets a perspective so large
+   items can press in 3D, a gentle hover zoom (the image scales inside
+   the clipped frame) and a press that dips toward the glass. */
+:global(.js) .cv{display:block;overflow:hidden;perspective:900px}
 :global(.js) .it{position:absolute;left:0;top:0;width:0;flex:none;transition:none}
 :global(.js) .cv.ready .it{transition:width .65s var(--spatial),transform .65s var(--spatial)}
 :global(.js) .it img{width:var(--L)}
 :global(.js) .cv.ready .it.lg img{transition:transform .5s var(--spatial)}
 @media(hover:hover) and (pointer:fine){
   :global(.js) .cv.ready .it.lg:hover img{transform:translateX(-50%) scale(1.035)}
-  :global(.js) .cv.ready .it.lg:active img{transform:translateX(-50%) scale(.985)}
+  :global(.js) .cv.ready .it.lg:active img{transform:translateX(-50%) scale(.96) rotateX(6deg)}
 }
 :global(.js) .it .lbl{opacity:0;transform:translateY(8px);transition:opacity .35s var(--effects),transform .55s var(--spring)}
 :global(.js) .it.lg .lbl{opacity:1;transform:none}
