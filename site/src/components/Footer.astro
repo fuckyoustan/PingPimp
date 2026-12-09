@@ -4,12 +4,54 @@ const year = new Date().getFullYear();
 ---
 <footer>
   <div class="wrap">
-    <p class="copy">©{year} {footer.name}</p>
+    <div class="fg">
+      <div class="brand">
+        <a class="name" href="#top" aria-label="PingPimp, back to top">{footer.name}</a>
+        <p class="tag">{footer.line}</p>
+      </div>
+      {footer.columns.map((col) => (
+        <nav class="col" aria-label={col.heading}>
+          <h4>{col.heading}</h4>
+          <ul>
+            {col.links.map((l) => (
+              <li>
+                <a href={l.href} {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{l.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+    </div>
+    <p class="fine">{footer.fine}</p>
+    <div class="bar">
+      <p>© {year} {footer.name}</p>
+      <a class="top" href="#top">Back to top<span class="ms" aria-hidden="true">arrow_upward</span></a>
+    </div>
   </div>
 </footer>
 
 <style>
-/* Footer: a single quiet sign-off line under a hairline. */
-footer{margin-top:112px;padding:38px 0 46px;border-top:1px solid var(--border)}
-footer .copy{margin:0;text-align:center;color:var(--muted);font:700 14px/20px var(--font);letter-spacing:.02em}
+/* Footer: hairline dividers, a wide brand block plus compact link
+   columns, and a quiet bottom bar. Links lift by a pixel on hover with
+   the soft spring token. Nothing boxed, nothing colored. */
+footer{margin-top:112px;padding:56px 0 36px;border-top:1px solid var(--border);color:var(--muted)}
+.fg{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:36px 64px;align-items:start}
+.name{font:800 28px var(--display);letter-spacing:-.02em;color:var(--text);text-decoration:none;transition:opacity .25s var(--effects)}
+.name:hover{opacity:.75}
+.tag{margin-top:10px;font:700 17px var(--display);letter-spacing:-.01em;color:var(--text);opacity:.85}
+footer h4{margin:4px 0 10px;font:700 11.5px/1 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);opacity:.85}
+footer ul{list-style:none;margin:0;padding:0}
+footer .col a{display:inline-block;padding:5px 0;color:var(--muted);text-decoration:none;transition:color .25s var(--effects),transform .4s var(--spring)}
+footer .col a:hover{color:var(--text);transform:translateY(-1px);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.fine{margin:36px 0 0;max-width:76ch;font-size:13px;line-height:21px;opacity:.78}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;margin-top:26px;padding-top:22px;border-top:1px solid var(--border);font-size:13.5px}
+.top{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-weight:700;transition:color .25s var(--effects),transform .4s var(--spring)}
+.top:hover{color:var(--text);transform:translateY(-2px)}
+.top .ms{font-size:18px}
+@media(max-width:760px){
+  footer{padding:44px 0 28px}
+  .fg{grid-template-columns:1fr 1fr;gap:28px 24px}
+  .brand{grid-column:1/-1}
+  .fine{margin-top:28px}
+}
 </style>

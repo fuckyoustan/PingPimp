@@ -19,16 +19,28 @@ const total = shots.length;
 
 <style>
 /* viewer dialog: full-size screenshots. Thumbnails are built by the script,
-   so their styles are global. */
+   so their styles are global. M3E motion: the dialog rises and settles
+   with the soft spring token, the backdrop fades with emphasized
+   decelerate, and closing mirrors the entry in reverse. */
 .vw{border:0;padding:0;background:var(--surface);color:var(--text);border-radius:36px;width:min(920px,94vw);max-height:94vh;overflow:hidden}
 .vw::backdrop{background:rgba(0,0,0,.72)}
+.vw[open]{animation:vw-in .52s var(--spatial)}
+@keyframes vw-in{from{opacity:0;transform:translateY(30px) scale(.93)}to{opacity:1}}
+.vw::backdrop{animation:bd-in .45s var(--effects)}
+@keyframes bd-in{from{opacity:0}to{opacity:1}}
+.vw.closing{animation:vw-out .3s var(--effects) forwards}
+@keyframes vw-out{to{opacity:0;transform:translateY(14px) scale(.97)}}
+.vw.closing::backdrop{animation:bd-out .3s var(--effects) forwards}
+@keyframes bd-out{to{opacity:0}}
 .vh{display:flex;align-items:center;gap:12px;padding:16px 16px 8px 28px}
 .vh h3{font-size:24px;font-weight:800}
 .vh .vc{margin-right:auto;color:var(--muted);font-weight:700}
 .vb{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px}
 .vb img{display:block;max-height:min(62vh,640px);max-width:calc(100% - 112px);width:auto;height:auto;border-radius:28px}
+.vb img.sw{animation:vim .32s var(--effects)}
+@keyframes vim{from{opacity:.25;transform:scale(.985)}to{opacity:1}}
 .vt{display:flex;gap:8px;justify-content:center;padding:12px 16px 24px;overflow-x:auto}
-:global(.vt button){flex:none;width:52px;height:96px;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--bg);opacity:.6;transition:opacity .2s,border-radius .35s var(--spatial),transform .35s var(--spatial)}
+:global(.vt button){flex:none;width:52px;height:96px;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--bg);opacity:.6;transition:opacity .25s var(--effects),border-radius .45s var(--spring),transform .45s var(--spring)}
 :global(.vt button img){width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 :global(.vt button[aria-current="true"]){opacity:1;border-radius:20px;transform:translateY(-4px)}
 :global(.vt button:hover){opacity:1}
