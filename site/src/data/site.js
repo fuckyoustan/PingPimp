@@ -28,41 +28,24 @@ export const hero = {
   tag: 'Take absolute control of your connection.',
   lead: 'PingPimp is an open source Android app for gamers and power users. Tune TCP, DNS and kernel networking, block or boost apps one by one, and merge Wi-Fi with mobile data. Every tweak backs up what it changes.',
   cta: { primary: 'Download latest release', secondary: 'View source' },
-  // order: left, right, center (center is the hero shot, z-index on top).
-  // Motion params: depth = tilt multiplier, d = entrance delay, gd = glare
-  // delay, bd/T = idle bob phase and period.
+  // order: left, right, center (center is the hero image, z-index on top)
   phones: [
     {
       file: 'img/s2.webp',
       cls: 'ph l',
       speed: 0.07,
-      depth: 1.5,
-      d: '0.28s',
-      gd: '2.6s',
-      bd: '-2.4s',
-      T: '7.8s',
       alt: 'PingPimp Tweaks screen with Smart Auto, network preset, TCP congestion control and DNS rows',
     },
     {
       file: 'img/s3.webp',
       cls: 'ph r',
       speed: 0.12,
-      depth: 1.5,
-      d: '0.14s',
-      gd: '5.4s',
-      bd: '-4.8s',
-      T: '8.6s',
       alt: 'PingPimp Merge screen with a power button and merge options',
     },
     {
       file: 'img/s1.webp',
       cls: 'ph c',
       speed: 0.03,
-      depth: 0.9,
-      d: '0s',
-      gd: '0.9s',
-      bd: '-0.9s',
-      T: '6.8s',
       alt: 'PingPimp Home screen with connection score, root access and device details',
       fetch: 'high',
     },
@@ -231,25 +214,4 @@ export const cta = {
 
 export const footer = {
   name: 'PingPimp',
-  line: 'Stop blaming lag.',
-  columns: [
-    {
-      heading: 'Project',
-      links: [
-        { label: 'GitHub', href: urls.repo },
-        { label: 'Releases', href: urls.releases },
-        { label: 'Issues', href: urls.issues },
-        { label: 'MIT license', href: urls.license },
-      ],
-    },
-    {
-      heading: 'Community',
-      links: [
-        { label: 'Telegram channel', href: urls.telegramChannel },
-        { label: 'Telegram group', href: urls.telegramGroup },
-      ],
-    },
-  ],
-  fine:
-    'PingPimp changes core Linux networking tables. It is designed to be reversible: tweaks back up the values they change and restore them when switched off. The author is not responsible for thermonuclear wars, missed alarms, or bans in your favorite game.',
 };
