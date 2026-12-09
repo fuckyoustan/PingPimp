@@ -10,7 +10,9 @@
   --accent:#0d5565;--on-accent:#ffffff;--soft:#cde8ee;--on-soft:#001f27;
   --warm:#8c4a2f;--on-warm:#ffffff;--warm-soft:#ffdbcd;--on-warm-soft:#331100;
   --shadow:0 12px 32px rgba(23,29,30,.16);
-  --spatial:cubic-bezier(.34,1.4,.64,1);--effects:cubic-bezier(.2,0,0,1);
+  /* M3E motion: spatial = soft spring (gentle overshoot), effects =
+     M3 emphasized decelerate, spring = the most delicate micro-moves. */
+  --spatial:cubic-bezier(.3,1.18,.34,1);--effects:cubic-bezier(.2,0,0,1);--spring:cubic-bezier(.22,1.12,.3,1);
   --display:Outfit,system-ui,sans-serif;
   --font:Lato,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -65,6 +67,10 @@ code{font:14px var(--mono);background:var(--bg);padding:2px 8px;border-radius:8p
   .wrap{padding:0 20px}
   .lead{font-size:16px;line-height:24px}
 }
+
+/* floating emoji layer: one fixed canvas behind all content, above the
+   page background; main.js spawns and animates the emojis. */
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 
 /* reveal on scroll (class .js is set on <html> by the inline head script) */
 .js .rv{opacity:0;transform:translateY(32px);transition:opacity .5s var(--effects),transform .7s var(--spatial);transition-delay:calc(var(--i,0)*70ms)}

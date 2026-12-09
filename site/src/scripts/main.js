@@ -1,9 +1,13 @@
-/* PingPimp site interactions.
-   Theme, menu, reveal-on-scroll, hero parallax and tilt, sticky stacking
-   panels, ticker pause, the M3 multi-browse carousel and the screenshot
-   viewer. The .js class on <html> (set by an inline head script, together
-   with the saved theme) gates the JS-only layout, so the page still works
-   without JavaScript. */
+<!--
+PingPimp site interactions.
+Theme, menu, reveal-on-scroll, the floating emoji background, hero
+parallax and tilt (one lerp-smoothed rAF engine that sleeps when
+settled), sticky stacking panels, ticker pause, the M3 multi-browse
+carousel and the screenshot viewer. The .js class on <html> (set by an
+inline head script, together with the saved theme) gates the JS-only
+layout, so the page still works without JavaScript.
+-->
+<script>
 (function () {
   var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var fine = matchMedia('(pointer:fine)').matches;
@@ -43,13 +47,86 @@
     document.querySelectorAll('.rv').forEach(function (el) { io.observe(el) });
   } else { document.querySelectorAll('.rv').forEach(function (el) { el.classList.add('in') }) }
 
-  /* scroll: header surface, hero parallax, stacking panels */
+  /* floating emoji background, after the exteraGram website reference:
+     one fixed canvas behind the page. Emojis spawn near the bottom edge
+     and drift upward with a gentle sway, slow rotation and a soft scale
+     pulse - all delta-time based, so the speed is identical at any frame
+     rate. It stays completely off for prefers-reduced-motion and sleeps
+     with the tab (requestAnimationFrame pauses on hidden tabs). */
+  (function () {
+    var c = document.getElementById('fx');
+    if (!c || !c.getContext || rm) return;
+    var ctx = c.getContext('2d');
+    var SET = ['⚡', '🚀', '📶', '📡', '🌐', '🔥', '💪', '🎮', '❤️', '👍', '✨', '🏆', '🎯', '⚙️'];
+    var dpr = 1, W = 0, H = 0, live = [], MAX = 34, MIN = 15;
+    function size() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = window.innerWidth; H = window.innerHeight;
+      c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    }
+    function spawn(scatter) {
+      var s = 15 + Math.random() * 21;
+      live.push({
+        ch: SET[(Math.random() * SET.length) | 0],
+        x0: 18 + Math.random() * (W - 36),
+        y: scatter ? Math.random() * H : H + s * 1.5,
+        v: .016 + Math.random() * .03,
+        rot: Math.random() * 360,
+        rv: (Math.random() * 2 - 1) * .0055,
+        s: s,
+        ph: Math.random() * 6.28,
+        amp: 8 + Math.random() * 26,
+        w: .00045 + Math.random() * .0007,
+        o: .07 + Math.random() * .1
+      });
+    }
+    var last = 0;
+    function draw(t) {
+      requestAnimationFrame(draw);
+      var d = Math.min(200, t - last); last = t;
+      if (live.length < MIN) { while (live.length < MIN) spawn(true) }
+      else if (live.length < MAX && Math.random() < .04) spawn(false);
+      ctx.clearRect(0, 0, W, H);
+      for (var i = live.length - 1; i >= 0; i--) {
+        var e = live[i];
+        e.y -= e.v * d;
+        e.rot += e.rv * d;
+        if (e.y < -e.s) { live.splice(i, 1); continue }
+        var k = e.y / H;
+        var a = e.o * Math.min(1, (1 - k) * 6) * Math.min(1, k * 5);
+        var sc = 1 + Math.sin(t * .0011 + e.ph) * .12;
+        ctx.save();
+        ctx.translate(e.x0 + Math.sin(t * e.w + e.ph) * e.amp, e.y);
+        ctx.rotate(e.rot * Math.PI / 180);
+        ctx.scale(sc, sc);
+        ctx.globalAlpha = a;
+        ctx.font = e.s + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+        ctx.fillText(e.ch, 0, 0);
+        ctx.restore();
+      }
+    }
+    size();
+    window.addEventListener('resize', function () { size() }, { passive: true });
+    requestAnimationFrame(function (t) { last = t; draw(t) });
+  })();
+
+  /* scroll + hero: one lerp engine. The header surface flips instantly,
+     while the hero parallax, the pointer tilt and the stacking-panel
+     scale ease toward their targets every frame; the engine sleeps once
+     everything has settled (battery friendly, frame-continuous). */
+  var stage = document.getElementById('stage');
   var phs = [].slice.call(document.querySelectorAll('.ph'));
   var sps = [].slice.call(document.querySelectorAll('.sp'));
-  var tick = false;
-  function frame() {
-    var y = window.scrollY;
-    if (y < 1400) { phs.forEach(function (p) { p.style.setProperty('--py', (-y * parseFloat(p.dataset.speed) * 3).toFixed(1) + 'px') }) }
+  var st = { sy: 0, px: 0, py: 0 }, tg = { sy: 0, px: 0, py: 0 }, live = false;
+  function apply() {
+    phs.forEach(function (p, i) {
+      var d = i === 2 ? 1 : 1.6;
+      p.style.setProperty('--py', (-st.sy * parseFloat(p.dataset.speed) * 3).toFixed(1) + 'px');
+      p.style.setProperty('--ry', (st.px * 10 * d).toFixed(2) + 'deg');
+      p.style.setProperty('--rx', (-st.py * 8 * d).toFixed(2) + 'deg');
+    });
     sps.forEach(function (p, i) {
       if (i === sps.length - 1) return;
       var r = p.getBoundingClientRect(), nr = sps[i + 1].getBoundingClientRect();
@@ -58,27 +135,35 @@
       if (r.top > 200) t = 0;
       p.style.transform = t ? 'scale(' + (1 - t * .06).toFixed(4) + ')' : '';
     });
-    tick = false;
   }
+  function step() {
+    tg.sy = Math.min(window.scrollY, 1500);
+    st.sy += (tg.sy - st.sy) * .085;
+    st.px += (tg.px - st.px) * .1;
+    st.py += (tg.py - st.py) * .1;
+    var settled = Math.abs(tg.sy - st.sy) < .25
+      && Math.abs(tg.px - st.px) < .002 && Math.abs(tg.py - st.py) < .002;
+    if (settled) { st.sy = tg.sy; st.px = tg.px; st.py = tg.py; live = false }
+    apply();
+    if (!live) return;
+    requestAnimationFrame(step);
+  }
+  function kick() { if (rm || live) return; live = true; requestAnimationFrame(step) }
   function onScroll() {
     hd.classList.toggle('scrolled', window.scrollY > 8);
-    if (rm || tick) return;
-    tick = true; requestAnimationFrame(frame);
+    kick();
   }
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
-  /* hero pointer tilt */
-  var stage = document.getElementById('stage');
-  if (!rm && fine) {
+  if (!rm && fine && stage) {
     stage.addEventListener('pointermove', function (e) {
       var r = stage.getBoundingClientRect();
-      var nx = (e.clientX - r.left) / r.width - .5, ny = (e.clientY - r.top) / r.height - .5;
-      phs.forEach(function (p, i) { var d = i === 2 ? 1 : 1.6;
-        p.style.setProperty('--ry', (nx * 10 * d).toFixed(2) + 'deg');
-        p.style.setProperty('--rx', (-ny * 8 * d).toFixed(2) + 'deg') });
+      tg.px = (e.clientX - r.left) / r.width - .5;
+      tg.py = (e.clientY - r.top) / r.height - .5;
+      kick();
     });
-    stage.addEventListener('pointerleave', function () { phs.forEach(function (p) { p.style.setProperty('--rx', '0deg'); p.style.setProperty('--ry', '0deg') }) });
+    stage.addEventListener('pointerleave', function () { tg.px = 0; tg.py = 0; kick() });
   }
+  apply();
 
   /* magnetic primary button */
   if (!rm && fine) {
@@ -192,9 +277,11 @@
     new ResizeObserver(function () { if (cv.clientWidth !== lastW) { lastW = cv.clientWidth; cv.classList.remove('ready'); layout(); requestAnimationFrame(function () { cv.classList.add('ready') }) } }).observe(cv);
   }
 
-  /* viewer: all screenshots, full size */
+  /* viewer: all screenshots, full size. The dialog rises in with the
+     soft spring token and closes in reverse; switching screenshots dips
+     the image with an emphasized fade, and the hero phones open it too. */
   var vw = document.getElementById('vw'), vimg = document.getElementById('vimg'), vtitle = document.getElementById('vtitle'), vcount = document.getElementById('vcount'), vth = document.getElementById('vthumbs');
-  var vi = 0, thumbs = [];
+  var vi = 0, thumbs = [], vclosing = false;
   items.forEach(function (it, i) {
     var im = it.querySelector('img');
     var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', it.dataset.label + ', ' + (i + 1) + ' of ' + N);
@@ -206,17 +293,34 @@
     var it = items[vi], im = it.querySelector('img');
     vimg.src = im.getAttribute('src'); vimg.alt = im.getAttribute('alt');
     vtitle.textContent = it.dataset.label; vcount.textContent = (vi + 1) + ' of ' + N;
+    if (!rm) { vimg.classList.remove('sw'); void vimg.offsetWidth; vimg.classList.add('sw') }
     thumbs.forEach(function (b, j) { b.setAttribute('aria-current', j === vi ? 'true' : 'false') });
   }
   function openViewer(i) { showV(i); if (!vw.open)vw.showModal() }
+  function closeViewer() {
+    if (vclosing) return;
+    vclosing = true;
+    vw.classList.add('closing');
+    setTimeout(function () { vclosing = false; vw.classList.remove('closing'); vw.close() }, rm ? 0 : 290);
+  }
   document.getElementById('all').addEventListener('click', function () { openViewer(largeRange(pos)[0]) });
   document.getElementById('vprev').addEventListener('click', function () { showV(vi - 1) });
   document.getElementById('vnext').addEventListener('click', function () { showV(vi + 1) });
-  document.getElementById('vclose').addEventListener('click', function () { vw.close() });
-  vw.addEventListener('click', function (e) { if (e.target === vw)vw.close() });
+  document.getElementById('vclose').addEventListener('click', closeViewer);
+  vw.addEventListener('click', function (e) { if (e.target === vw)closeViewer() });
+  vw.addEventListener('cancel', function (e) { e.preventDefault(); closeViewer() });
   vw.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowRight') { showV(vi + 1); e.preventDefault() }
     else if (e.key === 'ArrowLeft') { showV(vi - 1); e.preventDefault() }
   });
   vw.addEventListener('close', function () { go(posFor(vi)) });
+  /* the hero phones are buttons now: tapping one opens the fullscreen
+     viewer on that screenshot */
+  phs.forEach(function (p) {
+    p.addEventListener('click', function () {
+      var i = parseInt(p.dataset.shot, 10);
+      openViewer(isNaN(i) ? 0 : i);
+    });
+  });
 })();
+</script>

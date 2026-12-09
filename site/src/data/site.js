@@ -28,24 +28,32 @@ export const hero = {
   tag: 'Take absolute control of your connection.',
   lead: 'PingPimp is an open source Android app for gamers and power users. Tune TCP, DNS and kernel networking, block or boost apps one by one, and merge Wi-Fi with mobile data. Every tweak backs up what it changes.',
   cta: { primary: 'Download latest release', secondary: 'View source' },
-  // order: left, right, center (center is the hero image, z-index on top)
+  // order: left, right, center (center is the hero image, z-index on top).
+  // shot = index into `shots`, so tapping a phone opens the fullscreen
+  // viewer on that screenshot.
   phones: [
     {
       file: 'img/s2.webp',
       cls: 'ph l',
       speed: 0.07,
+      shot: 1,
+      label: 'Tweaks',
       alt: 'PingPimp Tweaks screen with Smart Auto, network preset, TCP congestion control and DNS rows',
     },
     {
       file: 'img/s3.webp',
       cls: 'ph r',
       speed: 0.12,
+      shot: 3,
+      label: 'Merge',
       alt: 'PingPimp Merge screen with a power button and merge options',
     },
     {
       file: 'img/s1.webp',
       cls: 'ph c',
       speed: 0.03,
+      shot: 0,
+      label: 'Home',
       alt: 'PingPimp Home screen with connection score, root access and device details',
       fetch: 'high',
     },
@@ -214,4 +222,25 @@ export const cta = {
 
 export const footer = {
   name: 'PingPimp',
+  line: 'Stop blaming lag.',
+  columns: [
+    {
+      heading: 'Project',
+      links: [
+        { label: 'GitHub', href: urls.repo },
+        { label: 'Releases', href: urls.releases },
+        { label: 'Issues', href: urls.issues },
+        { label: 'License', href: urls.license },
+      ],
+    },
+    {
+      heading: 'Community',
+      links: [
+        { label: 'Telegram channel', href: urls.telegramChannel },
+        { label: 'Telegram group', href: urls.telegramGroup },
+      ],
+    },
+  ],
+  fine:
+    'PingPimp changes core Linux networking tables. It is designed to be reversible: tweaks back up the values they change and restore them when switched off. The author is not responsible for thermonuclear wars, missed alarms, or bans in your favorite game.',
 };
