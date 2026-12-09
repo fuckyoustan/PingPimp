@@ -1,13 +1,10 @@
-<!--
-PingPimp site interactions.
-Theme, menu, reveal-on-scroll, the floating emoji background, hero
-parallax and tilt (one lerp-smoothed rAF engine that sleeps when
-settled), sticky stacking panels, ticker pause, the M3 multi-browse
-carousel and the screenshot viewer. The .js class on <html> (set by an
-inline head script, together with the saved theme) gates the JS-only
-layout, so the page still works without JavaScript.
--->
-<script>
+/* PingPimp site interactions.
+   Theme, menu, reveal-on-scroll, the floating emoji background, hero
+   parallax and tilt (one lerp-smoothed rAF engine that sleeps when
+   settled), sticky stacking panels, ticker pause, the M3 multi-browse
+   carousel and the screenshot viewer. The .js class on <html> (set by an
+   inline head script, together with the saved theme) gates the JS-only
+   layout, so the page still works without JavaScript. */
 (function () {
   var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var fine = matchMedia('(pointer:fine)').matches;
@@ -323,4 +320,3 @@ layout, so the page still works without JavaScript.
     });
   });
 })();
-</script>
