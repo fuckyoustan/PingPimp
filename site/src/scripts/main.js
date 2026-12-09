@@ -43,13 +43,10 @@
     document.querySelectorAll('.rv').forEach(function (el) { io.observe(el) });
   } else { document.querySelectorAll('.rv').forEach(function (el) { el.classList.add('in') }) }
 
-  /* scroll: header surface, hero parallax, stacking panels */
-  var phs = [].slice.call(document.querySelectorAll('.ph'));
+  /* scroll: header surface, stacking panels */
   var sps = [].slice.call(document.querySelectorAll('.sp'));
   var tick = false;
   function frame() {
-    var y = window.scrollY;
-    if (y < 1400) { phs.forEach(function (p) { p.style.setProperty('--py', (-y * parseFloat(p.dataset.speed) * 3).toFixed(1) + 'px') }) }
     sps.forEach(function (p, i) {
       if (i === sps.length - 1) return;
       var r = p.getBoundingClientRect(), nr = sps[i + 1].getBoundingClientRect();
@@ -67,18 +64,55 @@
   }
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  /* hero pointer tilt */
+  /* hero fluid 3D motion: one rAF engine lerp-smooths the scroll parallax,
+     the pointer tilt and the blob's pointer attraction, and sleeps when
+     everything has settled (battery-friendly). Phones tilt by their depth
+     factor, the whole liquid mass leans less (--tx/--ty), and the drifting
+     cores are attracted to the pointer through --mx/--my. */
   var stage = document.getElementById('stage');
-  if (!rm && fine) {
+  var space = stage ? stage.querySelector('.space') : null;
+  var mass = stage ? stage.querySelector('.depth') : null;
+  var phs = [].slice.call(document.querySelectorAll('.ph'));
+  var cur = { sy: 0, px: 0, py: 0 }, tgt = { sy: 0, px: 0, py: 0 }, live = false;
+  function apply() {
+    phs.forEach(function (p) {
+      var d = parseFloat(p.dataset.depth || '1');
+      p.style.setProperty('--py', (-cur.sy * parseFloat(p.dataset.speed) * 3).toFixed(1) + 'px');
+      p.style.setProperty('--ry', (cur.px * 9 * d).toFixed(2) + 'deg');
+      p.style.setProperty('--rx', (-cur.py * 7 * d).toFixed(2) + 'deg');
+    });
+    if (space) {
+      space.style.setProperty('--ty', (cur.px * 5.5).toFixed(2) + 'deg');
+      space.style.setProperty('--tx', (-cur.py * 4).toFixed(2) + 'deg');
+      space.style.setProperty('--mx', (cur.px * 34).toFixed(1) + 'px');
+      space.style.setProperty('--my', (cur.py * 26).toFixed(1) + 'px');
+    }
+    if (mass) mass.style.setProperty('--dy', (-cur.sy * .03).toFixed(1) + 'px');
+  }
+  function step() {
+    tgt.sy = Math.min(window.scrollY, 1500);
+    cur.sy += (tgt.sy - cur.sy) * .1;
+    cur.px += (tgt.px - cur.px) * .12;
+    cur.py += (tgt.py - cur.py) * .12;
+    var settled = Math.abs(tgt.sy - cur.sy) < .25
+      && Math.abs(tgt.px - cur.px) < .002 && Math.abs(tgt.py - cur.py) < .002;
+    if (settled) { cur.sy = tgt.sy; cur.px = tgt.px; cur.py = tgt.py; live = false }
+    apply();
+    if (!live) return;
+    requestAnimationFrame(step);
+  }
+  function kick() { if (rm || live) return; live = true; requestAnimationFrame(step) }
+  window.addEventListener('scroll', kick, { passive: true });
+  if (!rm && fine && stage) {
     stage.addEventListener('pointermove', function (e) {
       var r = stage.getBoundingClientRect();
-      var nx = (e.clientX - r.left) / r.width - .5, ny = (e.clientY - r.top) / r.height - .5;
-      phs.forEach(function (p, i) { var d = i === 2 ? 1 : 1.6;
-        p.style.setProperty('--ry', (nx * 10 * d).toFixed(2) + 'deg');
-        p.style.setProperty('--rx', (-ny * 8 * d).toFixed(2) + 'deg') });
+      tgt.px = (e.clientX - r.left) / r.width - .5;
+      tgt.py = (e.clientY - r.top) / r.height - .5;
+      kick();
     });
-    stage.addEventListener('pointerleave', function () { phs.forEach(function (p) { p.style.setProperty('--rx', '0deg'); p.style.setProperty('--ry', '0deg') }) });
+    stage.addEventListener('pointerleave', function () { tgt.px = 0; tgt.py = 0; kick() });
   }
+  apply();
 
   /* magnetic primary button */
   if (!rm && fine) {
@@ -116,6 +150,9 @@
       n = best.n; L = best.l; M = L / 2;
     }
     var H = Math.min(Math.round(L * RATIO), 720);
+    /* phones: keep the carousel below ~2/3 of the viewport height so one
+       screenshot never swallows a small screen; items clip, not scale. */
+    if (W < 560) H = Math.min(H, Math.round(window.innerHeight * .62));
     nL = n; cfg = { L: L, M: M, S: S };
     winLen = nL + (M ? 1 : 0) + 1;
     maxStart = Math.max(0, N - winLen);
@@ -179,6 +216,11 @@
   });
   layout();
   requestAnimationFrame(function () { cv.classList.add('ready') });
+  /* viewport scrollbar mode can flip after first paint (mobile overlay
+     scrollbars activating), which changes the measured width without the
+     ResizeObserver noticing - so re-layout on window resize and load. */
+  window.addEventListener('resize', function () { layout() }, { passive: true });
+  window.addEventListener('load', function () { requestAnimationFrame(layout) });
   if ('ResizeObserver' in window) {
     var lastW = cv.clientWidth;
     new ResizeObserver(function () { if (cv.clientWidth !== lastW) { lastW = cv.clientWidth; cv.classList.remove('ready'); layout(); requestAnimationFrame(function () { cv.classList.add('ready') }) } }).observe(cv);

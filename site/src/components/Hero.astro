@@ -1,5 +1,6 @@
 ---
 import { hero, urls } from '../data/site.js';
+const motion = (ph) => `--d:${ph.d};--gd:${ph.gd};--bd:${ph.bd};--T:${ph.T}`;
 ---
 <div class="hero" id="hero">
   <div>
@@ -13,16 +14,27 @@ import { hero, urls } from '../data/site.js';
     </div>
   </div>
   <div class="stage" id="stage">
-    <div class="blob" aria-hidden="true"></div>
+    <div class="depth" aria-hidden="true">
+      <div class="space">
+        <div class="blob"></div>
+        <div class="core c1"></div>
+        <div class="core c2"></div>
+        <div class="core c3"></div>
+        <div class="drop"></div>
+        <div class="sheen"></div>
+      </div>
+    </div>
     {hero.phones.map((ph) => (
-      <figure class={ph.cls} data-speed={ph.speed} style="margin:0">
-        <img
-          src={ph.file}
-          width="720"
-          height="1589"
-          alt={ph.alt}
-          {...(ph.fetch ? { fetchpriority: ph.fetch } : {})}
-        />
+      <figure class={ph.cls} data-speed={ph.speed} data-depth={ph.depth} style={motion(ph)}>
+        <div class="bob">
+          <img
+            src={ph.file}
+            width="720"
+            height="1589"
+            alt={ph.alt}
+            {...(ph.fetch ? { fetchpriority: ph.fetch } : {})}
+          />
+        </div>
       </figure>
     ))}
   </div>
@@ -30,6 +42,7 @@ import { hero, urls } from '../data/site.js';
 
 <style>
 .hero{padding-top:56px;display:grid;grid-template-columns:1.05fr .95fr;gap:32px;align-items:center;min-height:calc(100vh - 72px)}
+@supports (height:1svh){.hero{min-height:calc(100svh - 72px)}}
 .hero h1{font-size:clamp(52px,9vw,104px);line-height:.94;font-weight:800;letter-spacing:-.035em}
 .hero h1 .w{display:inline-block;transition:transform .8s var(--spatial),opacity .6s var(--effects);transition-delay:calc(var(--i)*90ms + 150ms)}
 :global(.js) .hero h1 .w{opacity:0;transform:translateY(60%) rotate(4deg)}
@@ -37,50 +50,135 @@ import { hero, urls } from '../data/site.js';
 .hero h1 em{font-style:normal;color:var(--accent)}
 .hero .tag{display:block;margin-top:28px;font:700 clamp(22px,2.6vw,30px)/1.2 var(--display);letter-spacing:-.01em}
 .hero .lead{margin:20px 0 36px}
-.stage{position:relative;height:min(640px,78vh);perspective:1200px;display:grid;place-items:center}
-/* Liquid-venom blob: a saturated blue-to-yellow gradient mass behind the
-   phones, after the capsule-render reference (#004FF9 to #FFF94C, blurred).
-   A white sheen on top gives the glossy specular read, and two colored
-   cores churn at different periods inside one filter stack so the mass
-   moves like liquid. Tokens handle light/dark. */
-.blob{position:absolute;width:min(640px,100%);aspect-ratio:1;translate:5% -3%;
+
+/* --- fluid 3D stage ---------------------------------------------------
+   Two motion classes share one scene:
+   1. Liquid mass: the base blob's blur filter is rasterized once (its
+      animation is transform-only, so the expensive filter is cached) and
+      the fluid churn comes from composited layers on top - drifting
+      radial cores and a rotating conic sheen - which keeps mid-range
+      Android at full frame rate.
+   2. Phones: a cinematic entrance (blurred rise out of depth, rack focus),
+      a slow phase-offset idle bob, a periodic glare sweep and pointer /
+      scroll motion written as custom properties by one lerp-smoothed rAF
+      engine in main.js that sleeps when settled.
+   Sizes come from container units (cqw/cqh of .stage), so the whole
+   composition fits every viewport without per-breakpoint pixel math. */
+.stage{position:relative;height:min(640px,78vh);perspective:1400px;container-type:size}
+@supports (height:1svh){.stage{height:min(640px,78svh)}}
+
+/* liquid venom mass. .depth carries its own perspective so the .space
+   3D lean reads as a real tilt (the stage perspective only reaches .depth,
+   its direct child). Nothing is clipped here: the blurred paint is allowed
+   to bleed softly past the stage, and the drifting cores stay far enough
+   from the edges that they never reach the viewport. */
+.depth{position:absolute;inset:0;z-index:1;pointer-events:none;perspective:1100px;translate:0 var(--dy,0px)}
+:global(.js) .hero:not(.in) .depth{opacity:0}
+:global(.js) .hero.in .depth{animation:mass-in 1.5s var(--effects) backwards;animation-delay:.06s}
+@keyframes mass-in{from{opacity:0;transform:scale(.84) translateY(48px)}to{opacity:1}}
+.space{position:absolute;inset:0;transform:rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg))}
+@media (pointer:coarse){.space{animation:sway 19s ease-in-out infinite alternate}}
+@keyframes sway{from{transform:rotateX(2.4deg) rotateY(-3.8deg)}to{transform:rotateX(-2.2deg) rotateY(3.4deg)}}
+/* the base mass: a blue-to-yellow diagonal like the capsule-render
+   reference, in a visible organic silhouette. Its blur is static (the
+   breathe animation is transform-only), so the filter is rasterized once. */
+.blob{position:absolute;left:50%;top:50%;width:min(600px,42vw);aspect-ratio:1;translate:-50% -50%;
+  border-radius:68% 32% 58% 42%/42% 58% 42% 58%;
   background:
-    radial-gradient(26% 20% at 34% 16%, rgba(255,255,255,.4), transparent 72%),
-    radial-gradient(30% 26% at 56% 42%, var(--venom-hot) 0%, transparent 76%),
-    radial-gradient(44% 40% at 70% 74%, var(--venom-3) 0%, transparent 66%),
-    radial-gradient(48% 44% at 26% 28%, var(--venom-1) 0%, transparent 64%),
-    linear-gradient(135deg, var(--venom-1) 0%, var(--venom-2) 36%, var(--venom-m) 62%, var(--venom-3) 88%);
-  filter:blur(20px) saturate(1.4);opacity:var(--venom-o);
-  animation:morph 16s ease-in-out infinite alternate}
-.blob::before{content:"";position:absolute;inset:0;border-radius:50%;
-  background:radial-gradient(circle at 30% 32%,var(--venom-1) 0%,transparent 58%);
-  animation:morph-b 13s ease-in-out infinite alternate-reverse}
-.blob::after{content:"";position:absolute;inset:8%;border-radius:50%;
-  background:radial-gradient(circle at 74% 76%,var(--venom-3) 0%,transparent 55%);
-  animation:morph-c 19s ease-in-out infinite alternate}
-@keyframes morph{
-  0%{border-radius:42% 58% 54% 46%/48% 40% 60% 52%;transform:translate(0,0) rotate(0)}
-  50%{border-radius:58% 42% 40% 60%/55% 58% 42% 45%;transform:translate(3%, -2%) rotate(18deg)}
-  100%{border-radius:46% 54% 60% 40%/40% 52% 48% 60%;transform:translate(-2%, 2%) rotate(-10deg)}
+    radial-gradient(24% 20% at 72% 20%, var(--venom-hot) 0%, transparent 68%),
+    radial-gradient(42% 38% at 18% 78%, var(--venom-3) 0%, transparent 62%),
+    linear-gradient(128deg, var(--venom-1) 0%, var(--venom-1) 24%, var(--venom-2) 42%, var(--venom-2) 56%, var(--venom-3) 78%, var(--venom-3) 100%);
+  filter:blur(16px);
+  filter:blur(clamp(12px,2.6cqh,18px)) saturate(1.6);
+  opacity:var(--venom-o);
+  animation:breathe 15s ease-in-out infinite alternate;
+  will-change:transform}
+@keyframes breathe{from{transform:rotate(-4deg) scale(.97)}to{transform:rotate(5deg) scale(1.06)}}
+
+/* drifting cores: saturated color lobes churning at the edges of the
+   liquid. Each carries its own small blur and organic silhouette, so
+   animating them stays transform-only (composited) - they bulge out of
+   and sink back into the base mass without re-running its filter.
+   They lean toward the pointer (--mx/--my). */
+.core{position:absolute;pointer-events:none;aspect-ratio:1;filter:blur(5px);
+  translate:calc(var(--mx,0px)*var(--k,.5)) calc(var(--my,0px)*var(--k,.5))}
+.core.c1{left:3%;top:9%;width:56%;border-radius:70% 30% 55% 45%/48% 62% 38% 52%;
+  background:radial-gradient(circle at 40% 40%, var(--venom-1) 0%, transparent 68%);
+  opacity:.75;animation:drift1 19s ease-in-out infinite alternate}
+.core.c2{right:4%;bottom:6%;width:54%;border-radius:40% 60% 45% 55%/58% 42% 60% 40%;
+  background:radial-gradient(circle at 55% 55%, var(--venom-3) 0%, transparent 64%);
+  opacity:.8;--k:.8;filter:blur(3px);animation:drift2 27s ease-in-out infinite alternate}
+.core.c3{left:33%;top:32%;width:30%;border-radius:50%;
+  background:radial-gradient(circle, var(--venom-hot) 0%, transparent 62%);
+  opacity:.4;--k:1.15;mix-blend-mode:screen;animation:drift3 23s ease-in-out infinite alternate}
+/* a satellite droplet drifting just off the mass - the venom drip */
+.drop{position:absolute;left:79%;top:1%;width:15%;aspect-ratio:.86;border-radius:56% 44% 50% 50%/44% 56% 50% 50%;
+  background:radial-gradient(circle at 36% 30%, var(--venom-2) 0%, var(--venom-1) 55%, transparent 68%);
+  filter:blur(2px);opacity:.85;--k:1.4;
+  translate:calc(var(--mx,0px)*var(--k)) calc(var(--my,0px)*var(--k));
+  animation:orbit 17s ease-in-out infinite alternate}
+@keyframes orbit{from{transform:translate(-14%,26%) scale(.82) rotate(-10deg)}to{transform:translate(12%,-18%) scale(1.15) rotate(14deg)}}
+@keyframes drift1{from{transform:translate(-4%,3%) scale(.92) rotate(-8deg)}to{transform:translate(4%,-5%) scale(1.12) rotate(10deg)}}
+@keyframes drift2{from{transform:translate(4%,-3%) scale(1.08) rotate(6deg)}to{transform:translate(-4%,6%) scale(.9) rotate(-8deg)}}
+@keyframes drift3{from{transform:translate(0,6%) scale(.85)}to{transform:translate(-2%,-8%) scale(1.22)}}
+
+/* rotating specular sheen, like light refracting through the liquid */
+.sheen{position:absolute;left:15%;top:15%;width:70%;aspect-ratio:1;border-radius:50%;
+  background:conic-gradient(from 200deg, transparent 0deg, rgba(255,255,255,.12) 42deg, transparent 112deg, rgba(255,255,255,.07) 184deg, transparent 262deg, rgba(255,255,255,.1) 322deg, transparent 360deg);
+  filter:blur(16px);mix-blend-mode:screen;
+  animation:spin 29s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+
+/* static film grain over the whole scene: breaks up gradient banding and
+   adds cinematic texture. The repeating feTurbulence pattern is rendered
+   once, so it costs nothing at runtime. */
+.space::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay;opacity:.24;
+  -webkit-mask-image:radial-gradient(ellipse 78% 66% at 50% 52%, #000 55%, transparent 97%);
+  mask-image:radial-gradient(ellipse 78% 66% at 50% 52%, #000 55%, transparent 97%)}
+
+/* phones: framed screenshots floating in front of the mass */
+.ph{position:absolute;left:50%;top:50%;width:var(--w,220px);z-index:var(--z,3);margin:0;
+  border-radius:38px;padding:6px;background:var(--surface);
+  box-shadow:var(--shadow),0 34px 90px -26px var(--venom-glow);
+  transform:translate(-50%,-50%) translate3d(var(--x,0px),var(--py,0px),0) rotate(var(--r,0deg)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  will-change:transform}
+:global(.js) .hero:not(.in) .ph{opacity:0}
+:global(.js) .hero.in .ph{animation:ph-in 1.15s var(--spatial) backwards;animation-delay:var(--d,0s)}
+@keyframes ph-in{
+  from{opacity:0;filter:blur(12px);transform:translate(-50%,-50%) translate3d(var(--x),110px,-300px) rotate(calc(var(--r) + 7deg)) scale(.92)}
+  to{opacity:1}
 }
-@keyframes morph-b{
-  0%{border-radius:40% 60% 58% 42%/52% 44% 56% 48%;transform:rotate(0) scale(.94)}
-  100%{border-radius:60% 40% 44% 56%/44% 58% 42% 56%;transform:rotate(-26deg) scale(1.08)}
-}
-@keyframes morph-c{
-  0%{border-radius:56% 44% 42% 58%/46% 54% 46% 54%;transform:rotate(0) scale(1.06)}
-  100%{border-radius:44% 56% 58% 42%/54% 42% 56% 44%;transform:rotate(24deg) scale(.92)}
-}
-.ph{position:absolute;width:var(--w);border-radius:36px;padding:5px;background:var(--surface);box-shadow:var(--shadow);transform:translate3d(var(--x),var(--py,0px),0) rotate(var(--r)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));will-change:transform;transition:transform .5s var(--spatial)}
-.ph img{display:block;width:100%;height:auto;border-radius:31px}
-.ph.c{--w:min(250px,52vw);--x:0px;--r:0deg;z-index:3}
-.ph.l{--w:min(205px,40vw);--x:-150px;--r:-9deg;z-index:2;top:12%}
-.ph.r{--w:min(205px,40vw);--x:150px;--r:9deg;z-index:2;bottom:8%}
+.bob{position:relative;border-radius:32px;overflow:hidden;
+  animation:bob var(--T,7s) ease-in-out infinite;animation-delay:var(--bd,0s)}
+.bob img{display:block;width:100%;height:auto}
+.bob::after{content:"";position:absolute;inset:-20% -70%;pointer-events:none;
+  background:linear-gradient(102deg,transparent 43%,rgba(255,255,255,.15) 50%,transparent 57%);
+  transform:translateX(-72%) skewX(-10deg);
+  animation:glare 8.5s cubic-bezier(.55,.06,.35,.95) infinite;animation-delay:var(--gd,0s)}
+@keyframes glare{0%{transform:translateX(-72%) skewX(-10deg)}42%,100%{transform:translateX(72%) skewX(-10deg)}}
+@keyframes bob{0%,100%{transform:translateY(-9px)}50%{transform:translateY(9px) rotate(.5deg)}}
+
+/* sizes derive from the stage box (container units); the plain px values
+   above each are fallbacks for browsers without container queries */
+.ph.c{--w:220px;--w:min(clamp(186px,42cqh,252px),64cqw);--x:0px;--r:0deg;--z:4}
+.ph.l{--w:185px;--w:min(clamp(150px,33cqh,208px),46cqw);--x:-140px;--x:clamp(-150px,-24cqw,-56px);--r:-10deg;--z:3;top:40%}
+.ph.r{--w:185px;--w:min(clamp(150px,33cqh,208px),46cqw);--x:140px;--x:clamp(56px,24cqw,150px);--r:10deg;--z:3;top:60%}
+
 @media(max-width:900px){
   .hero{grid-template-columns:1fr;min-height:0;padding-top:32px}
-  .stage{height:520px}
-  .ph.l{--x:-92px}.ph.r{--x:92px}
+  .stage{height:520px;height:min(540px,92svh);margin-top:44px}
+  /* the stacked phone fan is taller than wide: stretch the mass into a
+     soft vertical ellipse that still cups the phones */
+  .blob{width:100cqw;height:min(680px,128cqh);aspect-ratio:auto}
 }
-@media(max-width:480px){.stage{overflow-x:clip}}
-
+@media(max-width:520px){
+  /* small screens: a tidy fan - the sides tuck behind the hero shot, and
+     the entrance rise is masked by the stage box */
+  .stage{overflow:clip}
+  .blob{width:88cqw}
+  .ph.l{--x:-52px;--r:-13deg}
+  .ph.r{--x:52px;--r:13deg}
+}
 </style>
