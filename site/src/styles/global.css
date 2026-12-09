@@ -10,11 +10,6 @@
   --accent:#0d5565;--on-accent:#ffffff;--soft:#cde8ee;--on-soft:#001f27;
   --warm:#8c4a2f;--on-warm:#ffffff;--warm-soft:#ffdbcd;--on-warm-soft:#331100;
   --shadow:0 12px 32px rgba(23,29,30,.16);
-  /* Liquid-venom hero blob (blurred blue-to-yellow gradient, after the
-     capsule-render reference). Stops, hotspot, layer opacity and the
-     tinted ambient glow under the phones, per theme. */
-  --venom-1:#0a4bf2;--venom-2:#14c4d8;--venom-m:#1ed9a5;--venom-3:#ffe14d;--venom-hot:#8ef1ff;--venom-o:.97;
-  --venom-glow:color-mix(in srgb,var(--venom-2) 32%,transparent);
   --spatial:cubic-bezier(.34,1.4,.64,1);--effects:cubic-bezier(.2,0,0,1);
   --display:Outfit,system-ui,sans-serif;
   --font:Lato,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -27,7 +22,6 @@
     --accent:#82d2e4;--on-accent:#003640;--soft:#004e5c;--on-soft:#b7eaf7;
     --warm:#ffb597;--on-warm:#522510;--warm-soft:#6f3820;--on-warm-soft:#ffdbcd;
     --shadow:0 12px 32px rgba(0,0,0,.5);
-    --venom-1:#2f6dff;--venom-2:#22d3ee;--venom-m:#34e8b0;--venom-3:#fff23c;--venom-hot:#a8f4ff;--venom-o:.96;
   }
 }
 :root[data-theme="dark"]{
@@ -36,7 +30,6 @@
   --accent:#82d2e4;--on-accent:#003640;--soft:#004e5c;--on-soft:#b7eaf7;
   --warm:#ffb597;--on-warm:#522510;--warm-soft:#6f3820;--on-warm-soft:#ffdbcd;
   --shadow:0 12px 32px rgba(0,0,0,.5);
-  --venom-1:#2f6dff;--venom-2:#22d3ee;--venom-m:#34e8b0;--venom-3:#fff23c;--venom-hot:#a8f4ff;--venom-o:.96;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:88px}
