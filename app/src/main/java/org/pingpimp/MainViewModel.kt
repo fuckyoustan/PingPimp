@@ -1,1 +1,409 @@
-cGFja2FnZSBvcmcucGluZ3BpbXAKCmltcG9ydCBhbmRyb2lkLmFwcC5BcHBsaWNhdGlvbgppbXBvcnQgYW5kcm9pZC5jb250ZW50LkNvbnRlbnRWYWx1ZXMKaW1wb3J0IGFuZHJvaWQuY29udGVudC5Db250ZXh0CmltcG9ydCBhbmRyb2lkLmNvbnRlbnQucG0uQXBwbGljYXRpb25JbmZvCmltcG9ydCBhbmRyb2lkLm5ldC5VcmkKaW1wb3J0IGFuZHJvaWQub3MuQnVpbGQKaW1wb3J0IGFuZHJvaWQub3MuRW52aXJvbm1lbnQKaW1wb3J0IGFuZHJvaWQucHJvdmlkZXIuTWVkaWFTdG9yZQppbXBvcnQgYW5kcm9pZHgubGlmZWN5Y2xlLkFuZHJvaWRWaWV3TW9kZWwKaW1wb3J0IGFuZHJvaWR4LmxpZmVjeWNsZS52aWV3TW9kZWxTY29wZQppbXBvcnQga290bGlueC5jb3JvdXRpbmVzLkRpc3BhdGNoZXJzCmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMuSm9iCmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMuZmxvdy5NdXRhYmxlU3RhdGVGbG93CmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMuZmxvdy5TdGF0ZUZsb3cKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5mbG93LmFzU3RhdGVGbG93CmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMubGF1bmNoCmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMud2l0aENvbnRleHQKaW1wb3J0IG9yZy5waW5ncGltcC5tZXJnZS5FbmdpbmUKaW1wb3J0IG9yZy5waW5ncGltcC5tZXJnZS5NZXJnZVZwblNlcnZpY2UKaW1wb3J0IG9yZy5waW5ncGltcC50d2Vha3MuQXBwUnVsZQppbXBvcnQgb3JnLnBpbmdwaW1wLnR3ZWFrcy5CYW5uZXJTdG9yZQppbXBvcnQgb3JnLnBpbmdwaW1wLnR3ZWFrcy5JcHY2Q2hlY2tSZXN1bHQKaW1wb3J0IG9yZy5waW5ncGltcC50d2Vha3MuSXB2Nk1vZGUKaW1wb3J0IG9yZy5waW5ncGltcC50d2Vha3MuTGFuZ3VhZ2UKaW1wb3J0IG9yZy5waW5ncGltcC50d2Vha3MuTG9nU3RhdHVzCmltcG9ydCBvcmcucGluZ3BpbXAudHdlYWtzLlByZXNldAppbXBvcnQgb3JnLnBpbmdwaW1wLnR3ZWFrcy5Ub2dnbGUKaW1wb3J0IG9yZy5waW5ncGltcC50d2Vha3MuVHdlYWtTZXJ2aWNlCmltcG9ydCBqYXZhLmlvLkZpbGUKaW1wb3J0IGphdmEudGV4dC5Db2xsYXRvcgppbXBvcnQgamF2YS51dGlsLkxvY2FsZQoKZGF0YSBjbGFzcyBBcHBFbnRyeSgKICAgIHZhbCBwYWNrYWdlTmFtZTogU3RyaW5nLAogICAgdmFsIGxhYmVsOiBTdHJpbmcsCiAgICB2YWwgc3lzdGVtOiBCb29sZWFuLAogICAgdmFsIGluZm86IEFwcGxpY2F0aW9uSW5mbz8sCiAgICAvLyBBWmVuaXRoJ3Mgc2VhcmNoIGtleXM6IGxhYmVsIGFuZCBwYWNrYWdlIGFyZSBmb2xkZWQgb25jZSBhdCBsb2FkIHNvIHRoZQogICAgLy8gcGVyLWtleXN0cm9rZSBmaWx0ZXIgbmV2ZXIgbG93ZXJjYXNlcyB0aGUgd2hvbGUgbGlzdCBhZ2Fpbi4KICAgIHZhbCBzZWFyY2hMYWJlbDogU3RyaW5nID0gbGFiZWwubG93ZXJjYXNlKExvY2FsZS5nZXREZWZhdWx0KCkpLAogICAgdmFsIHNlYXJjaFBhY2thZ2U6IFN0cmluZyA9IHBhY2thZ2VOYW1lLmxvd2VyY2FzZShMb2NhbGUuZ2V0RGVmYXVsdCgpKSwKKQoKZW51bSBjbGFzcyBSb290U3RhdGUgeyBDSEVDS0lORywgR1JBTlRFRCwgTUlTU0lORyB9CgplbnVtIGNsYXNzIFVuaW5zdGFsbFJlc3RvcmVSZXN1bHQgeyBTVUNDRVNTLCBST09UX1JFUVVJUkVELCBTVE9QX0ZBSUxFRCwgUkVTVE9SRV9GQUlMRUQgfQoKLyoqIFdoYXQgdGhlIElQdjYgY2hlY2sgY2FyZCBvbiB0aGUgVHdlYWtzIHRhYiBzaG93cy4gKi8KZW51bSBjbGFzcyBJcHY2Q2hlY2tQaGFzZSB7IElETEUsIFJVTk5JTkcsIERPTkUgfQoKZGF0YSBjbGFzcyBJcHY2Q2hlY2tVaSgKICAgIHZhbCBwaGFzZTogSXB2NkNoZWNrUGhhc2UgPSBJcHY2Q2hlY2tQaGFzZS5JRExFLAogICAgdmFsIHJlc3VsdDogSXB2NkNoZWNrUmVzdWx0PyA9IG51bGwsCikKCmNsYXNzIE1haW5WaWV3TW9kZWwoYXBwOiBBcHBsaWNhdGlvbikgOiBBbmRyb2lkVmlld01vZGVsKGFwcCkgewogICAgcHJpdmF0ZSB2YWwgZW5naW5lID0gKGFwcCBhcyBQaW5nUGltcEFwcCkuZW5naW5lCiAgICBwcml2YXRlIHZhbCBzdG9yZSA9IGVuZ2luZS5zdG9yZQoKICAgIHZhbCBjb25maWcgPSBzdG9yZS5jb25maWcKICAgIHZhbCBzdGF0dXMgPSBlbmdpbmUuc3RhdHVzCiAgICB2YWwgbWVyZ2VQaGFzZSA9IEVuZ2luZS5waGFzZQogICAgdmFsIG1lcmdlU3RhdHMgPSBFbmdpbmUuc3RhdHMKICAgIHZhbCBldmVuU3BsaXQgPSBFbmdpbmUuZXZlblNwbGl0CiAgICB2YWwgdXNlQWxsTmV0d29ya3MgPSBFbmdpbmUudXNlQWxsTmV0d29ya3MKICAgIHZhbCBhdXRvUGF1c2UgPSBFbmdpbmUuYXV0b1BhdXNlCiAgICB2YWwgc3RhcnRPbkJvb3QgPSBFbmdpbmUuc3RhcnRPbkJvb3QKCiAgICBwcml2YXRlIHZhbCBfcm9vdCA9IE11dGFibGVTdGF0ZUZsb3coUm9vdFN0YXRlLkNIRUNLSU5HKQogICAgdmFsIHJvb3Q6IFN0YXRlRmxvdzxSb290U3RhdGU+ID0gX3Jvb3QuYXNTdGF0ZUZsb3coKQoKICAgIHByaXZhdGUgdmFsIF90Y3AgPSBNdXRhYmxlU3RhdGVGbG93PExpc3Q8U3RyaW5nPj4oZW1wdHlMaXN0KCkpCiAgICB2YWwgYXZhaWxhYmxlVGNwOiBTdGF0ZUZsb3c8TGlzdDxTdHJpbmc+PiA9IF90Y3AuYXNTdGF0ZUZsb3coKQoKICAgIHByaXZhdGUgdmFsIF9hcHBzID0gTXV0YWJsZVN0YXRlRmxvdzxMaXN0PEFwcEVudHJ5Pj4oZW1wdHlMaXN0KCkpCiAgICB2YWwgYXBwczogU3RhdGVGbG93PExpc3Q8QXBwRW50cnk+PiA9IF9hcHBzLmFzU3RhdGVGbG93KCkKCiAgICBwcml2YXRlIHZhbCBfYXBwc0xvYWRlZCA9IE11dGFibGVTdGF0ZUZsb3coZmFsc2UpCiAgICB2YWwgYXBwc0xvYWRlZDogU3RhdGVGbG93PEJvb2xlYW4+ID0gX2FwcHNMb2FkZWQuYXNTdGF0ZUZsb3coKQoKICAgIHByaXZhdGUgdmFsIF9pc1JlZnJlc2hpbmcgPSBNdXRhYmxlU3RhdGVGbG93KGZhbHNlKQogICAgdmFsIGlzUmVmcmVzaGluZzogU3RhdGVGbG93PEJvb2xlYW4+ID0gX2lzUmVmcmVzaGluZy5hc1N0YXRlRmxvdygpCgogICAgcHJpdmF0ZSB2YWwgX2lwdjZDaGVjayA9IE11dGFibGVTdGF0ZUZsb3coSXB2NkNoZWNrVWkoKSkKICAgIHZhbCBpcHY2Q2hlY2s6IFN0YXRlRmxvdzxJcHY2Q2hlY2tVaT4gPSBfaXB2NkNoZWNrLmFzU3RhdGVGbG93KCkKCiAgICBpbml0IHsKICAgICAgICAvLyBQcmVmZXJlbmNlcyBvbmx5OiB0aGUgbWVyZ2UgZW5naW5lIGlzIGxvYWRlZCBieSBNZXJnZVZwblNlcnZpY2UKICAgICAgICAvLyB3aGVuIHRoZSBWUE4gYWN0dWFsbHkgc3RhcnRzLCBub3Qgb24gZXZlcnkgYXBwIGxhdW5jaC4KICAgICAgICBFbmdpbmUubG9hZFByZWZzKGFwcCkKICAgICAgICB2aWV3TW9kZWxTY29wZS5sYXVuY2ggewogICAgICAgICAgICB2YWwgb2sgPSBlbmdpbmUuaGFzUm9vdCgpCiAgICAgICAgICAgIF9yb290LnZhbHVlID0gaWYgKG9rKSBSb290U3RhdGUuR1JBTlRFRCBlbHNlIFJvb3RTdGF0ZS5NSVNTSU5HCiAgICAgICAgICAgIGlmIChvaykgewogICAgICAgICAgICAgICAgZW5zdXJlVGNwTG9hZGVkKCkKICAgICAgICAgICAgICAgIGlmIChjb25maWcudmFsdWUucnVuSW5CYWNrZ3JvdW5kKSBUd2Vha1NlcnZpY2Uuc3RhcnQoYXBwKQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIC8vIFRoZSBpbnN0YWxsZWQtYXBwIGxpc3QgYW5kIHRoZSBUQ1AgYWxnb3JpdGhtIGxpc3QgYXJlIG9ubHkgbmVlZGVkIGJ5CiAgICAgICAgLy8gdGhlaXIgb3duIHRhYnMuIExvYWRpbmcgdGhlbSBpbiB0aGUgYmFja2dyb3VuZCBhdCBsYXVuY2gga2VwdCBhIGZ1bGwKICAgICAgICAvLyBBcHBsaWNhdGlvbkluZm8gbGlzdCAoYW5kIGEgcm9vdCBzaGVsbCByb3VuZC10cmlwKSBhbGl2ZSBldmVuIHdoZW4gdGhlCiAgICAgICAgLy8gdXNlciBvbmx5IG9wZW5lZCBIb21lLCBzbyBib3RoIGFyZSBub3cgbGF6eS4KICAgIH0KCiAgICBwcml2YXRlIHZhciB0Y3BMb2FkaW5nID0gZmFsc2UKICAgIHByaXZhdGUgdmFyIGFwcHNKb2I6IEpvYj8gPSBudWxsCiAgICBwcml2YXRlIHZhciBhcHBzU2NyZWVuVmlzaWJsZSA9IGZhbHNlCgogICAgLyoqIExvYWRzIHRoZSBUQ1AgYWxnb3JpdGhtcyB0aGUgZmlyc3QgdGltZSB0aGUgVHdlYWtzIHRhYiBhc2tzIGZvciB0aGVtLiAqLwogICAgZnVuIGVuc3VyZVRjcExvYWRlZCgpIHsKICAgICAgICBpZiAoX3RjcC52YWx1ZS5pc05vdEVtcHR5KCkgfHwgdGNwTG9hZGluZykgcmV0dXJuCiAgICAgICAgdGNwTG9hZGluZyA9IHRydWUKICAgICAgICB2aWV3TW9kZWxTY29wZS5sYXVuY2ggewogICAgICAgICAgICB0cnkgewogICAgICAgICAgICAgICAgX3RjcC52YWx1ZSA9IGVuZ2luZS5hdmFpbGFibGVUY3AoKQogICAgICAgICAgICB9IGZpbmFsbHkgewogICAgICAgICAgICAgICAgdGNwTG9hZGluZyA9IGZhbHNlCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgLyoqIEVudW1lcmF0ZXMgaW5zdGFsbGVkIGFwcHMgb25seSB3aGVuIHRoZSBBcHBzIHRhYiBpcyBhY3R1YWxseSB2aXNpYmxlLiAqLwogICAgZnVuIGVuc3VyZUFwcHNMb2FkZWQoKSB7CiAgICAgICAgaWYgKF9hcHBzTG9hZGVkLnZhbHVlIHx8IGFwcHNKb2I/LmlzQWN0aXZlID09IHRydWUpIHJldHVybgogICAgICAgIGFwcHNKb2IgPSB2aWV3TW9kZWxTY29wZS5sYXVuY2ggewogICAgICAgICAgICBfYXBwcy52YWx1ZSA9IGxvYWRBcHBzKCkKICAgICAgICAgICAgX2FwcHNMb2FkZWQudmFsdWUgPSB0cnVlCiAgICAgICAgfQogICAgfQoKICAgIC8qKiBUcmFja3Mgd2hldGhlciBBcHBzIGlzIG9uIHNjcmVlbiwgc28gaXRzIGxhcmdlIGxpc3QgY2FuIGJlIGRyb3BwZWQgb24gc3RvcC4gKi8KICAgIGZ1biBzZXRBcHBzU2NyZWVuVmlzaWJsZSh2aXNpYmxlOiBCb29sZWFuKSB7CiAgICAgICAgYXBwc1NjcmVlblZpc2libGUgPSB2aXNpYmxlCiAgICAgICAgaWYgKHZpc2libGUpIGVuc3VyZUFwcHNMb2FkZWQoKQogICAgfQoKICAgIC8qKiBDYWxsZWQgd2hlbiB0aGUgYWN0aXZpdHkgc3RvcHM6IGZyZWUgdGhlIGFwcCBsaXN0IGFuZCBpY29ucyB0aGUgZGFlbW9uIGRvZXMgbm90IG5lZWQuICovCiAgICBmdW4gb25Ib3N0U3RvcHBlZCgpIHsKICAgICAgICAvLyBMZXQgdGhlIGRhZW1vbiBkcm9wIHRvIGl0cyBjaGVhcGVyIGJhY2tncm91bmQgY2FkZW5jZSBldmVuIGlmIHRoZQogICAgICAgIC8vIHNjcmVlbiBzdGF5cyBvbiAodGhlIHVzZXIgc3dpdGNoZWQgdG8gYW5vdGhlciBhcHApLgogICAgICAgIGVuZ2luZS5zZXRIb3N0VmlzaWJsZShmYWxzZSkKICAgICAgICAvLyBBbiBpbi1mbGlnaHQgZW51bWVyYXRpb24gbXVzdCBub3QgcmVwb3B1bGF0ZSB0aGUgbGlzdCBhZnRlciBpdCBjbGVhcnMuCiAgICAgICAgYXBwc0pvYj8uY2FuY2VsKCkKICAgICAgICBhcHBzSm9iID0gbnVsbAogICAgICAgIGlmICghX2FwcHNMb2FkZWQudmFsdWUpIHJldHVybgogICAgICAgIF9hcHBzLnZhbHVlID0gZW1wdHlMaXN0KCkKICAgICAgICBfYXBwc0xvYWRlZC52YWx1ZSA9IGZhbHNlCiAgICB9CgogICAgLyoqIENhbGxlZCB3aGVuIHRoZSBhY3Rpdml0eSBzdGFydHMgYWdhaW47IHRoZSBBcHBzIHRhYiByZWxvYWRzIG9uIGRlbWFuZC4gKi8KICAgIGZ1biBvbkhvc3RTdGFydGVkKCkgewogICAgICAgIGVuZ2luZS5zZXRIb3N0VmlzaWJsZSh0cnVlKQogICAgICAgIGlmIChhcHBzU2NyZWVuVmlzaWJsZSkgZW5zdXJlQXBwc0xvYWRlZCgpCiAgICB9CgogICAgcHJpdmF0ZSBzdXNwZW5kIGZ1biBsb2FkQXBwcygpOiBMaXN0PEFwcEVudHJ5PiA9IHdpdGhDb250ZXh0KERpc3BhdGNoZXJzLklPKSB7CiAgICAgICAgdmFsIHBtID0gZ2V0QXBwbGljYXRpb248QXBwbGljYXRpb24+KCkucGFja2FnZU1hbmFnZXIKICAgICAgICAvLyBPbmUgZ2V0SW5zdGFsbGVkQXBwbGljYXRpb25zIHBhc3MgaXMgZW5vdWdoOiBsYWJlbCwgaWNvbiBhbmQgdGhlCiAgICAgICAgLy8gRkxBR19TWVNURU0gYml0IGFsbCBsaXZlIG9uIEFwcGxpY2F0aW9uSW5mby4gR0VUX01FVEFfREFUQSB1c2VkIHRvCiAgICAgICAgLy8gaW5mbGF0ZSBldmVyeSBwYWNrYWdlIHdpdGggbWV0YWRhdGEgdGhlIEFwcHMgdGFiIG5ldmVyIHJlYWRzLgogICAgICAgIHZhbCBjb2xsYXRvciA9IENvbGxhdG9yLmdldEluc3RhbmNlKExvY2FsZS5nZXREZWZhdWx0KCkpCiAgICAgICAgcG0uZ2V0SW5zdGFsbGVkQXBwbGljYXRpb25zKDApCiAgICAgICAgICAgIC5tYXAgeyBhaSAtPgogICAgICAgICAgICAgICAgQXBwRW50cnkoCiAgICAgICAgICAgICAgICAgICAgcGFja2FnZU5hbWUgPSBhaS5wYWNrYWdlTmFtZSwKICAgICAgICAgICAgICAgICAgICBsYWJlbCA9IGFpLmxvYWRMYWJlbChwbSkudG9TdHJpbmcoKSwKICAgICAgICAgICAgICAgICAgICBzeXN0ZW0gPSAoYWkuZmxhZ3MgYW5kIEFwcGxpY2F0aW9uSW5mby5GTEFHX1NZU1RFTSkgIT0gMCwKICAgICAgICAgICAgICAgICAgICBpbmZvID0gYWksCiAgICAgICAgICAgICAgICApCiAgICAgICAgICAgIH0KICAgICAgICAgICAgLnNvcnRlZFdpdGgoY29tcGFyZUJ5KGNvbGxhdG9yKSB7IGl0LmxhYmVsIH0pCiAgICB9CgogICAgLyoqIFJlLXJ1bnMgdGhlIHJvb3QgY2hlY2s7IHVzZWQgYnkgdGhlIFJvb3QgY2FyZCBvbiB0aGUgSG9tZSB0YWIuICovCiAgICBmdW4gcmVjaGVja1Jvb3QoKSA9IHZpZXdNb2RlbFNjb3BlLmxhdW5jaCB7CiAgICAgICAgaWYgKF9yb290LnZhbHVlID09IFJvb3RTdGF0ZS5DSEVDS0lORykgcmV0dXJuQGxhdW5jaAogICAgICAgIF9yb290LnZhbHVlID0gUm9vdFN0YXRlLkNIRUNLSU5HCiAgICAgICAgdmFsIG9rID0gZW5naW5lLmhhc1Jvb3QoKQogICAgICAgIF9yb290LnZhbHVlID0gaWYgKG9rKSBSb290U3RhdGUuR1JBTlRFRCBlbHNlIFJvb3RTdGF0ZS5NSVNTSU5HCiAgICAgICAgaWYgKG9rKSBlbnN1cmVUY3BMb2FkZWQoKQogICAgfQoKICAgIC8qKgogICAgICogUHVsbC10by1yZWZyZXNoIG9uIHRoZSBBcHBzIHRhYiwgQVplbml0aCdzIGZvcmNlUmVmcmVzaCBwYXRoOiB0aGUgd2hvbGUKICAgICAqIGxpc3QgaXMgcmUtZW51bWVyYXRlZCB1bmRlciB0aGUgaXNSZWZyZXNoaW5nIGZsYWcsIHNvIGZyZXNobHkgaW5zdGFsbGVkCiAgICAgKiBvciByZW1vdmVkIHBhY2thZ2VzIHNob3cgdXAuIEEgY29uY3VycmVudCBwdWxsIGlzIGlnbm9yZWQgcmF0aGVyIHRoYW4KICAgICAqIHF1ZXVlZC4KICAgICAqLwogICAgZnVuIHJlZnJlc2hBcHBzKCkgewogICAgICAgIGlmIChfaXNSZWZyZXNoaW5nLnZhbHVlKSByZXR1cm4KICAgICAgICBfaXNSZWZyZXNoaW5nLnZhbHVlID0gdHJ1ZQogICAgICAgIGFwcHNKb2I/LmNhbmNlbCgpCiAgICAgICAgYXBwc0pvYiA9IHZpZXdNb2RlbFNjb3BlLmxhdW5jaCB7CiAgICAgICAgICAgIHRyeSB7CiAgICAgICAgICAgICAgICBfYXBwcy52YWx1ZSA9IGxvYWRBcHBzKCkKICAgICAgICAgICAgICAgIF9hcHBzTG9hZGVkLnZhbHVlID0gdHJ1ZQogICAgICAgICAgICB9IGZpbmFsbHkgewogICAgICAgICAgICAgICAgX2lzUmVmcmVzaGluZy52YWx1ZSA9IGZhbHNlCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgZnVuIHNldFByZXNldChwOiBQcmVzZXQpID0gdmlld01vZGVsU2NvcGUubGF1bmNoIHsgZW5naW5lLnNldFByZXNldChwKSB9CiAgICBmdW4gc2V0VG9nZ2xlKHQ6IFRvZ2dsZSwgb246IEJvb2xlYW4pID0gdmlld01vZGVsU2NvcGUubGF1bmNoIHsgZW5naW5lLnNldFRvZ2dsZSh0LCBvbikgfQogICAgZnVuIHNldElwdjZNb2RlKG1vZGU6IElwdjZNb2RlKSA9IHZpZXdNb2RlbFNjb3BlLmxhdW5jaCB7IGVuZ2luZS5zZXRJcHY2TW9kZShtb2RlKSB9CiAgICBmdW4gc2V0VGNwKGFsZ286IFN0cmluZykgPSB2aWV3TW9kZWxTY29wZS5sYXVuY2ggeyBlbmdpbmUuc2V0VGNwKGFsZ28pIH0KICAgIGZ1biBzZXRBdXRvTW9kZShvbjogQm9vbGVhbikgPSB2aWV3TW9kZWxTY29wZS5sYXVuY2ggeyBlbmdpbmUuc2V0QXV0b01vZGUob24pIH0KICAgIGZ1biBzZXREbnMobWFudWFsOiBTdHJpbmc/ID0gbnVsbCwgd2lmaTogU3RyaW5nPyA9IG51bGwsIG1vYmlsZTogU3RyaW5nPyA9IG51bGwpID0KICAgICAgICB2aWV3TW9kZWxTY29wZS5sYXVuY2ggeyBlbmdpbmUuc2V0RG5zKG1hbnVhbCwgd2lmaSwgbW9iaWxlKSB9CiAgICBmdW4gc2V0QXBwUnVsZShydWxlOiBBcHBSdWxlLCBwa2c6IFN0cmluZywgb246IEJvb2xlYW4pID0gdmlld01vZGVsU2NvcGUubGF1bmNoIHsgZW5naW5lLnNldEFwcFJ1bGUocnVsZSwgcGtnLCBvbikgfQoKICAgIC8qKgogICAgICogUnVucyB0aGUgbmF0aXZlIElQdjYgZGlhZ25vc3RpYyBmb3IgdGhlIFR3ZWFrcyB0YWIncyBjaGVjayBjYXJkLiBBCiAgICAgKiBzZWNvbmQgdGFwIHdoaWxlIG9uZSBpcyBpbiBmbGlnaHQgaXMgaWdub3JlZCwgbm90IHF1ZXVlZDogdGhlIGNhcmQKICAgICAqIGtlZXBzIGl0cyBSVU5OSU5HIGxvb2sgdW50aWwgdGhlIHNoZWxsIHJvdW5kLXRyaXAgcmV0dXJucy4KICAgICAqLwogICAgZnVuIHJ1bklwdjZDaGVjaygpIHsKICAgICAgICBpZiAoX2lwdjZDaGVjay52YWx1ZS5waGFzZSA9PSBJcHY2Q2hlY2tQaGFzZS5SVU5OSU5HKSByZXR1cm4KICAgICAgICBfaXB2NkNoZWNrLnZhbHVlID0gSXB2NkNoZWNrVWkocGhhc2UgPSBJcHY2Q2hlY2tQaGFzZS5SVU5OSU5HKQogICAgICAgIHZpZXdNb2RlbFNjb3BlLmxhdW5jaCB7CiAgICAgICAgICAgIHZhbCByZXN1bHQgPSBlbmdpbmUucnVuSXB2NkNoZWNrKCkKICAgICAgICAgICAgX2lwdjZDaGVjay52YWx1ZSA9IElwdjZDaGVja1VpKHBoYXNlID0gSXB2NkNoZWNrUGhhc2UuRE9ORSwgcmVzdWx0ID0gcmVzdWx0KQogICAgICAgIH0KICAgIH0KCiAgICBmdW4gc2V0UnVuSW5CYWNrZ3JvdW5kKG9uOiBCb29sZWFuKSB7CiAgICAgICAgc3RvcmUudXBkYXRlIHsgaXQuY29weShydW5JbkJhY2tncm91bmQgPSBvbikgfQogICAgICAgIHZhbCBhcHAgPSBnZXRBcHBsaWNhdGlvbjxBcHBsaWNhdGlvbj4oKQogICAgICAgIGlmIChvbikgVHdlYWtTZXJ2aWNlLnN0YXJ0KGFwcCkgZWxzZSBUd2Vha1NlcnZpY2Uuc3RvcChhcHApCiAgICB9CgogICAgLyoqIEhpZGVzIChvciByZXN0b3JlcykgdGhlIGRhZW1vbidzIHNpbGVudCBzdGF0dXMgbm90aWZpY2F0aW9uIHdoaWxlIGl0IHJ1bnMuICovCiAgICBmdW4gc2V0SGlkZU5vdGlmaWNhdGlvbihvbjogQm9vbGVhbikgewogICAgICAgIHN0b3JlLnVwZGF0ZSB7IGl0LmNvcHkoaGlkZU5vdGlmaWNhdGlvbiA9IG9uKSB9CiAgICB9CgogICAgZnVuIHNldFRoZW1lKG1vZGU6IG9yZy5waW5ncGltcC50d2Vha3MuVGhlbWVNb2RlKSA9IHN0b3JlLnVwZGF0ZSB7IGl0LmNvcHkodGhlbWUgPSBtb2RlKSB9CiAgICBmdW4gc2V0RHluYW1pY0NvbG9yKG9uOiBCb29sZWFuKSA9IHN0b3JlLnVwZGF0ZSB7IGl0LmNvcHkoZHluYW1pY0NvbG9yID0gb24pIH0KCiAgICAvKiogU3dpdGNoZXMgdGhlIGFwcCBsYW5ndWFnZTsgb24gQVBJIDMzKyB0aGUgc3lzdGVtIHJlY3JlYXRlcyB0aGUgYWN0aXZpdHkuICovCiAgICBmdW4gc2V0TGFuZ3VhZ2UodGFnOiBTdHJpbmcpIHsKICAgICAgICBzdG9yZS51cGRhdGUgeyBpdC5jb3B5KGxhbmd1YWdlID0gdGFnKSB9CiAgICAgICAgTGFuZ3VhZ2UuYXBwbHkoZ2V0QXBwbGljYXRpb24oKSwgdGFnKQogICAgfQoKICAgIGZ1biBzZXRGbG9hdGluZ05hdihvbjogQm9vbGVhbikgPSBzdG9yZS51cGRhdGUgeyBpdC5jb3B5KGZsb2F0aW5nTmF2ID0gb24pIH0KCiAgICAvKiogQ29waWVzIHRoZSBwaWNrZWQgaW1hZ2UgaW50byB0aGUgYmFubmVyIHN0b3JlIGFuZCBwb2ludHMgdGhlIGNvbmZpZyBhdCBpdC4gKi8KICAgIHN1c3BlbmQgZnVuIHNldEN1c3RvbUJhbm5lcihjb250ZXh0OiBDb250ZXh0LCB1cmk6IGFuZHJvaWQubmV0LlVyaSwgZXh0OiBTdHJpbmc/KTogQmFubmVyU3RvcmUuUmVzdWx0ID0KICAgICAgICB3aXRoQ29udGV4dChEaXNwYXRjaGVycy5JTykgewogICAgICAgICAgICBpZiAoZXh0ID09IG51bGwgfHwgZXh0Lmxvd2VyY2FzZSgpICFpbiBCYW5uZXJTdG9yZS5FWFRFTlNJT05TKSByZXR1cm5Ad2l0aENvbnRleHQgQmFubmVyU3RvcmUuUmVzdWx0LkJBRF9GT1JNQVQKICAgICAgICAgICAgdmFsIHJlc3VsdCA9IEJhbm5lclN0b3JlLnNhdmUoY29udGV4dCwgdXJpLCBleHQubG93ZXJjYXNlKCkpCiAgICAgICAgICAgIGlmIChyZXN1bHQgPT0gQmFubmVyU3RvcmUuUmVzdWx0Lk9LKSB7CiAgICAgICAgICAgICAgICBzdG9yZS51cGRhdGUgeyBpdC5jb3B5KGN1c3RvbUJhbm5lciA9ICJjdXN0b21fYmFubmVyLiR7ZXh0Lmxvd2VyY2FzZSgpfSIpIH0KICAgICAgICAgICAgfQogICAgICAgICAgICByZXN1bHQKICAgICAgICB9CgogICAgLyoqIERyb3BzIHRoZSBjdXN0b20gYmFubmVyIGFuZCByZXR1cm5zIHRoZSBob21lIGJhbm5lciB0byB0aGUgZGVmYXVsdC4gKi8KICAgIGZ1biByZXNldEN1c3RvbUJhbm5lcihjb250ZXh0OiBDb250ZXh0KSB7CiAgICAgICAgQmFubmVyU3RvcmUuY2xlYXIoY29udGV4dCkKICAgICAgICBzdG9yZS51cGRhdGUgeyBpdC5jb3B5KGN1c3RvbUJhbm5lciA9ICIiKSB9CiAgICB9CgogICAgZnVuIHN0YXJ0TWVyZ2UoKSA9IE1lcmdlVnBuU2VydmljZS5zdGFydChnZXRBcHBsaWNhdGlvbigpKQogICAgZnVuIHN0b3BNZXJnZSgpID0gTWVyZ2VWcG5TZXJ2aWNlLnN0b3AoZ2V0QXBwbGljYXRpb24oKSkKCiAgICAvKiogUm9vdC1nYXRlZCBzaHV0ZG93biwgbGltaXRlZCByZXN0b3JlIGFuZCBwYWNrYWdlLW1hbmFnZXIgdW5pbnN0YWxsLiAqLwogICAgc3VzcGVuZCBmdW4gcmVzdG9yZUJlZm9yZVVuaW5zdGFsbCgpOiBVbmluc3RhbGxSZXN0b3JlUmVzdWx0ID0gd2l0aENvbnRleHQoRGlzcGF0Y2hlcnMuSU8pIHsKICAgICAgICBpZiAoIWVuZ2luZS5oYXNSb290KCkpIHJldHVybkB3aXRoQ29udGV4dCBVbmluc3RhbGxSZXN0b3JlUmVzdWx0LlJPT1RfUkVRVUlSRUQKICAgICAgICBpZiAoIVR3ZWFrU2VydmljZS5zdG9wQW5kV2FpdChnZXRBcHBsaWNhdGlvbigpKSkgcmV0dXJuQHdpdGhDb250ZXh0IFVuaW5zdGFsbFJlc3RvcmVSZXN1bHQuU1RPUF9GQUlMRUQKICAgICAgICBpZiAoIU1lcmdlVnBuU2VydmljZS5zdG9wQW5kV2FpdChnZXRBcHBsaWNhdGlvbigpKSkgcmV0dXJuQHdpdGhDb250ZXh0IFVuaW5zdGFsbFJlc3RvcmVSZXN1bHQuU1RPUF9GQUlMRUQKICAgICAgICAvLyBUaGUgcGVyc2lzdGVudCBzdSBzaGVsbCBtYXkgc3RpbGwgYmUgZmluaXNoaW5nIGEgY29tbWFuZCBpbnRlcnJ1cHRlZCBieSBjb3JvdXRpbmUKICAgICAgICAvLyBjYW5jZWxsYXRpb247IHRoaXMgc2VyaWFsaXplZCBtYXJrZXIgaXMgYSBiYXJyaWVyIGJlZm9yZSBhbnkgcmVzdG9yZSB3cml0ZXMuCiAgICAgICAgaWYgKCFlbmdpbmUuYXdhaXRSb290U2hlbGwoKSkgcmV0dXJuQHdpdGhDb250ZXh0IFVuaW5zdGFsbFJlc3RvcmVSZXN1bHQuU1RPUF9GQUlMRUQKICAgICAgICAvLyBSZXN0b3JlIGlzIGJlc3QtZWZmb3J0OyB0aGUgcGFja2FnZSBtdXN0IHN0aWxsIGJlIHJlbW92ZWQgaWYgb25lIHJlc2V0cHJvcCBpcyBtaXNzaW5nLgogICAgICAgIGVuZ2luZS5yZXN0b3JlRm9yVW5pbnN0YWxsKCkKICAgICAgICBpZiAoIWVuZ2luZS51bmluc3RhbGxTZWxmKCkpIFVuaW5zdGFsbFJlc3RvcmVSZXN1bHQuUkVTVE9SRV9GQUlMRUQgZWxzZSBVbmluc3RhbGxSZXN0b3JlUmVzdWx0LlNVQ0NFU1MKICAgIH0KICAgIGZ1biBzZXRFdmVuU3BsaXQob246IEJvb2xlYW4pID0gRW5naW5lLnNldEV2ZW5TcGxpdChnZXRBcHBsaWNhdGlvbigpLCBvbikKICAgIGZ1biBzZXRVc2VBbGxOZXR3b3JrcyhvbjogQm9vbGVhbikgPSBFbmdpbmUuc2V0VXNlQWxsTmV0d29ya3MoZ2V0QXBwbGljYXRpb24oKSwgb24pCiAgICBmdW4gc2V0QXV0b1BhdXNlKG9uOiBCb29sZWFuKSA9IEVuZ2luZS5zZXRBdXRvUGF1c2UoZ2V0QXBwbGljYXRpb24oKSwgb24pCiAgICBmdW4gc2V0U3RhcnRPbkJvb3Qob246IEJvb2xlYW4pID0gRW5naW5lLnNldFN0YXJ0T25Cb290KGdldEFwcGxpY2F0aW9uKCksIG9uKQogICAgZnVuIHNldExpbWl0KG5hbWU6IFN0cmluZywgbWJwczogRG91YmxlKSA9IEVuZ2luZS5zZXRMaW1pdChnZXRBcHBsaWNhdGlvbigpLCBuYW1lLCBtYnBzKQoKICAgIC8qKgogICAgICogV3JpdGVzIHRoZSBsb2cgd2hlcmUgdGhlIHVzZXIgY2FuIGdyYWIgaXQ6IHRoZSBzaGFyZWQgRG93bmxvYWQgZm9sZGVyCiAgICAgKiBvbiBBUEkgMjkrIHZpYSBNZWRpYVN0b3JlIChwZW5kaW5nLWZpbGUgcHJvdG9jb2wpLCB0aGUgYXBwJ3MgZXh0ZXJuYWwKICAgICAqIGZpbGVzIGRpciBvbiBvbGRlciBBbmRyb2lkcy4gUmV0dXJucyB0aGUgZGlzcGxheSBwYXRoLCBvciBudWxsIHdoZW4gdGhlCiAgICAgKiB3cml0ZSBmYWlsZWQg4oCUIHRoZSBjYWxsZXIgdGhlbiBvZmZlcnMgdGhlIHN5c3RlbSBzYXZlIGRpYWxvZywgc28gdGhlCiAgICAgKiBsb2cgaXMgbmV2ZXIgbG9zdCB0byBhIHBpY2t5IE1lZGlhUHJvdmlkZXIuCiAgICAgKi8KICAgIHN1c3BlbmQgZnVuIHNhdmVMb2coY29udGV4dDogQ29udGV4dCk6IFN0cmluZz8gPSB3aXRoQ29udGV4dChEaXNwYXRjaGVycy5JTykgewogICAgICAgIHZhbCB0ZXh0ID0gZW5naW5lLmxvZy5leHBvcnRUZXh0KCkKICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UID49IDI5KSB7CiAgICAgICAgICAgIHRyeSB7CiAgICAgICAgICAgICAgICBkb3dubG9hZFVyaShjb250ZXh0LCAiUGluZ1BpbXAubG9nIik/LmxldCB7CiAgICAgICAgICAgICAgICAgICAgcmV0dXJuQHdpdGhDb250ZXh0ICIke0Vudmlyb25tZW50LkRJUkVDVE9SWV9ET1dOTE9BRFN9L1BpbmdQaW1wLmxvZyIKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIC8vIFRoZSBjYW5vbmljYWwgbmFtZSBtYXkgYmUgd2VkZ2VkIChvd25lZCBieSBhbm90aGVyIGFwcCBvciBhCiAgICAgICAgICAgICAgICAvLyBzdGFsZSBwZW5kaW5nIHJvdyk6IGZhbGwgYmFjayB0byBhIGZyZXNoIHRpbWVzdGFtcGVkIG5hbWUuCiAgICAgICAgICAgICAgICB2YWwgc3RhbXBlZCA9ICJQaW5nUGltcC0ke1N5c3RlbS5jdXJyZW50VGltZU1pbGxpcygpfS5sb2ciCiAgICAgICAgICAgICAgICBkb3dubG9hZFVyaShjb250ZXh0LCBzdGFtcGVkKT8ubGV0IHsKICAgICAgICAgICAgICAgICAgICByZXR1cm5Ad2l0aENvbnRleHQgIiR7RW52aXJvbm1lbnQuRElSRUNUT1JZX0RPV05MT0FEU30vJHN0YW1wZWQiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBudWxsCiAgICAgICAgICAgIH0gY2F0Y2ggKGU6IEV4Y2VwdGlvbikgewogICAgICAgICAgICAgICAgZW5naW5lLmxvZy5hZGQoIlNhdmUgbG9nIGZhaWxlZDogJHtlLmphdmFDbGFzcy5zaW1wbGVOYW1lfTogJHtlLm1lc3NhZ2V9IiwgTG9nU3RhdHVzLkZBSUxFRCkKICAgICAgICAgICAgICAgIG51bGwKICAgICAgICAgICAgfQogICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgIHRyeSB7CiAgICAgICAgICAgICAgICB2YWwgZGlyID0gY29udGV4dC5nZXRFeHRlcm5hbEZpbGVzRGlyKG51bGwpID86IHJldHVybkB3aXRoQ29udGV4dCBudWxsCiAgICAgICAgICAgICAgICB2YWwgZmlsZSA9IEZpbGUoZGlyLCAiUGluZ1BpbXAubG9nIikKICAgICAgICAgICAgICAgIGZpbGUud3JpdGVUZXh0KHRleHQpCiAgICAgICAgICAgICAgICBmaWxlLmFic29sdXRlUGF0aAogICAgICAgICAgICB9IGNhdGNoIChlOiBFeGNlcHRpb24pIHsKICAgICAgICAgICAgICAgIGVuZ2luZS5sb2cuYWRkKCJTYXZlIGxvZyBmYWlsZWQ6ICR7ZS5qYXZhQ2xhc3Muc2ltcGxlTmFtZX06ICR7ZS5tZXNzYWdlfSIsIExvZ1N0YXR1cy5GQUlMRUQpCiAgICAgICAgICAgICAgICBudWxsCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgLyoqCiAgICAgKiBJbnNlcnRzIFtuYW1lXSBpbnRvIHRoZSBzaGFyZWQgRG93bmxvYWQgY29sbGVjdGlvbiwgd3JpdGVzIHRoZSBleHBvcnQKICAgICAqIHdoaWxlIHRoZSByb3cgaXMgc3RpbGwgcGVuZGluZyAoc28gbm8gc2Nhbm5lciByYWNlcyB0aGUgd3JpdGUpLCB0aGVuCiAgICAgKiBwdWJsaXNoZXMgaXQuIFJlcGxhY2VzIG91ciBvd24gZWFybGllciBleHBvcnQgb2YgdGhlIHNhbWUgbmFtZSBmaXJzdC4KICAgICAqIFJldHVybnMgdGhlIGZpbmlzaGVkIFVSSSwgb3IgbnVsbCBpZiB0aGlzIGRldmljZSdzIE1lZGlhUHJvdmlkZXIKICAgICAqIHJlZnVzZXMgdGhlIHdyaXRlIGZvciBhbnkgcmVhc29uLgogICAgICovCiAgICBwcml2YXRlIGZ1biBkb3dubG9hZFVyaShjb250ZXh0OiBDb250ZXh0LCBuYW1lOiBTdHJpbmcpOiBVcmk/IHsKICAgICAgICB2YWwgcmVzb2x2ZXIgPSBjb250ZXh0LmNvbnRlbnRSZXNvbHZlcgogICAgICAgIC8vIFJlcGxhY2Ugb3VyIG93biBlYXJsaWVyIGV4cG9ydDsgZm9yZWlnbiBmaWxlcyB3aXRoIHRoZSBzYW1lIG5hbWUKICAgICAgICAvLyBhcmUgbGVmdCBhbG9uZSBhbmQgdGhlIHN5c3RlbSByZW5hbWVzIG91cnMgaW5zdGVhZC4KICAgICAgICBydW5DYXRjaGluZyB7CiAgICAgICAgICAgIHJlc29sdmVyLnF1ZXJ5KAogICAgICAgICAgICAgICAgTWVkaWFTdG9yZS5Eb3dubG9hZHMuRVhURVJOQUxfQ09OVEVOVF9VUkksCiAgICAgICAgICAgICAgICBhcnJheU9mKE1lZGlhU3RvcmUuTWVkaWFDb2x1bW5zLl9JRCksCiAgICAgICAgICAgICAgICAiJHtNZWRpYVN0b3JlLk1lZGlhQ29sdW1ucy5SRUxBVElWRV9QQVRIfT0/IEFORCAke01lZGlhU3RvcmUuTWVkaWFDb2x1bW5zLkRJU1BMQVlfTkFNRX09PyIsCiAgICAgICAgICAgICAgICBhcnJheU9mKEVudmlyb25tZW50LkRJUkVDVE9SWV9ET1dOTE9BRFMgKyAiLyIsIG5hbWUpLAogICAgICAgICAgICAgICAgbnVsbCwKICAgICAgICAgICAgKT8udXNlIHsgY3Vyc29yIC0+CiAgICAgICAgICAgICAgICB3aGlsZSAoY3Vyc29yLm1vdmVUb05leHQoKSkgewogICAgICAgICAgICAgICAgICAgIHZhbCBpZCA9IGN1cnNvci5nZXRMb25nKDApCiAgICAgICAgICAgICAgICAgICAgcmVzb2x2ZXIuZGVsZXRlKAogICAgICAgICAgICAgICAgICAgICAgICBNZWRpYVN0b3JlLkRvd25sb2Fkcy5FWFRFUk5BTF9DT05URU5UX1VSSS5idWlsZFVwb24oKS5hcHBlbmRQYXRoKGlkLnRvU3RyaW5nKCkpLmJ1aWxkKCksCiAgICAgICAgICAgICAgICAgICAgICAgIG51bGwsCiAgICAgICAgICAgICAgICAgICAgICAgIG51bGwsCiAgICAgICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIHJldHVybiBydW5DYXRjaGluZyB7CiAgICAgICAgICAgIHZhbCB2YWx1ZXMgPSBDb250ZW50VmFsdWVzKCkuYXBwbHkgewogICAgICAgICAgICAgICAgcHV0KE1lZGlhU3RvcmUuTWVkaWFDb2x1bW5zLkRJU1BMQVlfTkFNRSwgbmFtZSkKICAgICAgICAgICAgICAgIHB1dChNZWRpYVN0b3JlLk1lZGlhQ29sdW1ucy5NSU1FX1RZUEUsICJ0ZXh0L3gtbG9nIikKICAgICAgICAgICAgICAgIHB1dChNZWRpYVN0b3JlLk1lZGlhQ29sdW1ucy5SRUxBVElWRV9QQVRILCBFbnZpcm9ubWVudC5ESVJFQ1RPUllfRE9XTkxPQURTKQogICAgICAgICAgICAgICAgcHV0KE1lZGlhU3RvcmUuTWVkaWFDb2x1bW5zLklTX1BFTkRJTkcsIDEpCiAgICAgICAgICAgIH0KICAgICAgICAgICAgdmFsIHVyaSA9IHJlc29sdmVyLmluc2VydChNZWRpYVN0b3JlLkRvd25sb2Fkcy5FWFRFUk5BTF9DT05URU5UX1VSSSwgdmFsdWVzKSA/OiByZXR1cm5AcnVuQ2F0Y2hpbmcgbnVsbAogICAgICAgICAgICB2YWwgd3JpdHRlbiA9IHJ1bkNhdGNoaW5nIHsKICAgICAgICAgICAgICAgIHJlc29sdmVyLm9wZW5PdXRwdXRTdHJlYW0odXJpKT8udXNlIHsgb3V0IC0+CiAgICAgICAgICAgICAgICAgICAgb3V0LndyaXRlKGVuZ2luZS5sb2cuZXhwb3J0VGV4dCgpLnRvQnl0ZUFycmF5KCkpCiAgICAgICAgICAgICAgICAgICAgb3V0LmZsdXNoKCkKICAgICAgICAgICAgICAgIH0gIT0gbnVsbAogICAgICAgICAgICB9LmdldE9yRGVmYXVsdChmYWxzZSkKICAgICAgICAgICAgaWYgKHdyaXR0ZW4pIHsKICAgICAgICAgICAgICAgIHJlc29sdmVyLnVwZGF0ZSh1cmksIENvbnRlbnRWYWx1ZXMoKS5hcHBseSB7IHB1dChNZWRpYVN0b3JlLk1lZGlhQ29sdW1ucy5JU19QRU5ESU5HLCAwKSB9LCBudWxsLCBudWxsKQogICAgICAgICAgICAgICAgdXJpCiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICByZXNvbHZlci5kZWxldGUodXJpLCBudWxsLCBudWxsKQogICAgICAgICAgICAgICAgbnVsbAogICAgICAgICAgICB9CiAgICAgICAgfS5nZXRPck51bGwoKQogICAgfQoKICAgIC8qKiBXcml0ZXMgdGhlIGV4cG9ydCBpbnRvIGEgVVJJIHRoZSBzeXN0ZW0gc2F2ZSBkaWFsb2cgaGFuZGVkIGJhY2suICovCiAgICBzdXNwZW5kIGZ1biB3cml0ZUxvZ1RvKGNvbnRleHQ6IENvbnRleHQsIHVyaTogVXJpKTogQm9vbGVhbiA9IHdpdGhDb250ZXh0KERpc3BhdGNoZXJzLklPKSB7CiAgICAgICAgdHJ5IHsKICAgICAgICAgICAgY29udGV4dC5jb250ZW50UmVzb2x2ZXIub3Blbk91dHB1dFN0cmVhbSh1cmksICJ3dCIpPy51c2UgeyBpdC53cml0ZShlbmdpbmUubG9nLmV4cG9ydFRleHQoKS50b0J5dGVBcnJheSgpKSB9ICE9IG51bGwKICAgICAgICB9IGNhdGNoIChlOiBFeGNlcHRpb24pIHsKICAgICAgICAgICAgZW5naW5lLmxvZy5hZGQoIlNhdmUgbG9nIGZhaWxlZDogJHtlLmphdmFDbGFzcy5zaW1wbGVOYW1lfTogJHtlLm1lc3NhZ2V9IiwgTG9nU3RhdHVzLkZBSUxFRCkKICAgICAgICAgICAgZmFsc2UKICAgICAgICB9CiAgICB9CgogICAgLyoqIEEgZGlzcGxheSBuYW1lIGZvciBhIFVSSSB0aGUgc3lzdGVtIHNhdmUgZGlhbG9nIHJldHVybmVkLiAqLwogICAgc3VzcGVuZCBmdW4gc2F2ZWROYW1lKGNvbnRleHQ6IENvbnRleHQsIHVyaTogVXJpKTogU3RyaW5nID0gd2l0aENvbnRleHQoRGlzcGF0Y2hlcnMuSU8pIHsKICAgICAgICBydW5DYXRjaGluZyB7CiAgICAgICAgICAgIGNvbnRleHQuY29udGVudFJlc29sdmVyLnF1ZXJ5KHVyaSwgYXJyYXlPZihNZWRpYVN0b3JlLk1lZGlhQ29sdW1ucy5ESVNQTEFZX05BTUUpLCBudWxsLCBudWxsLCBudWxsKQogICAgICAgICAgICAgICAgPy51c2UgeyBjIC0+IGlmIChjLm1vdmVUb0ZpcnN0KCkpIGMuZ2V0U3RyaW5nKDApIGVsc2UgbnVsbCB9CiAgICAgICAgfS5nZXRPck51bGwoKSA/OiB1cmkubGFzdFBhdGhTZWdtZW50ID86ICJQaW5nUGltcC5sb2ciCiAgICB9CgogICAgLyoqIENvcGllcyB0aGUgZXhwb3J0IGludG8gdGhlIGNhY2hlIHNvIGl0IGNhbiBiZSBzaGFyZWQgYXMgYSBmaWxlIGF0dGFjaG1lbnQuICovCiAgICBzdXNwZW5kIGZ1biBwcmVwYXJlU2hhcmVkTG9nKGNvbnRleHQ6IENvbnRleHQpOiBGaWxlPyA9IHdpdGhDb250ZXh0KERpc3BhdGNoZXJzLklPKSB7CiAgICAgICAgdHJ5IHsKICAgICAgICAgICAgdmFsIGRpciA9IEZpbGUoY29udGV4dC5jYWNoZURpciwgInNoYXJlZCIpLmFwcGx5IHsgbWtkaXJzKCkgfQogICAgICAgICAgICB2YWwgZmlsZSA9IEZpbGUoZGlyLCAiUGluZ1BpbXAubG9nIikKICAgICAgICAgICAgZmlsZS53cml0ZVRleHQoZW5naW5lLmxvZy5leHBvcnRUZXh0KCkpCiAgICAgICAgICAgIGZpbGUKICAgICAgICB9IGNhdGNoIChlOiBFeGNlcHRpb24pIHsKICAgICAgICAgICAgZW5naW5lLmxvZy5hZGQoIlNoYXJlIGxvZyBmYWlsZWQ6ICR7ZS5qYXZhQ2xhc3Muc2ltcGxlTmFtZX06ICR7ZS5tZXNzYWdlfSIsIExvZ1N0YXR1cy5GQUlMRUQpCiAgICAgICAgICAgIG51bGwKICAgICAgICB9CiAgICB9Cn0K
+package org.pingpimp
+
+import android.app.Application
+import android.content.ContentValues
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.pingpimp.merge.Engine
+import org.pingpimp.merge.MergeVpnService
+import org.pingpimp.tweaks.AppRule
+import org.pingpimp.tweaks.BannerStore
+import org.pingpimp.tweaks.Ipv6CheckResult
+import org.pingpimp.tweaks.Ipv6Mode
+import org.pingpimp.tweaks.Language
+import org.pingpimp.tweaks.LogStatus
+import org.pingpimp.tweaks.Preset
+import org.pingpimp.tweaks.Toggle
+import org.pingpimp.tweaks.TweakService
+import java.io.File
+import java.text.Collator
+import java.util.Locale
+
+data class AppEntry(
+    val packageName: String,
+    val label: String,
+    val system: Boolean,
+    val info: ApplicationInfo?,
+    // AZenith's search keys: label and package are folded once at load so the
+    // per-keystroke filter never lowercases the whole list again.
+    val searchLabel: String = label.lowercase(Locale.getDefault()),
+    val searchPackage: String = packageName.lowercase(Locale.getDefault()),
+)
+
+enum class RootState { CHECKING, GRANTED, MISSING }
+
+enum class UninstallRestoreResult { SUCCESS, ROOT_REQUIRED, STOP_FAILED, RESTORE_FAILED }
+
+/** What the IPv6 check card on the Tweaks tab shows. */
+enum class Ipv6CheckPhase { IDLE, RUNNING, DONE }
+
+data class Ipv6CheckUi(
+    val phase: Ipv6CheckPhase = Ipv6CheckPhase.IDLE,
+    val result: Ipv6CheckResult? = null,
+)
+
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+    private val engine = (app as PingPimpApp).engine
+    private val store = engine.store
+
+    val config = store.config
+    val status = engine.status
+    val mergePhase = Engine.phase
+    val mergeStats = Engine.stats
+    val evenSplit = Engine.evenSplit
+    val useAllNetworks = Engine.useAllNetworks
+    val autoPause = Engine.autoPause
+    val startOnBoot = Engine.startOnBoot
+
+    private val _root = MutableStateFlow(RootState.CHECKING)
+    val root: StateFlow<RootState> = _root.asStateFlow()
+
+    private val _tcp = MutableStateFlow<List<String>>(emptyList())
+    val availableTcp: StateFlow<List<String>> = _tcp.asStateFlow()
+
+    private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
+    val apps: StateFlow<List<AppEntry>> = _apps.asStateFlow()
+
+    private val _appsLoaded = MutableStateFlow(false)
+    val appsLoaded: StateFlow<Boolean> = _appsLoaded.asStateFlow()
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private val _ipv6Check = MutableStateFlow(Ipv6CheckUi())
+    val ipv6Check: StateFlow<Ipv6CheckUi> = _ipv6Check.asStateFlow()
+
+    init {
+        // Preferences only: the merge engine is loaded by MergeVpnService
+        // when the VPN actually starts, not on every app launch.
+        Engine.loadPrefs(app)
+        viewModelScope.launch {
+            val ok = engine.hasRoot()
+            _root.value = if (ok) RootState.GRANTED else RootState.MISSING
+            if (ok) {
+                ensureTcpLoaded()
+                if (config.value.runInBackground) TweakService.start(app)
+            }
+        }
+        // The installed-app list and the TCP algorithm list are only needed by
+        // their own tabs. Loading them in the background at launch kept a full
+        // ApplicationInfo list (and a root shell round-trip) alive even when the
+        // user only opened Home, so both are now lazy.
+    }
+
+    private var tcpLoading = false
+    private var appsJob: Job? = null
+    private var appsScreenVisible = false
+
+    /** Loads the TCP algorithms the first time the Tweaks tab asks for them. */
+    fun ensureTcpLoaded() {
+        if (_tcp.value.isNotEmpty() || tcpLoading) return
+        tcpLoading = true
+        viewModelScope.launch {
+            try {
+                _tcp.value = engine.availableTcp()
+            } finally {
+                tcpLoading = false
+            }
+        }
+    }
+
+    /** Enumerates installed apps only when the Apps tab is actually visible. */
+    fun ensureAppsLoaded() {
+        if (_appsLoaded.value || appsJob?.isActive == true) return
+        appsJob = viewModelScope.launch {
+            _apps.value = loadApps()
+            _appsLoaded.value = true
+        }
+    }
+
+    /** Tracks whether Apps is on screen, so its large list can be dropped on stop. */
+    fun setAppsScreenVisible(visible: Boolean) {
+        appsScreenVisible = visible
+        if (visible) ensureAppsLoaded()
+    }
+
+    /** Called when the activity stops: free the app list and icons the daemon does not need. */
+    fun onHostStopped() {
+        // Let the daemon drop to its cheaper background cadence even if the
+        // screen stays on (the user switched to another app).
+        engine.setHostVisible(false)
+        // An in-flight enumeration must not repopulate the list after it clears.
+        appsJob?.cancel()
+        appsJob = null
+        if (!_appsLoaded.value) return
+        _apps.value = emptyList()
+        _appsLoaded.value = false
+    }
+
+    /** Called when the activity starts again; the Apps tab reloads on demand. */
+    fun onHostStarted() {
+        engine.setHostVisible(true)
+        if (appsScreenVisible) ensureAppsLoaded()
+    }
+
+    private suspend fun loadApps(): List<AppEntry> = withContext(Dispatchers.IO) {
+        val pm = getApplication<Application>().packageManager
+        // One getInstalledApplications pass is enough: label, icon and the
+        // FLAG_SYSTEM bit all live on ApplicationInfo. GET_META_DATA used to
+        // inflate every package with metadata the Apps tab never reads.
+        val collator = Collator.getInstance(Locale.getDefault())
+        pm.getInstalledApplications(0)
+            .map { ai ->
+                AppEntry(
+                    packageName = ai.packageName,
+                    label = ai.loadLabel(pm).toString(),
+                    system = (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+                    info = ai,
+                )
+            }
+            .sortedWith(compareBy(collator) { it.label })
+    }
+
+    /** Re-runs the root check; used by the Root card on the Home tab. */
+    fun recheckRoot() = viewModelScope.launch {
+        if (_root.value == RootState.CHECKING) return@launch
+        _root.value = RootState.CHECKING
+        val ok = engine.hasRoot()
+        _root.value = if (ok) RootState.GRANTED else RootState.MISSING
+        if (ok) ensureTcpLoaded()
+    }
+
+    /**
+     * Pull-to-refresh on the Apps tab, AZenith's forceRefresh path: the whole
+     * list is re-enumerated under the isRefreshing flag, so freshly installed
+     * or removed packages show up. A concurrent pull is ignored rather than
+     * queued.
+     */
+    fun refreshApps() {
+        if (_isRefreshing.value) return
+        _isRefreshing.value = true
+        appsJob?.cancel()
+        appsJob = viewModelScope.launch {
+            try {
+                _apps.value = loadApps()
+                _appsLoaded.value = true
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
+
+    fun setPreset(p: Preset) = viewModelScope.launch { engine.setPreset(p) }
+    fun setToggle(t: Toggle, on: Boolean) = viewModelScope.launch { engine.setToggle(t, on) }
+    fun setIpv6Mode(mode: Ipv6Mode) = viewModelScope.launch { engine.setIpv6Mode(mode) }
+    fun setTcp(algo: String) = viewModelScope.launch { engine.setTcp(algo) }
+    fun setAutoMode(on: Boolean) = viewModelScope.launch { engine.setAutoMode(on) }
+    fun setDns(manual: String? = null, wifi: String? = null, mobile: String? = null) =
+        viewModelScope.launch { engine.setDns(manual, wifi, mobile) }
+    fun setAppRule(rule: AppRule, pkg: String, on: Boolean) = viewModelScope.launch { engine.setAppRule(rule, pkg, on) }
+
+    /**
+     * Runs the native IPv6 diagnostic for the Tweaks tab's check card. A
+     * second tap while one is in flight is ignored, not queued: the card
+     * keeps its RUNNING look until the shell round-trip returns.
+     */
+    fun runIpv6Check() {
+        if (_ipv6Check.value.phase == Ipv6CheckPhase.RUNNING) return
+        _ipv6Check.value = Ipv6CheckUi(phase = Ipv6CheckPhase.RUNNING)
+        viewModelScope.launch {
+            val result = engine.runIpv6Check()
+            _ipv6Check.value = Ipv6CheckUi(phase = Ipv6CheckPhase.DONE, result = result)
+        }
+    }
+
+    fun setRunInBackground(on: Boolean) {
+        store.update { it.copy(runInBackground = on) }
+        val app = getApplication<Application>()
+        if (on) TweakService.start(app) else TweakService.stop(app)
+    }
+
+    /** Hides (or restores) the daemon's silent status notification while it runs. */
+    fun setHideNotification(on: Boolean) {
+        store.update { it.copy(hideNotification = on) }
+    }
+
+    fun setTheme(mode: org.pingpimp.tweaks.ThemeMode) = store.update { it.copy(theme = mode) }
+    fun setDynamicColor(on: Boolean) = store.update { it.copy(dynamicColor = on) }
+
+    /** Switches the app language; on API 33+ the system recreates the activity. */
+    fun setLanguage(tag: String) {
+        store.update { it.copy(language = tag) }
+        Language.apply(getApplication(), tag)
+    }
+
+    fun setFloatingNav(on: Boolean) = store.update { it.copy(floatingNav = on) }
+
+    /** Copies the picked image into the banner store and points the config at it. */
+    suspend fun setCustomBanner(context: Context, uri: android.net.Uri, ext: String?): BannerStore.Result =
+        withContext(Dispatchers.IO) {
+            if (ext == null || ext.lowercase() !in BannerStore.EXTENSIONS) return@withContext BannerStore.Result.BAD_FORMAT
+            val result = BannerStore.save(context, uri, ext.lowercase())
+            if (result == BannerStore.Result.OK) {
+                store.update { it.copy(customBanner = "custom_banner.${ext.lowercase()}") }
+            }
+            result
+        }
+
+    /** Drops the custom banner and returns the home banner to the default. */
+    fun resetCustomBanner(context: Context) {
+        BannerStore.clear(context)
+        store.update { it.copy(customBanner = "") }
+    }
+
+    fun startMerge() = MergeVpnService.start(getApplication())
+    fun stopMerge() = MergeVpnService.stop(getApplication())
+
+    /** Root-gated shutdown, limited restore and package-manager uninstall. */
+    suspend fun restoreBeforeUninstall(): UninstallRestoreResult = withContext(Dispatchers.IO) {
+        if (!engine.hasRoot()) return@withContext UninstallRestoreResult.ROOT_REQUIRED
+        if (!TweakService.stopAndWait(getApplication())) return@withContext UninstallRestoreResult.STOP_FAILED
+        if (!MergeVpnService.stopAndWait(getApplication())) return@withContext UninstallRestoreResult.STOP_FAILED
+        // The persistent su shell may still be finishing a command interrupted by coroutine
+        // cancellation; this serialized marker is a barrier before any restore writes.
+        if (!engine.awaitRootShell()) return@withContext UninstallRestoreResult.STOP_FAILED
+        // Restore is best-effort; the package must still be removed if one resetprop is missing.
+        engine.restoreForUninstall()
+        if (!engine.uninstallSelf()) UninstallRestoreResult.RESTORE_FAILED else UninstallRestoreResult.SUCCESS
+    }
+    fun setEvenSplit(on: Boolean) = Engine.setEvenSplit(getApplication(), on)
+    fun setUseAllNetworks(on: Boolean) = Engine.setUseAllNetworks(getApplication(), on)
+    fun setAutoPause(on: Boolean) = Engine.setAutoPause(getApplication(), on)
+    fun setStartOnBoot(on: Boolean) = Engine.setStartOnBoot(getApplication(), on)
+    fun setLimit(name: String, mbps: Double) = Engine.setLimit(getApplication(), name, mbps)
+
+    /**
+     * Writes the log where the user can grab it: the shared Download folder
+     * on API 29+ via MediaStore (pending-file protocol), the app's external
+     * files dir on older Androids. Returns the display path, or null when the
+     * write failed — the caller then offers the system save dialog, so the
+     * log is never lost to a picky MediaProvider.
+     */
+    suspend fun saveLog(context: Context): String? = withContext(Dispatchers.IO) {
+        val text = engine.log.exportText()
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                downloadUri(context, "PingPimp.log")?.let {
+                    return@withContext "${Environment.DIRECTORY_DOWNLOADS}/PingPimp.log"
+                }
+                // The canonical name may be wedged (owned by another app or a
+                // stale pending row): fall back to a fresh timestamped name.
+                val stamped = "PingPimp-${System.currentTimeMillis()}.log"
+                downloadUri(context, stamped)?.let {
+                    return@withContext "${Environment.DIRECTORY_DOWNLOADS}/$stamped"
+                }
+                null
+            } catch (e: Exception) {
+                engine.log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+                null
+            }
+        } else {
+            try {
+                val dir = context.getExternalFilesDir(null) ?: return@withContext null
+                val file = File(dir, "PingPimp.log")
+                file.writeText(text)
+                file.absolutePath
+            } catch (e: Exception) {
+                engine.log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+                null
+            }
+        }
+    }
+
+    /**
+     * Inserts [name] into the shared Download collection, writes the export
+     * while the row is still pending (so no scanner races the write), then
+     * publishes it. Replaces our own earlier export of the same name first.
+     * Returns the finished URI, or null if this device's MediaProvider
+     * refuses the write for any reason.
+     */
+    private fun downloadUri(context: Context, name: String): Uri? {
+        val resolver = context.contentResolver
+        // Replace our own earlier export; foreign files with the same name
+        // are left alone and the system renames ours instead.
+        runCatching {
+            resolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?",
+                arrayOf(Environment.DIRECTORY_DOWNLOADS + "/", name),
+                null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(0)
+                    resolver.delete(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI.buildUpon().appendPath(id.toString()).build(),
+                        null,
+                        null,
+                    )
+                }
+            }
+        }
+        return runCatching {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "text/x-log")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return@runCatching null
+            val written = runCatching {
+                resolver.openOutputStream(uri)?.use { out ->
+                    out.write(engine.log.exportText().toByteArray())
+                    out.flush()
+                } != null
+            }.getOrDefault(false)
+            if (written) {
+                resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+                uri
+            } else {
+                resolver.delete(uri, null, null)
+                null
+            }
+        }.getOrNull()
+    }
+
+    /** Writes the export into a URI the system save dialog handed back. */
+    suspend fun writeLogTo(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        try {
+            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(engine.log.exportText().toByteArray()) } != null
+        } catch (e: Exception) {
+            engine.log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+            false
+        }
+    }
+
+    /** A display name for a URI the system save dialog returned. */
+    suspend fun savedName(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment ?: "PingPimp.log"
+    }
+
+    /** Copies the export into the cache so it can be shared as a file attachment. */
+    suspend fun prepareSharedLog(context: Context): File? = withContext(Dispatchers.IO) {
+        try {
+            val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+            val file = File(dir, "PingPimp.log")
+            file.writeText(engine.log.exportText())
+            file
+        } catch (e: Exception) {
+            engine.log.add("Share log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+            null
+        }
+    }
+}

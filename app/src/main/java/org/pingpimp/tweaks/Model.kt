@@ -1,1 +1,98 @@
-cGFja2FnZSBvcmcucGluZ3BpbXAudHdlYWtzCgplbnVtIGNsYXNzIFByZXNldCh2YWwgaWQ6IFN0cmluZykgewogICAgREVGQVVMVCgiZGVmYXVsdCIpLAogICAgR0FNRSgiZ2FtZSIpLAogICAgRE9XTkxPQUQoImRvd25sb2FkIiksCiAgICBTVFJFQU1JTkcoInN0cmVhbWluZyIpLAogICAgU09DSUFMKCJzb2NpYWwiKSwKICAgIEJST1dTSU5HKCJicm93c2luZyIpLAogICAgT1VURE9PUigib3V0ZG9vciIpOwoKICAgIC8qKiBCcm93c2luZyBzaGFyZXMgdGhlIFNvY2lhbCBzeXNjdGwgdGFibGUuICovCiAgICBpbnRlcm5hbCB2YWwgdGFibGVLZXk6IFByZXNldCBnZXQoKSA9IGlmICh0aGlzID09IEJST1dTSU5HKSBTT0NJQUwgZWxzZSB0aGlzCgogICAgY29tcGFuaW9uIG9iamVjdCB7CiAgICAgICAgLyoqIEFjY2VwdHMgaWRzIGZyb20gdGhlIG9sZCBXZWJVSSB0b28gKCJzb2NpYWwgbWVkaWEiKS4gKi8KICAgICAgICBmdW4gZnJvbUlkKGlkOiBTdHJpbmc/KTogUHJlc2V0IHsKICAgICAgICAgICAgdmFsIGNsZWFuID0gaWQ/LnRyaW0oKT8ubG93ZXJjYXNlKCkKICAgICAgICAgICAgaWYgKGNsZWFuID09ICJzb2NpYWwgbWVkaWEiKSByZXR1cm4gU09DSUFMCiAgICAgICAgICAgIHJldHVybiBlbnRyaWVzLmZpcnN0T3JOdWxsIHsgaXQuaWQgPT0gY2xlYW4gfSA/OiBERUZBVUxUCiAgICAgICAgfQogICAgfQp9CgovKiogT24vb2ZmIHR3ZWFrcy4gQSB0b2dnbGUgYWJzZW50IGZyb20gW1R3ZWFrQ29uZmlnLnRvZ2dsZXNdIGhhcyBuZXZlciBiZWVuIHRvdWNoZWQgYnkgdGhlIHVzZXIuICovCmVudW0gY2xhc3MgVG9nZ2xlKHZhbCBrZXk6IFN0cmluZykgewogICAgTkVUX1NUQVRFKCJuZXRfc3RhdGUiKSwKICAgIERBVEFfU0FWRVIoInNhdmVyIiksCiAgICBOSUNfT0ZGTE9BRF9PRkYoIm5pYyIpLAogICAgSVJRX0FGRklOSVRZKCJpcnEiKSwKICAgIEtTT0ZUX0JPT1NUKCJrc29mdCIpLAogICAgV0lGSV9MT1dfSklUVEVSKCJ3aWZpcHMiKSwKICAgIENPTk5UUkFDSygiY29ubnRyYWNrIiksCiAgICBUUkFGRklDX0NPTlRST0woInRjIiksCn0KCi8qKgogKiBUaGUgSVB2NiBzZWN0aW9uIG9mIHRoZSBUd2Vha3MgdGFiOiBvbmUgcGlja2VyIGluc3RlYWQgb2YgdGhlIG9sZAogKiBPcHRpbWl6ZS9EaXNhYmxlIHRvZ2dsZSBwYWlyLiBUaGUgb2xkIHBhaXIgd3JvdGUgdGhlIHNhbWUgc3lzY3RscyBpbgogKiBvcHBvc2l0ZSBkaXJlY3Rpb25zIGFuZCBoYWQgdG8gYmUgaGlkZGVuIGZyb20gZWFjaCBvdGhlcjsgb25lIG1vZGUgbWFrZXMKICogdGhlIG11dHVhbCBleGNsdXNpb24gaW1wb3NzaWJsZSB0byBnZXQgd3JvbmcuCiAqLwplbnVtIGNsYXNzIElwdjZNb2RlKHZhbCBpZDogU3RyaW5nKSB7CiAgICAvKiogSVB2NiB1bnRvdWNoZWQ6IHRoZSBrZXJuZWwgYW5kIGNhcnJpZXIgZGVmYXVsdHMgYXBwbHkuICovCiAgICBTWVNURU0oInN5c3RlbSIpLAogICAgLyoqIElQdjYgc3RheXMgb247IHRoZSBuZWlnaGJvciBjYWNoZSBhbmQgcm91dGVyIGRpc2NvdmVyeSBnZXQgdHVuZWQuICovCiAgICBPUFRJTUlaRSgib3B0aW1pemUiKSwKICAgIC8qKiBJUHY0IGZvcmNlZCB0aHJvdWdoIHN5c2N0bCArIEFQTiwgcmV2ZXJzaWJsZSB2aWEgdGhlIHN0b3JlZCBiYWNrdXAuICovCiAgICBESVNBQkxFKCJkaXNhYmxlIik7CgogICAgY29tcGFuaW9uIG9iamVjdCB7CiAgICAgICAgZnVuIGZyb21JZChpZDogU3RyaW5nPyk6IElwdjZNb2RlIHsKICAgICAgICAgICAgdmFsIGNsZWFuID0gaWQ/LnRyaW0oKT8ubG93ZXJjYXNlKCkKICAgICAgICAgICAgcmV0dXJuIGVudHJpZXMuZmlyc3RPck51bGwgeyBpdC5pZCA9PSBjbGVhbiB9ID86IFNZU1RFTQogICAgICAgIH0KICAgIH0KfQoKZW51bSBjbGFzcyBUaGVtZU1vZGUgeyBTWVNURU0sIExJR0hULCBEQVJLIH0KCi8qKiBXaGF0IGtpbmQgb2YgbmV0d29yayBjYXJyaWVzIHRoZSBkZWZhdWx0IHJvdXRlLCBhcyBmYXIgYXMgRE5TIHNlbGVjdGlvbiBpcyBjb25jZXJuZWQuICovCmVudW0gY2xhc3MgTmV0S2luZCB7IFdJRkksIE1PQklMRSwgVU5LTk9XTiB9CgovKiogSG93IGFuIGFwcCBsaXN0IGVudHJ5IGlzIHVzZWQ6IGJsb2NrZWQgZnJvbSB0aGUgbmV0d29yaywgb3IgcHJpb3JpdGl6ZWQgaW4gdGhlIHF1ZXVlLiAqLwplbnVtIGNsYXNzIEFwcFJ1bGUgeyBJU09MQVRFLCBCT09TVCB9CgpkYXRhIGNsYXNzIFR3ZWFrQ29uZmlnKAogICAgdmFsIHByZXNldDogUHJlc2V0ID0gUHJlc2V0LkRFRkFVTFQsCiAgICB2YWwgYXV0b01vZGU6IEJvb2xlYW4gPSBmYWxzZSwKICAgIHZhbCBpcHY2TW9kZTogSXB2Nk1vZGUgPSBJcHY2TW9kZS5TWVNURU0sCiAgICB2YWwgdGNwQWxnbzogU3RyaW5nID0gIiIsCiAgICAvKiogUHJpdmF0ZSBETlMgaG9zdG5hbWUsIG9yIFtETlNfREVGQVVMVF0gZm9yIHRoZSBzeXN0ZW0gc2V0dGluZy4gKi8KICAgIHZhbCBkbnNNYW51YWw6IFN0cmluZyA9IEROU19ERUZBVUxULAogICAgdmFsIGRuc1dpZmk6IFN0cmluZyA9IEROU19ERUZBVUxULAogICAgdmFsIGRuc01vYmlsZTogU3RyaW5nID0gRE5TX0RFRkFVTFQsCiAgICB2YWwgdG9nZ2xlczogTWFwPFRvZ2dsZSwgQm9vbGVhbj4gPSBlbXB0eU1hcCgpLAogICAgdmFsIGlzb2xhdGVkOiBTZXQ8U3RyaW5nPiA9IGVtcHR5U2V0KCksCiAgICB2YWwgYm9vc3RlZDogU2V0PFN0cmluZz4gPSBlbXB0eVNldCgpLAogICAgdmFsIHJ1bkluQmFja2dyb3VuZDogQm9vbGVhbiA9IHRydWUsCiAgICAvKiogSGlkZSB0aGUgdHVuaW5nIGRhZW1vbidzIHNpbGVudCBzdGF0dXMgbm90aWZpY2F0aW9uIHdoaWxlIGl0IHJ1bnMuICovCiAgICB2YWwgaGlkZU5vdGlmaWNhdGlvbjogQm9vbGVhbiA9IGZhbHNlLAogICAgdmFsIHRoZW1lOiBUaGVtZU1vZGUgPSBUaGVtZU1vZGUuU1lTVEVNLAogICAgdmFsIGR5bmFtaWNDb2xvcjogQm9vbGVhbiA9IHRydWUsCiAgICAvKiogQXBwIGxhbmd1YWdlIHRhZzsgW0xhbmd1YWdlLlNZU1RFTV0gZm9sbG93cyB0aGUgZGV2aWNlIGxhbmd1YWdlLiAqLwogICAgdmFsIGxhbmd1YWdlOiBTdHJpbmcgPSBMYW5ndWFnZS5TWVNURU0sCiAgICAvKiogV2ViVUktc3R5bGUgZmxvYXRpbmcgYm90dG9tIG5hdmlnYXRpb24gaW5zdGVhZCBvZiB0aGUgZml4ZWQgYmFyLiAqLwogICAgdmFsIGZsb2F0aW5nTmF2OiBCb29sZWFuID0gZmFsc2UsCiAgICAvKiogQ3VzdG9tIGJhbm5lciBmaWxlIG5hbWUgaW5zaWRlIFtCYW5uZXJTdG9yZV0sIG9yIGVtcHR5IGZvciB0aGUgZGVmYXVsdC4gKi8KICAgIHZhbCBjdXN0b21CYW5uZXI6IFN0cmluZyA9ICIiLAopIHsKICAgIGZ1biBpc09uKHRvZ2dsZTogVG9nZ2xlKTogQm9vbGVhbiA9IHRvZ2dsZXNbdG9nZ2xlXSA9PSB0cnVlCgogICAgZnVuIGFwcHMocnVsZTogQXBwUnVsZSk6IFNldDxTdHJpbmc+ID0gaWYgKHJ1bGUgPT0gQXBwUnVsZS5JU09MQVRFKSBpc29sYXRlZCBlbHNlIGJvb3N0ZWQKCiAgICBjb21wYW5pb24gb2JqZWN0IHsKICAgICAgICBjb25zdCB2YWwgRE5TX0RFRkFVTFQgPSAiZGVmYXVsdCIKICAgIH0KfQo=
+package org.pingpimp.tweaks
+
+enum class Preset(val id: String) {
+    DEFAULT("default"),
+    GAME("game"),
+    DOWNLOAD("download"),
+    STREAMING("streaming"),
+    SOCIAL("social"),
+    BROWSING("browsing"),
+    OUTDOOR("outdoor");
+
+    /** Browsing shares the Social sysctl table. */
+    internal val tableKey: Preset get() = if (this == BROWSING) SOCIAL else this
+
+    companion object {
+        /** Accepts ids from the old WebUI too ("social media"). */
+        fun fromId(id: String?): Preset {
+            val clean = id?.trim()?.lowercase()
+            if (clean == "social media") return SOCIAL
+            return entries.firstOrNull { it.id == clean } ?: DEFAULT
+        }
+    }
+}
+
+/** On/off tweaks. A toggle absent from [TweakConfig.toggles] has never been touched by the user. */
+enum class Toggle(val key: String) {
+    NET_STATE("net_state"),
+    DATA_SAVER("saver"),
+    NIC_OFFLOAD_OFF("nic"),
+    IRQ_AFFINITY("irq"),
+    KSOFT_BOOST("ksoft"),
+    WIFI_LOW_JITTER("wifips"),
+    CONNTRACK("conntrack"),
+    TRAFFIC_CONTROL("tc"),
+}
+
+/**
+ * The IPv6 section of the Tweaks tab: one picker instead of the old
+ * Optimize/Disable toggle pair. The old pair wrote the same sysctls in
+ * opposite directions and had to be hidden from each other; one mode makes
+ * the mutual exclusion impossible to get wrong.
+ */
+enum class Ipv6Mode(val id: String) {
+    /** IPv6 untouched: the kernel and carrier defaults apply. */
+    SYSTEM("system"),
+    /** IPv6 stays on; the neighbor cache and router discovery get tuned. */
+    OPTIMIZE("optimize"),
+    /** IPv4 forced through sysctl + APN, reversible via the stored backup. */
+    DISABLE("disable");
+
+    companion object {
+        fun fromId(id: String?): Ipv6Mode {
+            val clean = id?.trim()?.lowercase()
+            return entries.firstOrNull { it.id == clean } ?: SYSTEM
+        }
+    }
+}
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** What kind of network carries the default route, as far as DNS selection is concerned. */
+enum class NetKind { WIFI, MOBILE, UNKNOWN }
+
+/** How an app list entry is used: blocked from the network, or prioritized in the queue. */
+enum class AppRule { ISOLATE, BOOST }
+
+data class TweakConfig(
+    val preset: Preset = Preset.DEFAULT,
+    val autoMode: Boolean = false,
+    val ipv6Mode: Ipv6Mode = Ipv6Mode.SYSTEM,
+    val tcpAlgo: String = "",
+    /** Private DNS hostname, or [DNS_DEFAULT] for the system setting. */
+    val dnsManual: String = DNS_DEFAULT,
+    val dnsWifi: String = DNS_DEFAULT,
+    val dnsMobile: String = DNS_DEFAULT,
+    val toggles: Map<Toggle, Boolean> = emptyMap(),
+    val isolated: Set<String> = emptySet(),
+    val boosted: Set<String> = emptySet(),
+    val runInBackground: Boolean = true,
+    /** Hide the tuning daemon's silent status notification while it runs. */
+    val hideNotification: Boolean = false,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = true,
+    /** App language tag; [Language.SYSTEM] follows the device language. */
+    val language: String = Language.SYSTEM,
+    /** WebUI-style floating bottom navigation instead of the fixed bar. */
+    val floatingNav: Boolean = false,
+    /** Custom banner file name inside [BannerStore], or empty for the default. */
+    val customBanner: String = "",
+) {
+    fun isOn(toggle: Toggle): Boolean = toggles[toggle] == true
+
+    fun apps(rule: AppRule): Set<String> = if (rule == AppRule.ISOLATE) isolated else boosted
+
+    companion object {
+        const val DNS_DEFAULT = "default"
+    }
+}

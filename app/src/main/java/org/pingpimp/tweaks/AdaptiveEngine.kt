@@ -1,1 +1,377 @@
-cGFja2FnZSBvcmcucGluZ3BpbXAudHdlYWtzCgppbXBvcnQgYW5kcm9pZC5jb250ZW50LkNvbnRleHQKaW1wb3J0IGFuZHJvaWQuY29udGVudC5wbS5BcHBsaWNhdGlvbkluZm8KaW1wb3J0IGFuZHJvaWQub3MuU3lzdGVtQ2xvY2sKaW1wb3J0IG9yZy5waW5ncGltcC5yb290Lk5hdGl2ZVR3ZWFrCmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMuZmxvdy5NdXRhYmxlU3RhdGVGbG93CmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMuZmxvdy5TdGF0ZUZsb3cKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5mbG93LmFzU3RhdGVGbG93CgovKiogQSBsb25nZXIgdHJhbnNtaXQgcXVldWUgb25seSBhZGRzIGJ1ZmZlcmJsb2F0LCBzbyBldmVuIHRoZSBsb3ctbGF0ZW5jeSBwcm9maWxlIGtlZXBzIGl0IHNob3J0LiAqLwplbnVtIGNsYXNzIFByb2ZpbGUodmFsIGZxTGltaXQ6IEludCwgdmFsIGZxRmxvd3M6IEludCwgdmFsIHR4UXVldWU6IEludCkgewogICAgV0VBS19ORVRXT1JLKDI1NiwgMzIsIDEwMDApLAogICAgTE9XX0xBVEVOQ1koMTAyNCwgMTAyNCwgNTAwKSwKfQoKZGF0YSBjbGFzcyBFbmdpbmVTdGF0dXMoCiAgICB2YWwgb25saW5lOiBCb29sZWFuID0gZmFsc2UsCiAgICB2YWwgaWZhY2U6IFN0cmluZyA9ICIiLAogICAgdmFsIHNjb3JlOiBJbnQgPSAwLAogICAgdmFsIHJ0dE1zOiBJbnQgPSAwLAogICAgdmFsIGxvc3NQY3Q6IEludCA9IDAsCiAgICB2YWwgcnNzaTogSW50ID0gMCwKICAgIHZhbCBiYW5kOiBXaWZpQmFuZCA9IFdpZmlCYW5kLk5PTkUsCiAgICB2YWwgcHJvZmlsZTogUHJvZmlsZT8gPSBudWxsLAogICAgdmFsIG10dTogSW50ID0gMCwKICAgIHZhbCBhdXRvQWN0aXZpdHk6IFByZXNldD8gPSBudWxsLAopCgovKiogTWVhc3VyZXMgdGhlIGxpbmssIHBpY2tzIGEgcXVldWUgcHJvZmlsZSwgYW5kIChpbiBTbWFydCBBdXRvKSBtYXBzIHRoZSBmb3JlZ3JvdW5kIGFwcCB0byBhIHR3ZWFrIHNldC4gKi8KY2xhc3MgQWRhcHRpdmVFbmdpbmUoCiAgICBwcml2YXRlIHZhbCBjb250ZXh0OiBDb250ZXh0LAogICAgcHJpdmF0ZSB2YWwgcHJvYmU6IE5ldHdvcmtQcm9iZSwKICAgIHByaXZhdGUgdmFsIGtlcm5lbDogS2VybmVsVHVuZXIsCiAgICBwcml2YXRlIHZhbCBmaXJld2FsbDogQXBwRmlyZXdhbGwsCiAgICBwcml2YXRlIHZhbCBsb2c6IFR3ZWFrTG9nLAogICAgcHJpdmF0ZSB2YWwgc3RvcmU6IFNldHRpbmdzU3RvcmUsCiAgICBwcml2YXRlIHZhbCBuYXRpdmU6IE5hdGl2ZVR3ZWFrLAopIHsKICAgIHByaXZhdGUgdmFsIF9zdGF0dXMgPSBNdXRhYmxlU3RhdGVGbG93KEVuZ2luZVN0YXR1cygpKQogICAgdmFsIHN0YXR1czogU3RhdGVGbG93PEVuZ2luZVN0YXR1cz4gPSBfc3RhdHVzLmFzU3RhdGVGbG93KCkKCiAgICBwcml2YXRlIHZhciBwZW5kaW5nUHJvZmlsZTogUHJvZmlsZT8gPSBudWxsCiAgICBwcml2YXRlIHZhciBwZW5kaW5nQ291bnQgPSAwCiAgICBwcml2YXRlIHZhciBwcm9maWxlOiBQcm9maWxlPyA9IG51bGwKCiAgICBwcml2YXRlIHZhciBjYW5kaWRhdGU6IFByZXNldD8gPSBudWxsCiAgICBwcml2YXRlIHZhciBjYW5kaWRhdGVTaW5jZSA9IDBMCiAgICB2YXIgYWN0aXZpdHk6IFByZXNldD8gPSBudWxsCiAgICAgICAgcHJpdmF0ZSBzZXQKCiAgICAvLyAtLS0gYWRhcHQoKSB0aHJvdHRsaW5nIHN0YXRlIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KICAgIHByaXZhdGUgdmFyIGNhY2hlZEhlYWx0aDogTGlua0hlYWx0aD8gPSBudWxsCiAgICBwcml2YXRlIHZhciBoZWFsdGhBdCA9IDBMCiAgICBwcml2YXRlIHZhciBsYXN0SHdBdCA9IDBMCiAgICBwcml2YXRlIHZhciBsYXN0VGNLZXk6IFN0cmluZz8gPSBudWxsCiAgICBwcml2YXRlIHZhciB3aWZpUHNJZmFjZTogU3RyaW5nPyA9IG51bGwKCiAgICAvKioKICAgICAqIExpbmsgbWVhc3VyZW1lbnQsIGNhY2hlZCBhdCBbSEVBTFRIX0lOVEVSVkFMX01TXS4gQ2FsbGVkIGZyb20gdGhlIGRhZW1vbiBPVVRTSURFIHRoZQogICAgICogZW5naW5lIGxvY2s6IHRoZSBvbGQgY29kZSByYW4gYHBpbmcgLWMgNGAgd2hpbGUgaG9sZGluZyB0aGUgbG9jayBldmVyeSAzMCBzLCBzbyBldmVyeQogICAgICogdXNlciB0b2dnbGUgYW5kIGV2ZXJ5IG5ldHdvcmsgY2hhbmdlIHdhaXRlZCBiZWhpbmQgYSBwaW5nLCBhbmQgdGhlIHJhZGlvIHdhcyB3b2tlbgogICAgICogZmFyIG1vcmUgb2Z0ZW4gdGhhbiB0aGUgc2NvcmUgYWN0dWFsbHkgbmVlZGVkLgogICAgICovCiAgICBzdXNwZW5kIGZ1biBtZWFzdXJlSGVhbHRoKCkgewogICAgICAgIHZhbCBub3cgPSBTeXN0ZW1DbG9jay5lbGFwc2VkUmVhbHRpbWUoKQogICAgICAgIGlmIChjYWNoZWRIZWFsdGggPT0gbnVsbCB8fCBub3cgLSBoZWFsdGhBdCA+PSBIRUFMVEhfSU5URVJWQUxfTVMpIHsKICAgICAgICAgICAgY2FjaGVkSGVhbHRoID0gcHJvYmUuaGVhbHRoKCkKICAgICAgICAgICAgaGVhbHRoQXQgPSBub3cKICAgICAgICB9CiAgICB9CgogICAgc3VzcGVuZCBmdW4gYWRhcHQoY29uZmlnOiBUd2Vha0NvbmZpZywgdnBuOiBTdHJpbmcsIGFwOiBTdHJpbmcgPSAiIikgewogICAgICAgIHZhbCBpZmFjZSA9IHByb2JlLmRlZmF1bHRJbnRlcmZhY2UoKQogICAgICAgIGlmIChpZmFjZSA9PSBudWxsKSB7CiAgICAgICAgICAgIGlmIChwcm9maWxlICE9IG51bGwpIGtlcm5lbC5jbGVhclRyYWZmaWNDb250cm9sKCkKICAgICAgICAgICAgcHJvZmlsZSA9IG51bGwKICAgICAgICAgICAgcGVuZGluZ1Byb2ZpbGUgPSBudWxsCiAgICAgICAgICAgIC8vIFRoZSBxZGlzYyB3YXMganVzdCB0b3JuIGRvd24gKG9yIG5ldmVyIGV4aXN0ZWQpOiBmb3JnZXQgdGhlCiAgICAgICAgICAgIC8vIHNoYXBpbmcga2V5IHRvbywgb3IgYSByZWNvbm5lY3Qgd2l0aCB0aGUgc2FtZQogICAgICAgICAgICAvLyBhY3Rpdml0eS9wcm9maWxlL2lmYWNlIGNvbWJpbmF0aW9uIHdvdWxkIGxvb2sgImFscmVhZHkgc2hhcGVkIgogICAgICAgICAgICAvLyBhbmQgbmV2ZXIgcmVidWlsZCBpdC4KICAgICAgICAgICAgbGFzdFRjS2V5ID0gbnVsbAogICAgICAgICAgICBfc3RhdHVzLnZhbHVlID0gRW5naW5lU3RhdHVzKGF1dG9BY3Rpdml0eSA9IGFjdGl2aXR5KQogICAgICAgICAgICByZXR1cm4KICAgICAgICB9CiAgICAgICAgLy8gVGhlIHRldGhlcmluZyBpbnRlcmZhY2UgaXMgbmV2ZXIgdHVuZWQ6IGFuIE1UVSBvciBxdWV1ZS1sZW5ndGggd3JpdGUKICAgICAgICAvLyBvbiB0aGUgbGl2ZSBTb2Z0QVAgaW50ZXJmYWNlIGJyZWFrcyBhc3NvY2lhdGlvbiBhbmQgREhDUCBvZiBob3RzcG90CiAgICAgICAgLy8gY2xpZW50cyBvbiBzZXZlcmFsIGRyaXZlcnMuCiAgICAgICAgdmFsIGFwSWZhY2VzID0gYXAuc3BsaXQoJyAnKS5maWx0ZXIgeyBpdC5pc05vdEJsYW5rKCkgfS50b1NldCgpCiAgICAgICAgdmFsIGlmYWNlSXNBcCA9IGlmYWNlIGluIGFwSWZhY2VzCiAgICAgICAgdmFsIGhlYWx0aCA9IGNhY2hlZEhlYWx0aCA/OiBwcm9iZS5oZWFsdGgoKS5hbHNvIHsgY2FjaGVkSGVhbHRoID0gaXQ7IGhlYWx0aEF0ID0gU3lzdGVtQ2xvY2suZWxhcHNlZFJlYWx0aW1lKCkgfQogICAgICAgIHZhbCByZXRyYW5zID0gcHJvYmUucmV0cmFuc21pdFBlcmNlbnQoKQogICAgICAgIHZhbCBzY29yZSA9IHByb2JlLnNjb3JlKGhlYWx0aCwgcmV0cmFucykKICAgICAgICB2YWwgaXNXaWZpID0gaWZhY2Uuc3RhcnRzV2l0aCgid2xhbiIpCiAgICAgICAgdmFsIHdpZmkgPSBpZiAoaXNXaWZpKSBwcm9iZS53aWZpTGluayhpZmFjZSkgZWxzZSBXaWZpTGluaygwLCAwKQoKICAgICAgICB2YWwgd2VhayA9IHNjb3JlIDwgNjUgfHwgKGlzV2lmaSAmJiB3aWZpLnJzc2kgIT0gMCAmJiB3aWZpLnJzc2kgPCAtODApCiAgICAgICAgdmFsIHdhbnRlZCA9IGlmICh3ZWFrKSBQcm9maWxlLldFQUtfTkVUV09SSyBlbHNlIFByb2ZpbGUuTE9XX0xBVEVOQ1kKICAgICAgICBpZiAod2FudGVkID09IHByb2ZpbGUpIHsKICAgICAgICAgICAgcGVuZGluZ1Byb2ZpbGUgPSBudWxsCiAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgaWYgKHdhbnRlZCA9PSBwZW5kaW5nUHJvZmlsZSkgcGVuZGluZ0NvdW50KysgZWxzZSB7IHBlbmRpbmdQcm9maWxlID0gd2FudGVkOyBwZW5kaW5nQ291bnQgPSAxIH0KICAgICAgICAgICAgaWYgKHBlbmRpbmdDb3VudCA+PSAyIHx8IHByb2ZpbGUgPT0gbnVsbCkgewogICAgICAgICAgICAgICAgcHJvZmlsZSA9IHdhbnRlZAogICAgICAgICAgICAgICAgcGVuZGluZ1Byb2ZpbGUgPSBudWxsCiAgICAgICAgICAgICAgICBsb2cuYWRkKCJBZGFwdGl2ZSBwcm9maWxlOiAke3dhbnRlZC5uYW1lfSAoc2NvcmUgJHNjb3JlKSIpCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgdmFsIGFjdGl2ZSA9IHByb2ZpbGUgPzogd2FudGVkCgogICAgICAgIHZhbCBvblZwbiA9IHZwbi5zcGxpdCgnICcpLmFueSB7IGl0LmlzTm90QmxhbmsoKSAmJiBpdCA9PSBpZmFjZSB9CiAgICAgICAgdmFyIG10dSA9IHByb2JlLm10dU9mKGlmYWNlKQogICAgICAgIGlmICghb25WcG4gJiYgIWlmYWNlSXNBcCkgewogICAgICAgICAgICB2YWwgdGFyZ2V0ID0gcHJvYmUucHJvYmVNdHUoaWZhY2UpCiAgICAgICAgICAgIGlmICh0YXJnZXQgIT0gbXR1KSB7CiAgICAgICAgICAgICAgICBzZXRMaW5rKGlmYWNlLCAibXR1IiwgdGFyZ2V0KQogICAgICAgICAgICAgICAgbXR1ID0gdGFyZ2V0CiAgICAgICAgICAgIH0KICAgICAgICAgICAgLy8gYWRhcHQoKSBpcyB0aGUgc2luZ2xlIHdyaXRlciBvZiB0aGUgcXVldWUgbGVuZ3RoIGFuZCBvbmx5IHdyaXRlcwogICAgICAgICAgICAvLyB3aGVuIHRoZSBsaXZlIHZhbHVlIGRpZmZlcnM6IHRoZSBvbGQgY29kZSByZXdyb3RlIHR4cXVldWVsZW4gb24KICAgICAgICAgICAgLy8gZXZlcnkgdGljayB3aXRoIGJhbmQgYWRqdXN0bWVudHMgb24gdG9wICgzMDAwLzQwMDAgZGVwZW5kaW5nIG9uCiAgICAgICAgICAgIC8vIHRoZSBiYW5kKSwgd2hpY2ggaXMgcHVyZSBidWZmZXJibG9hdCBvbiBhIGxvdy1sYXRlbmN5IHByb2ZpbGUuCiAgICAgICAgICAgIHZhbCB0eHEgPSBhY3RpdmUudHhRdWV1ZQogICAgICAgICAgICBpZiAocHJvYmUudHhRdWV1ZU9mKGlmYWNlKSAhPSB0eHEpIHsKICAgICAgICAgICAgICAgIHNldExpbmsoaWZhY2UsICJ0eHFsZW4iLCB0eHEpCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgLy8gUlBTL1hQUyB3cml0ZXMgYXJlIGlkZW1wb3RlbnQ6IHJlLXJ1bm5pbmcgdGhlIHdob2xlIHNjcmlwdCBldmVyeSAzMCBzCiAgICAgICAgLy8gd2FzIHB1cmUgc2hlbGwvaXB0YWJsZXMgY2h1cm4uIFJlZnJlc2ggZXZlcnkgNSBtaW51dGVzIGluc3RlYWQuCiAgICAgICAgdmFsIG5vdyA9IFN5c3RlbUNsb2NrLmVsYXBzZWRSZWFsdGltZSgpCiAgICAgICAgaWYgKGxhc3RId0F0ID09IDBMIHx8IG5vdyAtIGxhc3RId0F0ID49IEhXX0lOVEVSVkFMX01TKSB7CiAgICAgICAgICAgIGtlcm5lbC5hcHBseUh3VHdlYWsoZmlyZXdhbGwsIGNvbmZpZy5ib29zdGVkKQogICAgICAgICAgICBsYXN0SHdBdCA9IG5vdwogICAgICAgIH0KICAgICAgICBpZiAoY29uZmlnLmlzT24oVG9nZ2xlLlRSQUZGSUNfQ09OVFJPTCkpIHsKICAgICAgICAgICAgLy8gU2hhcGUgb25seSB3aGVuIHRoZSBjb21iaW5hdGlvbiB0aGF0IGRlZmluZXMgdGhlIHNoYXBlciBhY3R1YWxseQogICAgICAgICAgICAvLyBjaGFuZ2VkOiB0aGUgb2xkIGNvZGUgdG9yZSBkb3duIGFuZCByZWJ1aWx0IHRoZSBxZGlzYyBvbiBldmVyeQogICAgICAgICAgICAvLyBzaW5nbGUgdGljaywgd2hpY2ggYm90aCBzcGFtbWVkIHRoZSBsb2cgYW5kIGRyb3BwZWQgdGhlIG9kZCBidXJzdC4KICAgICAgICAgICAgLy8gVGhlIGtleSBpcyB0aGUgc2hhcGVyJ3MgaWRlbnRpdHksIG5vdCB0aGUgYWN0aXZpdHkgbGFiZWw6IGV2ZXJ5CiAgICAgICAgICAgIC8vIG5vbi1nYW1lIGFjdGl2aXR5IG1hcHMgdG8gdGhlIHNhbWUgcWRpc2MgcGFyYW1ldGVycywgc28gYQogICAgICAgICAgICAvLyBzb2NpYWwgLT4gZGVmYXVsdCBzd2l0Y2ggKG9yIGEgbWFudWFsIHByZXNldCBhcHBseSkgaXMgTk9UIGEKICAgICAgICAgICAgLy8gcmVidWlsZCAtIHRoZSBrZXJuZWwgdHJlZSBpcyBhbHJlYWR5IGV4YWN0bHkgcmlnaHQgZm9yIGl0LgogICAgICAgICAgICB2YWwgdGNLZXkgPSAiJHtzaGFwZXJLZXlPZihhY3Rpdml0eSl9fCR7YWN0aXZlLm5hbWV9fCRpZmFjZSIKICAgICAgICAgICAgaWYgKHRjS2V5ICE9IGxhc3RUY0tleSkgewogICAgICAgICAgICAgICAga2VybmVsLmluaXRUcmFmZmljQ29udHJvbChzaGFwZXJLZXlPZihhY3Rpdml0eSksIGFjdGl2ZS5mcUxpbWl0LCBhY3RpdmUuZnFGbG93cykKICAgICAgICAgICAgICAgIGxhc3RUY0tleSA9IHRjS2V5CiAgICAgICAgICAgIH0KICAgICAgICB9IGVsc2UgewogICAgICAgICAgICBsYXN0VGNLZXkgPSBudWxsCiAgICAgICAgfQogICAgICAgIC8vIHBvd2VyX3NhdmUgb2ZmIGlzIGEgcGVyLWludGVyZmFjZSBzdGF0ZTogb25jZSBwZXIgaW50ZXJmYWNlIGlzCiAgICAgICAgLy8gZW5vdWdoLCBub3QgYSByYWRpbyBjb21tYW5kIGV2ZXJ5IDMwIHNlY29uZHMuCiAgICAgICAgaWYgKGNvbmZpZy5pc09uKFRvZ2dsZS5XSUZJX0xPV19KSVRURVIpICYmIHdpZmlQc0lmYWNlICE9IGlmYWNlKSB7CiAgICAgICAgICAgIGtlcm5lbC5zZXRXaWZpTG93Sml0dGVyKHRydWUpCiAgICAgICAgICAgIHdpZmlQc0lmYWNlID0gaWZhY2UKICAgICAgICB9CgogICAgICAgIF9zdGF0dXMudmFsdWUgPSBFbmdpbmVTdGF0dXMoCiAgICAgICAgICAgIG9ubGluZSA9IHRydWUsIGlmYWNlID0gaWZhY2UsIHNjb3JlID0gc2NvcmUsIHJ0dE1zID0gaGVhbHRoLnJ0dE1zLCBsb3NzUGN0ID0gaGVhbHRoLmxvc3NQY3QsCiAgICAgICAgICAgIHJzc2kgPSB3aWZpLnJzc2ksIGJhbmQgPSBpZiAoaXNXaWZpKSB3aWZpLmJhbmQgZWxzZSBXaWZpQmFuZC5OT05FLAogICAgICAgICAgICBwcm9maWxlID0gYWN0aXZlLCBtdHUgPSBtdHUsIGF1dG9BY3Rpdml0eSA9IGFjdGl2aXR5LAogICAgICAgICkKICAgIH0KCiAgICAvKioKICAgICAqIE9uZSB0aHJvdWdocHV0IHNhbXBsZSBwZXIgZGFlbW9uIHRpY2s6IGEgc2luZ2xlIGBpZnN0YXRgIHJlYWQgdGhyb3VnaAogICAgICogdGhlIGRlZmF1bHQtcm91dGUgaW50ZXJmYWNlLiBDaGVhcCBlbm91Z2ggdG8gcnVuIGV2ZXJ5IH4xNSBzIHNvIHRoZQogICAgICogYnVsay10cmFuc2ZlciB3aW5kb3cgaW4gW2RldGVjdF0gaGFzIGZ1bGwgcmVzb2x1dGlvbjsgdGhlIGhlYXZ5CiAgICAgKiBmb3JlZ3JvdW5kIHByb2JlIGtlZXBzIGl0cyBzbG93ZXIgY2FkZW5jZS4KICAgICAqCiAgICAgKiBBIGRlbHRhIGlzIG9ubHkgYSByYXRlIHdoaWxlIHRoZSBjb3VudGVyLCB0aGUgaW50ZXJmYWNlIGFuZCB0aGUgY2xvY2sKICAgICAqIGFsbCBzdGF5IGNvbXBhcmFibGU6IGEgVlBOIGNvbWluZyB1cCBvciBkb3duLCBhIHdpZmktPmRhdGEgaGFuZG92ZXIsIGEKICAgICAqIGRyaXZlciBjb3VudGVyIHJlc2V0LCBvciBhIHNhbXBsaW5nIGdhcCBsb25nZXIgdGhhbiB0aGUgd2luZG93ICh0aGUKICAgICAqIHNjcmVlbi1vZmYgc3RyZXRjaCkgZWFjaCBtYWtlIGByeCAtIGxhc3RSeGAgbWVhbiBub3RoaW5nLCBzbyB0aGUgYmFzZQogICAgICogcmVzdGFydHMgYW5kIHRoZSB3aW5kb3cgaXMgZHJvcHBlZCBpbnN0ZWFkIG9mIHJlY29yZGluZyBnYXJiYWdlLgogICAgICovCiAgICBzdXNwZW5kIGZ1biBzYW1wbGVUaHJvdWdocHV0KCkgewogICAgICAgIHZhbCBpZmFjZSA9IHByb2JlLmRlZmF1bHRJbnRlcmZhY2UoKSA/OiByZXR1cm4KICAgICAgICB2YWwgbm93ID0gU3lzdGVtQ2xvY2suZWxhcHNlZFJlYWx0aW1lKCkKICAgICAgICB2YWwgcnggPSBwcm9iZS5yeEJ5dGVzKGlmYWNlKQogICAgICAgIHZhbCBzcGFuID0gbm93IC0gcnhCYXNlQXQKICAgICAgICBpZiAoaWZhY2UgIT0gcnhJZmFjZSB8fCByeCA8IHJ4QmFzZSB8fCBzcGFuIDw9IDAgfHwgc3BhbiA+IFJBVEVfR0FQX1JFU0VUX01TKSB7CiAgICAgICAgICAgIHJ4SWZhY2UgPSBpZmFjZQogICAgICAgICAgICByeEJhc2UgPSByeAogICAgICAgICAgICByeEJhc2VBdCA9IG5vdwogICAgICAgICAgICByYXRlU2FtcGxlcy5jbGVhcigpCiAgICAgICAgICAgIHJldHVybgogICAgICAgIH0KICAgICAgICByYXRlU2FtcGxlcy5hZGRMYXN0KFJhdGVTYW1wbGUoc3BhbiwgcnggLSByeEJhc2UpKQogICAgICAgIHJ4QmFzZSA9IHJ4CiAgICAgICAgcnhCYXNlQXQgPSBub3cKICAgICAgICB3aGlsZSAocmF0ZVNhbXBsZXMuc2l6ZSA+IDEgJiYgcmF0ZVNhbXBsZXMuc3VtT2YgeyBpdC5zcGFuTXMgfSA+IFJBVEVfV0lORE9XX01TKSB7CiAgICAgICAgICAgIHJhdGVTYW1wbGVzLnJlbW92ZUZpcnN0KCkKICAgICAgICB9CiAgICB9CgogICAgLyoqIFN1c3RhaW5lZCByZWNlaXZlIHJhdGUgb3ZlciB0aGUgd2luZG93LCBpbiBieXRlcyBwZXIgc2Vjb25kLiAqLwogICAgcHJpdmF0ZSBmdW4gc3VzdGFpbmVkUmF0ZUJwcygpOiBMb25nIHsKICAgICAgICBpZiAocmF0ZVNhbXBsZXMuaXNFbXB0eSgpKSByZXR1cm4gMEwKICAgICAgICB2YWwgc3BhbiA9IHJhdGVTYW1wbGVzLnN1bU9mIHsgaXQuc3Bhbk1zIH0KICAgICAgICBpZiAoc3BhbiA8PSAwKSByZXR1cm4gMEwKICAgICAgICByZXR1cm4gcmF0ZVNhbXBsZXMuc3VtT2YgeyBpdC5ieXRlcyB9ICogMTAwMCAvIHNwYW4KICAgIH0KCiAgICAvKiogT25lIFNtYXJ0IEF1dG8gc3RlcC4gUmV0dXJucyB0aGUgbmV3IGFjdGl2aXR5IHdoZW4gaXQgY2hhbmdlZCwgb3RoZXJ3aXNlIG51bGwuICovCiAgICBzdXNwZW5kIGZ1biBkZXRlY3QoKTogUHJlc2V0PyB7CiAgICAgICAgaWYgKHByb2JlLmRlZmF1bHRJbnRlcmZhY2UoKSA9PSBudWxsKSByZXR1cm4gbnVsbAogICAgICAgIHZhbCBub3cgPSBTeXN0ZW1DbG9jay5lbGFwc2VkUmVhbHRpbWUoKQogICAgICAgIHZhbCBmZyA9IHByb2JlLmZvcmVncm91bmRQYWNrYWdlKCkKICAgICAgICB2YWwgcmF0ZSA9IHN1c3RhaW5lZFJhdGVCcHMoKQogICAgICAgIC8vIFRoZSBmb3JlZ3JvdW5kIGFwcCdzIG93biBjbGFzcyB3aW5zIGJlZm9yZSBhbnkgcmF0ZSBtYXRoIHJ1bnMuCiAgICAgICAgdmFsIGZnQ2xhc3MgPSBjbGFzc2lmeShmZykKICAgICAgICAvLyBIeXN0ZXJlc2lzOiBlbnRlcmluZyBidWxrIG1vZGUgbmVlZHMgRU5URVJfQlBTIHN1c3RhaW5lZCBhY3Jvc3MgdGhlCiAgICAgICAgLy8gd2luZG93LCBzdGF5aW5nIGluIGl0IG9ubHkgRVhJVF9CUFMsIHNvIGEgYnVyc3R5IGRvd25sb2FkIGRvZXMgbm90CiAgICAgICAgLy8gZmxhcCB0aGUgbGFiZWwgb24gYW5kIG9mZiBhcm91bmQgYSBzaW5nbGUgdGhyZXNob2xkLiBTdXN0YWluZWQgYnVsawogICAgICAgIC8vIHJlY2VpdmUgc3RpbGwgYmVhdHMgYSBmb3JlZ3JvdW5kIGNsYXNzIHRoYXQgaXMgbm90IHRocm91Z2hwdXQtbmF0aXZlCiAgICAgICAgLy8gLSBpbmNsdWRpbmcgYSBnYW1lIHRoYXQgaXMgcGF0Y2hpbmcgb3Igc3RyZWFtaW5nIGFzc2V0czogaXQgbmVlZHMKICAgICAgICAvLyB0aHJvdWdocHV0IHR1bmluZyB0aGVuLCBub3QgdGhlIGxhdGVuY3ktdHVuZWQgR0FNRSBzZXQuCiAgICAgICAgLy8KICAgICAgICAvLyBTVFJFQU1JTkcgaXMgdGhyb3VnaHB1dC1uYXRpdmUgYW5kIHRoZXJlZm9yZSBleGVtcHQ6IGEgNDgwcCsgdmlkZW8KICAgICAgICAvLyBzdXN0YWlucyB+MC41IE1iaXQvcyBCWSBERVNJR04sIHNvIHRoZSByYXRlIGlzIGV2aWRlbmNlIG9mIHN0cmVhbWluZywKICAgICAgICAvLyBub3Qgb2YgYSBkb3dubG9hZC4gVGhhdCB3YXMgZXhhY3RseSB0aGUgWW91VHViZSBtaXNkZXRlY3Rpb24gdGhlCiAgICAgICAgLy8gdXNlciByZXBvcnRlZDogMTc1IEtCL3Mgb2YgcGVyZmVjdGx5IG5vcm1hbCBzdHJlYW1pbmcgZmxpcHBlZCB0aGUKICAgICAgICAvLyBwcmVzZXQgdG8gZG93bmxvYWQgYW5kIG1hZGUgdGhlIGxhYmVsIGZsYXAgYmV0d2VlbiB0aGUgdHdvIGFzIHRoZQogICAgICAgIC8vIHJhdGUgY3Jvc3NlZCB0aGUgaHlzdGVyZXNpcyBiYW5kLgogICAgICAgIC8vCiAgICAgICAgLy8gQW5kIGJ1bGsgb25seSBvdmVycmlkZXMgYSBmb3JlZ3JvdW5kIGNsYXNzIHRoYXQgZXhpc3RzOiB3aGVuIHRoZQogICAgICAgIC8vIHVzZXIgaXMgaW5zaWRlIFBpbmdQaW1wIGl0c2VsZiAob3Igbm8gYXBwIGNvdWxkIGJlIHJlc29sdmVkKSwKICAgICAgICAvLyBiYWNrZ3JvdW5kIHRyYWZmaWMgLSBzeW5jLCBzdG9yZSB1cGRhdGVzLCBtZWRpYSBhdXRvLWRvd25sb2FkIC0KICAgICAgICAvLyBtdXN0IG5vdCBmbGlwIHRoZSBwcmVzZXQgdG8gZG93bmxvYWQuIFRoYXQgaXMgZXhhY3RseSB3aGF0IHVzZWQgdG8KICAgICAgICAvLyBoYXBwZW46IHRoZSBjb250cm9sbGVyJ3MgZm9yZWdyb3VuZCBzZXJ2aWNlIHBpbm5lZCB0aGUgZm9yZWdyb3VuZAogICAgICAgIC8vIHByb2JlIGF0IG9yZy5waW5ncGltcCB3aGlsZSB+MTI5IEtCL3Mgb2YgYmFja2dyb3VuZCB0cmFmZmljCiAgICAgICAgLy8gc3dpdGNoZWQgU21hcnQgQXV0byB0byB0aGUgZG93bmxvYWQgc2V0LgogICAgICAgIHZhbCByZWFsQXBwSW5Gcm9udCA9IGZnLmlzTm90RW1wdHkoKSAmJiBmZyAhPSBjb250ZXh0LnBhY2thZ2VOYW1lCiAgICAgICAgdmFsIGJ1bGsgPSByZWFsQXBwSW5Gcm9udCAmJiBmZ0NsYXNzICE9IFByZXNldC5TVFJFQU1JTkcgJiYKICAgICAgICAgICAgKGlmIChhY3Rpdml0eSA9PSBQcmVzZXQuRE9XTkxPQUQpIHJhdGUgPj0gRVhJVF9CUFMgZWxzZSByYXRlID49IEVOVEVSX0JQUykKICAgICAgICB2YWwgZm91bmQgPSBpZiAoYnVsaykgUHJlc2V0LkRPV05MT0FEIGVsc2UgZmdDbGFzcwoKICAgICAgICBpZiAoZm91bmQgIT0gY2FuZGlkYXRlKSB7CiAgICAgICAgICAgIGNhbmRpZGF0ZSA9IGZvdW5kCiAgICAgICAgICAgIGNhbmRpZGF0ZVNpbmNlID0gbm93CiAgICAgICAgICAgIHJldHVybiBudWxsCiAgICAgICAgfQogICAgICAgIGlmIChub3cgLSBjYW5kaWRhdGVTaW5jZSA8IENPTkZJUk1fTVMgfHwgZm91bmQgPT0gYWN0aXZpdHkpIHJldHVybiBudWxsCiAgICAgICAgYWN0aXZpdHkgPSBmb3VuZAogICAgICAgIC8vIFRoZSBub3RpZmljYXRpb24gbmFtZXMgdGhlIFNtYXJ0IEF1dG8gcHJlc2V0LCBhbmQgc3RhdHVzIG9ubHkKICAgICAgICAvLyByZS1lbWl0dGVkIGZyb20gYWRhcHQoKSB1c2VkIHRvIGxlYXZlIHRoZSBsYWJlbCBhIGZ1bGwgYWRhcHQgY3ljbGUKICAgICAgICAvLyAoNDUtMTIwIHMpIGJlaGluZCB0aGUgc3dpdGNoOyBwdXNoIGl0IHRoZSBtb21lbnQgaXQgY2hhbmdlcy4KICAgICAgICBfc3RhdHVzLnZhbHVlID0gX3N0YXR1cy52YWx1ZS5jb3B5KGF1dG9BY3Rpdml0eSA9IGFjdGl2aXR5KQogICAgICAgIC8vIFRoZSBtZWFzdXJlZCByYXRlIHJpZGVzIGFsb25nIGluIHRoZSBsb2cgbGluZTogd2hlbiBidWxrIG1vZGUgZG9lcwogICAgICAgIC8vIE5PVCB0cmlnZ2VyLCB0aGUgbmV4dCByZXBvcnQgc2hvd3MgcmVhbCBudW1iZXJzIHRvIGRlYnVnIHdpdGgKICAgICAgICAvLyBpbnN0ZWFkIG9mIGEgc2lsZW50IGFic2VuY2UgKHRoZSBzYW1lIGxlc3NvbiBhcyB0aGUgcWRpc2MKICAgICAgICAvLyByZWZ1c2Fsczogc2lsZW50IGZhaWx1cmVzIGFyZSB1bmZpeGFibGUgZmFpbHVyZXMpLgogICAgICAgIGxvZy5hZGQoCiAgICAgICAgICAgIGlmIChmb3VuZCA9PSBQcmVzZXQuRE9XTkxPQUQpICJTbWFydCBBdXRvOiBkb3dubG9hZCAoc3VzdGFpbmVkICR7cmF0ZSAvIDEwMjR9IEtCL3MsICR7ZmcuaWZFbXB0eSB7ICJubyBhcHAiIH19KSIKICAgICAgICAgICAgZWxzZSAiU21hcnQgQXV0bzogJHtmb3VuZC5pZH0gKCR7ZmcuaWZFbXB0eSB7ICJubyBhcHAiIH19KSIKICAgICAgICApCiAgICAgICAgYXBwbHlBY3Rpdml0eShmb3VuZCkKICAgICAgICByZXR1cm4gZm91bmQKICAgIH0KCiAgICAvKiogYGlwIGxpbmsgc2V0YCwgbmF0aXZlbHk6IGEgc3lzZnMgd3JpdGUgaW5zaWRlIHRoZSBSdXN0IGJpbmFyeSBpbnN0ZWFkIG9mIGEgc3Bhd25lZCB0b29sLiAqLwogICAgcHJpdmF0ZSBzdXNwZW5kIGZ1biBzZXRMaW5rKGlmYWNlOiBTdHJpbmcsIHdoYXQ6IFN0cmluZywgdmFsdWU6IEludCkgewogICAgICAgIG5hdGl2ZS5ydW4oInNldGxpbmsiLCBpZmFjZSwgd2hhdCwgdmFsdWUudG9TdHJpbmcoKSkKICAgIH0KCiAgICBmdW4gcmVzZXQoKSB7CiAgICAgICAgYWN0aXZpdHkgPSBudWxsCiAgICAgICAgY2FuZGlkYXRlID0gbnVsbAogICAgICAgIGxhc3RUY0tleSA9IG51bGwKICAgICAgICByeElmYWNlID0gbnVsbAogICAgICAgIHJ4QmFzZSA9IDBMCiAgICAgICAgcnhCYXNlQXQgPSAwTAogICAgICAgIHJhdGVTYW1wbGVzLmNsZWFyKCkKICAgICAgICAvLyBTYW1lIHJlYXNvbiBhcyBpbiBkZXRlY3QoKTogd2l0aG91dCB0aGlzIHRoZSBub3RpZmljYXRpb24ga2VlcHMKICAgICAgICAvLyBuYW1pbmcgdGhlIGxhc3QgU21hcnQgQXV0byBhY3Rpdml0eSB1bnRpbCB0aGUgbmV4dCBhZGFwdCgpIHBhc3MuCiAgICAgICAgX3N0YXR1cy52YWx1ZSA9IF9zdGF0dXMudmFsdWUuY29weShhdXRvQWN0aXZpdHkgPSBudWxsKQogICAgfQoKICAgIHByaXZhdGUgc3VzcGVuZCBmdW4gYXBwbHlBY3Rpdml0eShhY3Q6IFByZXNldCkgewogICAgICAgIGtlcm5lbC5hcHBseVByZXNldChhY3QpCiAgICAgICAgd2hlbiAoYWN0KSB7CiAgICAgICAgICAgIFByZXNldC5HQU1FIC0+IGtlcm5lbC5zZXRUY3AoIndlc3R3b29kIiwgImJiciIsICJjdWJpYyIpCiAgICAgICAgICAgIFByZXNldC5ET1dOTE9BRCwgUHJlc2V0LlNUUkVBTUlORyAtPiBrZXJuZWwuc2V0VGNwKCJiYnIiLCAiY3ViaWMiLCAicmVubyIpCiAgICAgICAgICAgIGVsc2UgLT4ga2VybmVsLnNldFRjcCgiY3ViaWMiLCAiYmJyIiwgInJlbm8iKQogICAgICAgIH0KICAgICAgICAvLyBTbWFydCBBdXRvIGRlbGliZXJhdGVseSBkb2VzIE5PVCBwZXJzaXN0IHByZXNldC9UQ1AgcGlja3MgaW50byB0aGUKICAgICAgICAvLyBzdG9yZWQgY29uZmlnOiB0aGV5IGFyZSBsaXZlLW9ubHksIHRoZSB1c2VyJ3MgbWFudWFsIHJvd3Mga2VlcCB0aGVpcgogICAgICAgIC8vIHZhbHVlcywgYW5kIHR1cm5pbmcgU21hcnQgQXV0byBvZmYgcmUtYXBwbGllcyB0aGUgc3RvcmVkIHNldHVwCiAgICAgICAgLy8gKHNlZSBzZXRBdXRvTW9kZSkuIFRoZSBvbGQgc3RvcmUudXBkYXRlIG1hZGUgU21hcnQgQXV0byBvdmVyd3JpdGUKICAgICAgICAvLyBtYW51YWwgY2hvaWNlcyBzaWxlbnRseS4KICAgICAgICB3aGVuIChhY3QpIHsKICAgICAgICAgICAgUHJlc2V0LkdBTUUgLT4gewogICAgICAgICAgICAgICAga2VybmVsLnNldE5pY09mZmxvYWRPZmYodHJ1ZSkKICAgICAgICAgICAgICAgIGtlcm5lbC5zZXRJcnFBZmZpbml0eSh0cnVlKQogICAgICAgICAgICAgICAga2VybmVsLnNldEtzb2Z0Qm9vc3QodHJ1ZSkKICAgICAgICAgICAgICAgIGtlcm5lbC5wcmlvcml0aXplUmFkaW9EYWVtb25zKHRydWUpCiAgICAgICAgICAgICAgICBzaGFwZU5vdygiZ2FtZSIpCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxzZSAtPiByZXN0b3JlSGFyZHdhcmUoKQogICAgICAgIH0KICAgIH0KCiAgICAvKiogU2hhcGUgaW1tZWRpYXRlbHkgKFNtYXJ0IEF1dG8gYWN0aXZpdHkgY2hhbmdlIG9yIGEgdXNlciB0b2dnbGUpLCBhbmQgcmVtZW1iZXIgdGhlIGtleSBzbyB0aGUgbmV4dCBhZGFwdCgpIGRvZXMgbm90IHJlcGVhdCBpdC4gW2FjdGl2aXR5SWRdIGlzIHRoZSBzaGFwZXIga2V5IC0gZXZlcnkgbm9uLWdhbWUgYWN0aXZpdHkgc2hhcGVzIGlkZW50aWNhbGx5LCBzbyBjYWxsZXJzIHBhc3MgImdhbWUiIG9yICJkZWZhdWx0Ii4gKi8KICAgIHN1c3BlbmQgZnVuIHNoYXBlTm93KGFjdGl2aXR5SWQ6IFN0cmluZykgewogICAgICAgIGlmICghc3RvcmUuY29uZmlnLnZhbHVlLmlzT24oVG9nZ2xlLlRSQUZGSUNfQ09OVFJPTCkpIHJldHVybgogICAgICAgIHZhbCBhY3RpdmUgPSBwcm9maWxlID86IFByb2ZpbGUuTE9XX0xBVEVOQ1kKICAgICAgICBrZXJuZWwuaW5pdFRyYWZmaWNDb250cm9sKGFjdGl2aXR5SWQsIGFjdGl2ZS5mcUxpbWl0LCBhY3RpdmUuZnFGbG93cykKICAgICAgICBsYXN0VGNLZXkgPSAiJGFjdGl2aXR5SWR8JHthY3RpdmUubmFtZX18JHtwcm9iZS5kZWZhdWx0SW50ZXJmYWNlKCkub3JFbXB0eSgpfSIKICAgIH0KCiAgICAvKiogVGhlIHNoYXBlcidzIGtlcm5lbCBpZGVudGl0eTogb25seSBHQU1FIGdldHMgaXRzIG93biBxZGlzYyBwYXJhbWV0ZXJzLCBldmVyeSBvdGhlciBhY3Rpdml0eSBzaGFwZXMgdGhlIHNhbWUgdHJlZS4gKi8KICAgIHByaXZhdGUgZnVuIHNoYXBlcktleU9mKGFjdDogUHJlc2V0Pyk6IFN0cmluZyA9IGlmIChhY3QgPT0gUHJlc2V0LkdBTUUpICJnYW1lIiBlbHNlICJkZWZhdWx0IgoKICAgIHByaXZhdGUgc3VzcGVuZCBmdW4gcmVzdG9yZUhhcmR3YXJlKCkgewogICAgICAgIHZhbCBjID0gc3RvcmUuY29uZmlnLnZhbHVlCiAgICAgICAgLy8gTWFudWFsIHRvZ2dsZXMgd2luOiBhIHR3ZWFrIHRoZSB1c2VyIHR1cm5lZCBvbiB0aGVtc2VsdmVzIHN0YXlzIG9uCiAgICAgICAgLy8gd2hlbiBTbWFydCBBdXRvIGxlYXZlcyBnYW1lIG1vZGUuIFByZXZpb3VzbHkgdGhpcyBzaWxlbnRseSByZXZlcnRlZAogICAgICAgIC8vIHRoZSBrZXJuZWwgc3RhdGUgd2hpbGUgdGhlIFVJIHN0aWxsIHNob3dlZCB0aGUgdG9nZ2xlIGFzICJvbiIuCiAgICAgICAgaWYgKCFjLmlzT24oVG9nZ2xlLk5JQ19PRkZMT0FEX09GRikpIGtlcm5lbC5zZXROaWNPZmZsb2FkT2ZmKGZhbHNlKQogICAgICAgIGlmICghYy5pc09uKFRvZ2dsZS5JUlFfQUZGSU5JVFkpKSBrZXJuZWwuc2V0SXJxQWZmaW5pdHkoZmFsc2UpCiAgICAgICAgaWYgKCFjLmlzT24oVG9nZ2xlLktTT0ZUX0JPT1NUKSkga2VybmVsLnNldEtzb2Z0Qm9vc3QoZmFsc2UpCiAgICAgICAga2VybmVsLnByaW9yaXRpemVSYWRpb0RhZW1vbnMoZmFsc2UpCiAgICB9CgogICAgcHJpdmF0ZSBmdW4gY2xhc3NpZnkocGtnOiBTdHJpbmcpOiBQcmVzZXQgewogICAgICAgIGlmIChwa2cuaXNFbXB0eSgpIHx8IHBrZyA9PSBjb250ZXh0LnBhY2thZ2VOYW1lKSByZXR1cm4gUHJlc2V0LkRFRkFVTFQKICAgICAgICB2YWwgbG93ZXIgPSBwa2cubG93ZXJjYXNlKCkKICAgICAgICBpZiAoaXNHYW1lKHBrZykpIHJldHVybiBQcmVzZXQuR0FNRQogICAgICAgIHJldHVybiB3aGVuIHsKICAgICAgICAgICAgU1RSRUFNSU5HLmFueSB7IGxvd2VyLmNvbnRhaW5zKGl0KSB9IC0+IFByZXNldC5TVFJFQU1JTkcKICAgICAgICAgICAgU09DSUFMLmFueSB7IGxvd2VyLmNvbnRhaW5zKGl0KSB9IC0+IFByZXNldC5TT0NJQUwKICAgICAgICAgICAgQlJPV1NJTkcuYW55IHsgbG93ZXIuY29udGFpbnMoaXQpIH0gLT4gUHJlc2V0LkJST1dTSU5HCiAgICAgICAgICAgIGVsc2UgLT4gUHJlc2V0LkRFRkFVTFQKICAgICAgICB9CiAgICB9CgogICAgQFN1cHByZXNzKCJERVBSRUNBVElPTiIpCiAgICBwcml2YXRlIGZ1biBpc0dhbWUocGtnOiBTdHJpbmcpOiBCb29sZWFuIHsKICAgICAgICBpZiAoR0FNRV9QUkVGSVhFUy5hbnkgeyBwa2cuc3RhcnRzV2l0aChpdCkgfSkgcmV0dXJuIHRydWUKICAgICAgICB2YWwgaW5mbyA9IHJ1bkNhdGNoaW5nIHsgY29udGV4dC5wYWNrYWdlTWFuYWdlci5nZXRBcHBsaWNhdGlvbkluZm8ocGtnLCAwKSB9LmdldE9yTnVsbCgpID86IHJldHVybiBmYWxzZQogICAgICAgIHJldHVybiBpbmZvLmNhdGVnb3J5ID09IEFwcGxpY2F0aW9uSW5mby5DQVRFR09SWV9HQU1FIHx8IChpbmZvLmZsYWdzIGFuZCBBcHBsaWNhdGlvbkluZm8uRkxBR19JU19HQU1FKSAhPSAwCiAgICB9CgogICAgcHJpdmF0ZSBjb21wYW5pb24gb2JqZWN0IHsKICAgICAgICAvLyBCdWxrLXRyYW5zZmVyIGRldGVjdGlvbi4gVGhlIG9sZCBvbmUtc2hvdCBjaGVjayBuZWVkZWQgYSBzaW5nbGUKICAgICAgICAvLyB+MzAgcyBzYW1wbGUgdG8gY2xlYXIgNTEyIEtCL3MgKDQgTWJpdC9zKTogb24gYSB3ZWFrIGxpbmsgYSByZWFsCiAgICAgICAgLy8gZG93bmxvYWQgbmV2ZXIgcmVhY2hlcyB0aGF0LCBhbmQgYSBidXJzdHkgb25lIG9zY2lsbGF0ZXMgYXJvdW5kIHRoZQogICAgICAgIC8vIGxpbmUgYW5kIGZsYXBzIHRoZSBjYW5kaWRhdGUgcmVzZXQgZm9yZXZlci4gVGhlIHdpbmRvd2VkIHJhdGUgd2l0aAogICAgICAgIC8vIGh5c3RlcmVzaXMgY2F0Y2hlcyB+MC41IE1iaXQvcyBzdXN0YWluZWQgKHdlYWstbGluayBkb3dubG9hZHMpIHdoaWxlCiAgICAgICAgLy8gbXVzaWMgc3RyZWFtaW5nIGFuZCBmZWVkIHNjcm9sbGluZyBzdGF5IGJlbG93IHRoZSBlbnRyeSBiYXIgLSBhbmQKICAgICAgICAvLyB2aWRlbyBzdHJlYW1pbmcgYXBwcyBhcmUgZXhlbXB0IGluIGRldGVjdCgpIHByZWNpc2VseSBiZWNhdXNlIHRoZWlyCiAgICAgICAgLy8gbm9ybWFsIHJhdGUgbGl2ZXMgYXJvdW5kIHRoaXMgbGluZS4KICAgICAgICBjb25zdCB2YWwgRU5URVJfQlBTID0gNjRfMDAwTAogICAgICAgIGNvbnN0IHZhbCBFWElUX0JQUyA9IDE2XzAwMEwKICAgICAgICBjb25zdCB2YWwgUkFURV9XSU5ET1dfTVMgPSA5MF8wMDBMCiAgICAgICAgY29uc3QgdmFsIFJBVEVfR0FQX1JFU0VUX01TID0gOTBfMDAwTAogICAgICAgIGNvbnN0IHZhbCBDT05GSVJNX01TID0gNV8wMDBMCiAgICAgICAgY29uc3QgdmFsIEhFQUxUSF9JTlRFUlZBTF9NUyA9IDYwXzAwMEwKICAgICAgICBjb25zdCB2YWwgSFdfSU5URVJWQUxfTVMgPSAzMDBfMDAwTAogICAgICAgIHZhbCBTVFJFQU1JTkcgPSBsaXN0T2YoInlvdXR1YmUiLCAibmV0ZmxpeCIsICJzcG90aWZ5IiwgInR3aXRjaCIsICJob3RzdGFyIiwgInByaW1ldmlkZW8iLCAiZGlzbmV5IiwgIm14dGVjaCIsICJ2bGMiLCAibXVzaWMiKQogICAgICAgIHZhbCBTT0NJQUwgPSBsaXN0T2YoIndoYXRzYXBwIiwgInRlbGVncmFtIiwgImluc3RhZ3JhbSIsICJmYWNlYm9vayIsICJ0d2l0dGVyIiwgInRpa3RvayIsICJkaXNjb3JkIiwgInNuYXBjaGF0IiwgIm1lc3NlbmdlciIpCiAgICAgICAgdmFsIEJST1dTSU5HID0gbGlzdE9mKCJjaHJvbWUiLCAiZmlyZWZveCIsICJicm93c2VyIiwgIm9wZXJhIiwgImJyYXZlIiwgImVkZ2UiKQogICAgICAgIHZhbCBHQU1FX1BSRUZJWEVTID0gbGlzdE9mKAogICAgICAgICAgICAiY29tLnRlbmNlbnQuaWciLCAiY29tLnB1YmciLCAiY29tLmFjdGl2aXNpb24iLCAiY29tLm1vYmlsZS5sZWdlbmRzIiwgImNvbS5tb29udG9uIiwKICAgICAgICAgICAgImNvbS5nYXJlbmEiLCAiY29tLnN1cGVyY2VsbCIsICJjb20ubWlIb1lvIiwgImNvbS5Ib1lvdmVyc2UiLCAiY29tLmVwaWNnYW1lcyIsICJjb20ucmlvdGdhbWVzIiwKICAgICAgICApCiAgICB9CgogICAgLyoqIE9uZSBwZXItdGljayByeCBkZWx0YSB3aXRoIHRoZSBzcGFuIGl0IGFjY3VtdWxhdGVkIG92ZXIuICovCiAgICBwcml2YXRlIGNsYXNzIFJhdGVTYW1wbGUodmFsIHNwYW5NczogTG9uZywgdmFsIGJ5dGVzOiBMb25nKQogICAgcHJpdmF0ZSB2YWwgcmF0ZVNhbXBsZXMgPSBBcnJheURlcXVlPFJhdGVTYW1wbGU+KCkKICAgIHByaXZhdGUgdmFyIHJ4SWZhY2U6IFN0cmluZz8gPSBudWxsCiAgICBwcml2YXRlIHZhciByeEJhc2UgPSAwTAogICAgcHJpdmF0ZSB2YXIgcnhCYXNlQXQgPSAwTAp9Cg==
+package org.pingpimp.tweaks
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.os.SystemClock
+import org.pingpimp.root.NativeTweak
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** A longer transmit queue only adds bufferbloat, so even the low-latency profile keeps it short. */
+enum class Profile(val fqLimit: Int, val fqFlows: Int, val txQueue: Int) {
+    WEAK_NETWORK(256, 32, 1000),
+    LOW_LATENCY(1024, 1024, 500),
+}
+
+data class EngineStatus(
+    val online: Boolean = false,
+    val iface: String = "",
+    val score: Int = 0,
+    val rttMs: Int = 0,
+    val lossPct: Int = 0,
+    val rssi: Int = 0,
+    val band: WifiBand = WifiBand.NONE,
+    val profile: Profile? = null,
+    val mtu: Int = 0,
+    val autoActivity: Preset? = null,
+)
+
+/** Measures the link, picks a queue profile, and (in Smart Auto) maps the foreground app to a tweak set. */
+class AdaptiveEngine(
+    private val context: Context,
+    private val probe: NetworkProbe,
+    private val kernel: KernelTuner,
+    private val firewall: AppFirewall,
+    private val log: TweakLog,
+    private val store: SettingsStore,
+    private val native: NativeTweak,
+) {
+    private val _status = MutableStateFlow(EngineStatus())
+    val status: StateFlow<EngineStatus> = _status.asStateFlow()
+
+    private var pendingProfile: Profile? = null
+    private var pendingCount = 0
+    private var profile: Profile? = null
+
+    private var candidate: Preset? = null
+    private var candidateSince = 0L
+    var activity: Preset? = null
+        private set
+
+    // --- adapt() throttling state -------------------------------------------
+    private var cachedHealth: LinkHealth? = null
+    private var healthAt = 0L
+    private var lastHwAt = 0L
+    private var lastTcKey: String? = null
+    private var wifiPsIface: String? = null
+
+    /**
+     * Link measurement, cached at [HEALTH_INTERVAL_MS]. Called from the daemon OUTSIDE the
+     * engine lock: the old code ran `ping -c 4` while holding the lock every 30 s, so every
+     * user toggle and every network change waited behind a ping, and the radio was woken
+     * far more often than the score actually needed.
+     */
+    suspend fun measureHealth() {
+        val now = SystemClock.elapsedRealtime()
+        if (cachedHealth == null || now - healthAt >= HEALTH_INTERVAL_MS) {
+            cachedHealth = probe.health()
+            healthAt = now
+        }
+    }
+
+    suspend fun adapt(config: TweakConfig, vpn: String, ap: String = "") {
+        val iface = probe.defaultInterface()
+        if (iface == null) {
+            if (profile != null) kernel.clearTrafficControl()
+            profile = null
+            pendingProfile = null
+            // The qdisc was just torn down (or never existed): forget the
+            // shaping key too, or a reconnect with the same
+            // activity/profile/iface combination would look "already shaped"
+            // and never rebuild it.
+            lastTcKey = null
+            _status.value = EngineStatus(autoActivity = activity)
+            return
+        }
+        // The tethering interface is never tuned: an MTU or queue-length write
+        // on the live SoftAP interface breaks association and DHCP of hotspot
+        // clients on several drivers.
+        val apIfaces = ap.split(' ').filter { it.isNotBlank() }.toSet()
+        val ifaceIsAp = iface in apIfaces
+        val health = cachedHealth ?: probe.health().also { cachedHealth = it; healthAt = SystemClock.elapsedRealtime() }
+        val retrans = probe.retransmitPercent()
+        val score = probe.score(health, retrans)
+        val isWifi = iface.startsWith("wlan")
+        val wifi = if (isWifi) probe.wifiLink(iface) else WifiLink(0, 0)
+
+        val weak = score < 65 || (isWifi && wifi.rssi != 0 && wifi.rssi < -80)
+        val wanted = if (weak) Profile.WEAK_NETWORK else Profile.LOW_LATENCY
+        if (wanted == profile) {
+            pendingProfile = null
+        } else {
+            if (wanted == pendingProfile) pendingCount++ else { pendingProfile = wanted; pendingCount = 1 }
+            if (pendingCount >= 2 || profile == null) {
+                profile = wanted
+                pendingProfile = null
+                log.add("Adaptive profile: ${wanted.name} (score $score)")
+            }
+        }
+        val active = profile ?: wanted
+
+        val onVpn = vpn.split(' ').any { it.isNotBlank() && it == iface }
+        var mtu = probe.mtuOf(iface)
+        if (!onVpn && !ifaceIsAp) {
+            val target = probe.probeMtu(iface)
+            if (target != mtu) {
+                setLink(iface, "mtu", target)
+                mtu = target
+            }
+            // adapt() is the single writer of the queue length and only writes
+            // when the live value differs: the old code rewrote txqueuelen on
+            // every tick with band adjustments on top (3000/4000 depending on
+            // the band), which is pure bufferbloat on a low-latency profile.
+            val txq = active.txQueue
+            if (probe.txQueueOf(iface) != txq) {
+                setLink(iface, "txqlen", txq)
+            }
+        }
+        // RPS/XPS writes are idempotent: re-running the whole script every 30 s
+        // was pure shell/iptables churn. Refresh every 5 minutes instead.
+        val now = SystemClock.elapsedRealtime()
+        if (lastHwAt == 0L || now - lastHwAt >= HW_INTERVAL_MS) {
+            kernel.applyHwTweak(firewall, config.boosted)
+            lastHwAt = now
+        }
+        if (config.isOn(Toggle.TRAFFIC_CONTROL)) {
+            // Shape only when the combination that defines the shaper actually
+            // changed: the old code tore down and rebuilt the qdisc on every
+            // single tick, which both spammed the log and dropped the odd burst.
+            // The key is the shaper's identity, not the activity label: every
+            // non-game activity maps to the same qdisc parameters, so a
+            // social -> default switch (or a manual preset apply) is NOT a
+            // rebuild - the kernel tree is already exactly right for it.
+            val tcKey = "${shaperKeyOf(activity)}|${active.name}|$iface"
+            if (tcKey != lastTcKey) {
+                kernel.initTrafficControl(shaperKeyOf(activity), active.fqLimit, active.fqFlows)
+                lastTcKey = tcKey
+            }
+        } else {
+            lastTcKey = null
+        }
+        // power_save off is a per-interface state: once per interface is
+        // enough, not a radio command every 30 seconds.
+        if (config.isOn(Toggle.WIFI_LOW_JITTER) && wifiPsIface != iface) {
+            kernel.setWifiLowJitter(true)
+            wifiPsIface = iface
+        }
+
+        _status.value = EngineStatus(
+            online = true, iface = iface, score = score, rttMs = health.rttMs, lossPct = health.lossPct,
+            rssi = wifi.rssi, band = if (isWifi) wifi.band else WifiBand.NONE,
+            profile = active, mtu = mtu, autoActivity = activity,
+        )
+    }
+
+    /**
+     * One throughput sample per daemon tick: a single `ifstat` read through
+     * the default-route interface. Cheap enough to run every ~15 s so the
+     * bulk-transfer window in [detect] has full resolution; the heavy
+     * foreground probe keeps its slower cadence.
+     *
+     * A delta is only a rate while the counter, the interface and the clock
+     * all stay comparable: a VPN coming up or down, a wifi->data handover, a
+     * driver counter reset, or a sampling gap longer than the window (the
+     * screen-off stretch) each make `rx - lastRx` mean nothing, so the base
+     * restarts and the window is dropped instead of recording garbage.
+     */
+    suspend fun sampleThroughput() {
+        val iface = probe.defaultInterface() ?: return
+        val now = SystemClock.elapsedRealtime()
+        val rx = probe.rxBytes(iface)
+        val span = now - rxBaseAt
+        if (iface != rxIface || rx < rxBase || span <= 0 || span > RATE_GAP_RESET_MS) {
+            rxIface = iface
+            rxBase = rx
+            rxBaseAt = now
+            rateSamples.clear()
+            return
+        }
+        rateSamples.addLast(RateSample(span, rx - rxBase))
+        rxBase = rx
+        rxBaseAt = now
+        while (rateSamples.size > 1 && rateSamples.sumOf { it.spanMs } > RATE_WINDOW_MS) {
+            rateSamples.removeFirst()
+        }
+    }
+
+    /** Sustained receive rate over the window, in bytes per second. */
+    private fun sustainedRateBps(): Long {
+        if (rateSamples.isEmpty()) return 0L
+        val span = rateSamples.sumOf { it.spanMs }
+        if (span <= 0) return 0L
+        return rateSamples.sumOf { it.bytes } * 1000 / span
+    }
+
+    /** One Smart Auto step. Returns the new activity when it changed, otherwise null. */
+    suspend fun detect(): Preset? {
+        if (probe.defaultInterface() == null) return null
+        val now = SystemClock.elapsedRealtime()
+        val fg = probe.foregroundPackage()
+        val rate = sustainedRateBps()
+        // The foreground app's own class wins before any rate math runs.
+        val fgClass = classify(fg)
+        // Hysteresis: entering bulk mode needs ENTER_BPS sustained across the
+        // window, staying in it only EXIT_BPS, so a bursty download does not
+        // flap the label on and off around a single threshold. Sustained bulk
+        // receive still beats a foreground class that is not throughput-native
+        // - including a game that is patching or streaming assets: it needs
+        // throughput tuning then, not the latency-tuned GAME set.
+        //
+        // STREAMING is throughput-native and therefore exempt: a 480p+ video
+        // sustains ~0.5 Mbit/s BY DESIGN, so the rate is evidence of streaming,
+        // not of a download. That was exactly the YouTube misdetection the
+        // user reported: 175 KB/s of perfectly normal streaming flipped the
+        // preset to download and made the label flap between the two as the
+        // rate crossed the hysteresis band.
+        //
+        // And bulk only overrides a foreground class that exists: when the
+        // user is inside PingPimp itself (or no app could be resolved),
+        // background traffic - sync, store updates, media auto-download -
+        // must not flip the preset to download. That is exactly what used to
+        // happen: the controller's foreground service pinned the foreground
+        // probe at org.pingpimp while ~129 KB/s of background traffic
+        // switched Smart Auto to the download set.
+        val realAppInFront = fg.isNotEmpty() && fg != context.packageName
+        val bulk = realAppInFront && fgClass != Preset.STREAMING &&
+            (if (activity == Preset.DOWNLOAD) rate >= EXIT_BPS else rate >= ENTER_BPS)
+        val found = if (bulk) Preset.DOWNLOAD else fgClass
+
+        if (found != candidate) {
+            candidate = found
+            candidateSince = now
+            return null
+        }
+        if (now - candidateSince < CONFIRM_MS || found == activity) return null
+        activity = found
+        // The notification names the Smart Auto preset, and status only
+        // re-emitted from adapt() used to leave the label a full adapt cycle
+        // (45-120 s) behind the switch; push it the moment it changes.
+        _status.value = _status.value.copy(autoActivity = activity)
+        // The measured rate rides along in the log line: when bulk mode does
+        // NOT trigger, the next report shows real numbers to debug with
+        // instead of a silent absence (the same lesson as the qdisc
+        // refusals: silent failures are unfixable failures).
+        log.add(
+            if (found == Preset.DOWNLOAD) "Smart Auto: download (sustained ${rate / 1024} KB/s, ${fg.ifEmpty { "no app" }})"
+            else "Smart Auto: ${found.id} (${fg.ifEmpty { "no app" }})"
+        )
+        applyActivity(found)
+        return found
+    }
+
+    /** `ip link set`, natively: a sysfs write inside the Rust binary instead of a spawned tool. */
+    private suspend fun setLink(iface: String, what: String, value: Int) {
+        native.run("setlink", iface, what, value.toString())
+    }
+
+    fun reset() {
+        activity = null
+        candidate = null
+        lastTcKey = null
+        rxIface = null
+        rxBase = 0L
+        rxBaseAt = 0L
+        rateSamples.clear()
+        // Same reason as in detect(): without this the notification keeps
+        // naming the last Smart Auto activity until the next adapt() pass.
+        _status.value = _status.value.copy(autoActivity = null)
+    }
+
+    private suspend fun applyActivity(act: Preset) {
+        kernel.applyPreset(act)
+        when (act) {
+            Preset.GAME -> kernel.setTcp("westwood", "bbr", "cubic")
+            Preset.DOWNLOAD, Preset.STREAMING -> kernel.setTcp("bbr", "cubic", "reno")
+            else -> kernel.setTcp("cubic", "bbr", "reno")
+        }
+        // Smart Auto deliberately does NOT persist preset/TCP picks into the
+        // stored config: they are live-only, the user's manual rows keep their
+        // values, and turning Smart Auto off re-applies the stored setup
+        // (see setAutoMode). The old store.update made Smart Auto overwrite
+        // manual choices silently.
+        when (act) {
+            Preset.GAME -> {
+                kernel.setNicOffloadOff(true)
+                kernel.setIrqAffinity(true)
+                kernel.setKsoftBoost(true)
+                kernel.prioritizeRadioDaemons(true)
+                shapeNow("game")
+            }
+            else -> restoreHardware()
+        }
+    }
+
+    /** Shape immediately (Smart Auto activity change or a user toggle), and remember the key so the next adapt() does not repeat it. [activityId] is the shaper key - every non-game activity shapes identically, so callers pass "game" or "default". */
+    suspend fun shapeNow(activityId: String) {
+        if (!store.config.value.isOn(Toggle.TRAFFIC_CONTROL)) return
+        val active = profile ?: Profile.LOW_LATENCY
+        kernel.initTrafficControl(activityId, active.fqLimit, active.fqFlows)
+        lastTcKey = "$activityId|${active.name}|${probe.defaultInterface().orEmpty()}"
+    }
+
+    /** The shaper's kernel identity: only GAME gets its own qdisc parameters, every other activity shapes the same tree. */
+    private fun shaperKeyOf(act: Preset?): String = if (act == Preset.GAME) "game" else "default"
+
+    private suspend fun restoreHardware() {
+        val c = store.config.value
+        // Manual toggles win: a tweak the user turned on themselves stays on
+        // when Smart Auto leaves game mode. Previously this silently reverted
+        // the kernel state while the UI still showed the toggle as "on".
+        if (!c.isOn(Toggle.NIC_OFFLOAD_OFF)) kernel.setNicOffloadOff(false)
+        if (!c.isOn(Toggle.IRQ_AFFINITY)) kernel.setIrqAffinity(false)
+        if (!c.isOn(Toggle.KSOFT_BOOST)) kernel.setKsoftBoost(false)
+        kernel.prioritizeRadioDaemons(false)
+    }
+
+    private fun classify(pkg: String): Preset {
+        if (pkg.isEmpty() || pkg == context.packageName) return Preset.DEFAULT
+        val lower = pkg.lowercase()
+        if (isGame(pkg)) return Preset.GAME
+        return when {
+            STREAMING.any { lower.contains(it) } -> Preset.STREAMING
+            SOCIAL.any { lower.contains(it) } -> Preset.SOCIAL
+            BROWSING.any { lower.contains(it) } -> Preset.BROWSING
+            else -> Preset.DEFAULT
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun isGame(pkg: String): Boolean {
+        if (GAME_PREFIXES.any { pkg.startsWith(it) }) return true
+        val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
+        return info.category == ApplicationInfo.CATEGORY_GAME || (info.flags and ApplicationInfo.FLAG_IS_GAME) != 0
+    }
+
+    private companion object {
+        // Bulk-transfer detection. The old one-shot check needed a single
+        // ~30 s sample to clear 512 KB/s (4 Mbit/s): on a weak link a real
+        // download never reaches that, and a bursty one oscillates around the
+        // line and flaps the candidate reset forever. The windowed rate with
+        // hysteresis catches ~0.5 Mbit/s sustained (weak-link downloads) while
+        // music streaming and feed scrolling stay below the entry bar - and
+        // video streaming apps are exempt in detect() precisely because their
+        // normal rate lives around this line.
+        const val ENTER_BPS = 64_000L
+        const val EXIT_BPS = 16_000L
+        const val RATE_WINDOW_MS = 90_000L
+        const val RATE_GAP_RESET_MS = 90_000L
+        const val CONFIRM_MS = 5_000L
+        const val HEALTH_INTERVAL_MS = 60_000L
+        const val HW_INTERVAL_MS = 300_000L
+        val STREAMING = listOf("youtube", "netflix", "spotify", "twitch", "hotstar", "primevideo", "disney", "mxtech", "vlc", "music")
+        val SOCIAL = listOf("whatsapp", "telegram", "instagram", "facebook", "twitter", "tiktok", "discord", "snapchat", "messenger")
+        val BROWSING = listOf("chrome", "firefox", "browser", "opera", "brave", "edge")
+        val GAME_PREFIXES = listOf(
+            "com.tencent.ig", "com.pubg", "com.activision", "com.mobile.legends", "com.moonton",
+            "com.garena", "com.supercell", "com.miHoYo", "com.HoYoverse", "com.epicgames", "com.riotgames",
+        )
+    }
+
+    /** One per-tick rx delta with the span it accumulated over. */
+    private class RateSample(val spanMs: Long, val bytes: Long)
+    private val rateSamples = ArrayDeque<RateSample>()
+    private var rxIface: String? = null
+    private var rxBase = 0L
+    private var rxBaseAt = 0L
+}

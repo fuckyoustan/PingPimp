@@ -1,1 +1,406 @@
-Ly8hIGlwdjZjaGVjazogdGhlIGRpYWdub3N0aWMgYmVoaW5kIHRoZSAiSVB2NiBDaGVjayIgY2FyZCBvbiB0aGUgVHdlYWtzIHRhYi4KLy8hIEEgUnVzdCBwb3J0IG9mIHRoZSB1c2VyJ3MgY2hlY2suc2gsIHNhbWUgZm91ciBzZWN0aW9ucyBpbiB0aGUgc2FtZSBvcmRlcjoKLy8hCi8vISAgIDEuIEtlcm5lbCBzdXBwb3J0ICAgLSAvcHJvYy9uZXQvaWZfaW5ldDYgZXhpc3RzIGFuZAovLyEgICAgICAgICAgICAgICAgICAgICAgICAgL3Byb2Mvc3lzL25ldC9pcHY2L2NvbmYvYWxsL2Rpc2FibGVfaXB2NiA9PSAwCi8vISAgIDIuIEdsb2JhbCBhZGRyZXNzZXMgLSAvcHJvYy9uZXQvaWZfaW5ldDYgcm93cyB3aXRoIHNjb3BlIDB4MDAsIHRoZQovLyEgICAgICAgICAgICAgICAgICAgICAgICAga2VybmVsJ3Mgb3duIHZpZXcgb2YgYGlwIC02IGFkZHIgc2hvdyBzY29wZSBnbG9iYWxgCi8vISAgIDMuIERlZmF1bHQgZ2F0ZXdheSAgLSAvcHJvYy9uZXQvaXB2Nl9yb3V0ZSByb3dzIHdpdGggZHN0IDo6LzAgYW5kIGEKLy8hICAgICAgICAgICAgICAgICAgICAgICAgIG5vbi16ZXJvIG5leHQgaG9wLCBpLmUuIGBpcCAtNiByb3V0ZSBzaG93IGRlZmF1bHRgCi8vISAgIDQuIENvbm5lY3Rpdml0eSAgICAgLSBJQ01QdjYgZWNobyB0byAyNjA2OjQ3MDA6NDcwMDo6MTExMSAoQ2xvdWRmbGFyZSksCi8vISAgICAgICAgICAgICAgICAgICAgICAgICB0aGVuIDIwMDE6NDg2MDo0ODYwOjo4ODg4IChHb29nbGUpOiByYXcgc29ja2V0Ci8vISAgICAgICAgICAgICAgICAgICAgICAgICBmaXJzdCwgdGhlIHN5c3RlbSBwaW5nNiAvIHBpbmcgLTYgYmluYXJ5IGFzIHRoZQovLyEgICAgICAgICAgICAgICAgICAgICAgICAgZmFsbGJhY2sgd2hlbiB0aGUga2VybmVsIHJlZnVzZXMgcmF3IHNvY2tldHMKLy8hCi8vISBPdXRwdXQgY29udHJhY3QsIG9uZSBmYWN0IHBlciBsaW5lIChwYXJzZWQgYnkgSXB2NkNoZWNrLmt0KToKLy8hCi8vISAgIEtFUk5FTCBva3xkaXNhYmxlZHxtaXNzaW5nCi8vISAgIEFERFIgPGlwPiA8aWZhY2U+ICAgICAgICAgICAgKHplcm8gb3IgbW9yZSBsaW5lcykKLy8hICAgR1cgPGlwPnxub25lCi8vISAgIFBJTkcgPGF2Z19tcz4gPHRhcmdldD58bm9uZQovLyEKLy8hIEEgbWlzc2luZyBrZXJuZWwgZW5kcyB0aGUgcmVwb3J0IHJpZ2h0IHRoZXJlLCBleGFjdGx5IGxpa2UgdGhlIHNjcmlwdCdzCi8vISBgZXhpdCAxYDogYWRkcmVzc2VzLCByb3V0ZXMgYW5kIHBpbmdzIGNhbm5vdCBzYXkgYW55dGhpbmcgYmV5b25kIGl0LgoKdXNlIGNyYXRlOjppY21wOjpwYXJzZV9waW5nX291dHB1dDsKdXNlIGNyYXRlOjp1dGlsOjp7cGF0aF9leGlzdHMsIHJlYWRfdHJpbSwgcnVuX3F1aWV0fTsKdXNlIHN0ZDo6bmV0OjpJcHY2QWRkcjsKdXNlIHN0ZDo6dGltZTo6e0R1cmF0aW9uLCBJbnN0YW50fTsKCi8vLyBBbGwtemVybyAvMCBkZXN0aW5hdGlvbiwgdGhlIGA6Oi8wYCBvZiBhIGRlZmF1bHQgcm91dGUgaW4gL3Byb2MgZm9ybS4KY29uc3QgWkVSTzMyOiAmc3RyID0gIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIjsKCi8vLyBUaGUgcHVibGljIHNlcnZlcnMgY2hlY2suc2ggcHJvYmVkLCBpbiBpdHMgb3JkZXIuCmNvbnN0IFRBUkdFVFM6IFsoJnN0ciwgJnN0cik7IDJdID0gWwogICAgKCIyNjA2OjQ3MDA6NDcwMDo6MTExMSIsICJjbG91ZGZsYXJlIiksCiAgICAoIjIwMDE6NDg2MDo0ODYwOjo4ODg4IiwgImdvb2dsZSIpLApdOwoKcHViIGZuIGNtZF9pcHY2Y2hlY2soKSAtPiBpMzIgewogICAgLy8gMS4gS2VybmVsCiAgICBsZXQga2VybmVsID0ga2VybmVsX3N0YXR1cygpOwogICAgcHJpbnRsbiEoIktFUk5FTCB7a2VybmVsfSIpOwogICAgaWYga2VybmVsID09ICJtaXNzaW5nIiB7CiAgICAgICAgcHJpbnRsbiEoIkFERFIgbm9uZSIpOwogICAgICAgIHByaW50bG4hKCJHVyBub25lIik7CiAgICAgICAgcHJpbnRsbiEoIlBJTkcgbm9uZSIpOwogICAgICAgIHJldHVybiAwOwogICAgfQoKICAgIC8vIDIuIFB1YmxpYyBhZGRyZXNzZXMKICAgIGxldCBhZGRycyA9IGdsb2JhbF9hZGRyZXNzZXMoKTsKICAgIGlmIGFkZHJzLmlzX2VtcHR5KCkgewogICAgICAgIHByaW50bG4hKCJBRERSIG5vbmUiKTsKICAgIH0gZWxzZSB7CiAgICAgICAgZm9yIChpcCwgaWZhY2UpIGluICZhZGRycyB7CiAgICAgICAgICAgIHByaW50bG4hKCJBRERSIHtpcH0ge2lmYWNlfSIpOwogICAgICAgIH0KICAgIH0KCiAgICAvLyAzLiBEZWZhdWx0IGdhdGV3YXkKICAgIG1hdGNoIGRlZmF1bHRfZ2F0ZXdheSgpIHsKICAgICAgICBTb21lKGd3KSA9PiBwcmludGxuISgiR1cge2d3fSIpLAogICAgICAgIE5vbmUgPT4gcHJpbnRsbiEoIkdXIG5vbmUiKSwKICAgIH0KCiAgICAvLyA0LiBSZWFjaGFiaWxpdHkKICAgIG1hdGNoIHBpbmdfdjZfdGFyZ2V0cygpIHsKICAgICAgICBTb21lKChhdmdfbXMsIHRhcmdldCkpID0+IHByaW50bG4hKCJQSU5HIHthdmdfbXN9IHt0YXJnZXR9IiksCiAgICAgICAgTm9uZSA9PiBwcmludGxuISgiUElORyBub25lIiksCiAgICB9CiAgICAwCn0KCmZuIGtlcm5lbF9zdGF0dXMoKSAtPiAmJ3N0YXRpYyBzdHIgewogICAgaWYgIXBhdGhfZXhpc3RzKCIvcHJvYy9uZXQvaWZfaW5ldDYiKSB7CiAgICAgICAgcmV0dXJuICJtaXNzaW5nIjsKICAgIH0KICAgIG1hdGNoIHJlYWRfdHJpbSgiL3Byb2Mvc3lzL25ldC9pcHY2L2NvbmYvYWxsL2Rpc2FibGVfaXB2NiIpLmFzX2RlcmVmKCkgewogICAgICAgIFNvbWUoIjAiKSA9PiAib2siLAogICAgICAgIC8vIFVucmVhZGFibGUgb3Igbm9uLXplcm86IHN1cHBvcnRlZCBidXQgc3dpdGNoZWQgb2ZmICh0aGUgc2NyaXB0J3MKICAgICAgICAvLyBQRVJJTkdBVEFOIGJyYW5jaCwgaW5jbHVkaW5nIGl0cyBtaXNzaW5nLWZpbGUgYmVoYXZpb3VyKS4KICAgICAgICBfID0+ICJkaXNhYmxlZCIsCiAgICB9Cn0KCmZuIGdsb2JhbF9hZGRyZXNzZXMoKSAtPiBWZWM8KFN0cmluZywgU3RyaW5nKT4gewogICAgcGFyc2VfZ2xvYmFsX2FkZHJlc3NlcygmcmVhZF90cmltKCIvcHJvYy9uZXQvaWZfaW5ldDYiKS51bndyYXBfb3JfZGVmYXVsdCgpKQp9CgovLy8gUm93cyBvZiAvcHJvYy9uZXQvaWZfaW5ldDYgd2hvc2Ugc2NvcGUgZmllbGQgaXMgMHgwMCAoZ2xvYmFsKS4gTGluay1sb2NhbAovLy8gKDB4MjApIGFuZCBob3N0ICgweDEwKSByb3dzIGFyZSBza2lwcGVkLCBzbyB0aGUgcmVwb3J0IGxpc3RzIGV4YWN0bHkgd2hhdAovLy8gYGlwIC02IGFkZHIgc2hvdyBzY29wZSBnbG9iYWxgIHdvdWxkLgpwdWIgZm4gcGFyc2VfZ2xvYmFsX2FkZHJlc3Nlcyh0ZXh0OiAmc3RyKSAtPiBWZWM8KFN0cmluZywgU3RyaW5nKT4gewogICAgdGV4dC5saW5lcygpCiAgICAgICAgLmZpbHRlcl9tYXAofGxpbmV8IHsKICAgICAgICAgICAgbGV0IGY6IFZlYzwmc3RyPiA9IGxpbmUuc3BsaXRfd2hpdGVzcGFjZSgpLmNvbGxlY3QoKTsKICAgICAgICAgICAgaWYgZi5sZW4oKSA8IDYgfHwgZlszXSAhPSAiMDAiIHsKICAgICAgICAgICAgICAgIHJldHVybiBOb25lOwogICAgICAgICAgICB9CiAgICAgICAgICAgIFNvbWUoKGZvcm1hdF92NihmWzBdKT8sIGZbNV0udG9fc3RyaW5nKCkpKQogICAgICAgIH0pCiAgICAgICAgLmNvbGxlY3QoKQp9CgpmbiBkZWZhdWx0X2dhdGV3YXkoKSAtPiBPcHRpb248U3RyaW5nPiB7CiAgICBwYXJzZV9kZWZhdWx0X2dhdGV3YXkoJnJlYWRfdHJpbSgiL3Byb2MvbmV0L2lwdjZfcm91dGUiKS51bndyYXBfb3JfZGVmYXVsdCgpKQp9CgovLy8gRmlyc3QgYDo6LzBgIHJvdXRlIHdob3NlIG5leHQgaG9wIGlzIG5vdCBgOjpgIGl0c2VsZi4gL3Byb2MvbmV0L2lwdjZfcm91dGUKLy8vIHJvd3MgYXJlIGBkc3QgZHN0X2xlbiBzcmMgc3JjX2xlbiBuZXh0aG9wIG1ldHJpYyByZWYgdXNlIGZsYWdzIGRldmAsIHdpdGgKLy8vIGV2ZXJ5IGFkZHJlc3MgYXMgMzIgaGV4IGNoYXJhY3RlcnMuCnB1YiBmbiBwYXJzZV9kZWZhdWx0X2dhdGV3YXkodGV4dDogJnN0cikgLT4gT3B0aW9uPFN0cmluZz4gewogICAgZm9yIGxpbmUgaW4gdGV4dC5saW5lcygpIHsKICAgICAgICBsZXQgZjogVmVjPCZzdHI+ID0gbGluZS5zcGxpdF93aGl0ZXNwYWNlKCkuY29sbGVjdCgpOwogICAgICAgIGlmIGYubGVuKCkgPCA2IHsKICAgICAgICAgICAgY29udGludWU7CiAgICAgICAgfQogICAgICAgIGlmIGZbMF0gIT0gWkVSTzMyIHx8IGZbMV0gIT0gIjAwIiB7CiAgICAgICAgICAgIGNvbnRpbnVlOyAvLyBub3QgdGhlIGRlZmF1bHQgcm91dGUKICAgICAgICB9CiAgICAgICAgaWYgZls0XSA9PSBaRVJPMzIgewogICAgICAgICAgICBjb250aW51ZTsgLy8gZGVmYXVsdCBidXQgb24tbGluazogbm8gZ2F0ZXdheSB0byByZXBvcnQKICAgICAgICB9CiAgICAgICAgaWYgbGV0IFNvbWUoZ3cpID0gZm9ybWF0X3Y2KGZbNF0pIHsKICAgICAgICAgICAgcmV0dXJuIFNvbWUoZ3cpOwogICAgICAgIH0KICAgIH0KICAgIE5vbmUKfQoKLy8vICIyNDAxMGRiOCIgc3R5bGUgL3Byb2MgaGV4ICgzMiBjaGFyYWN0ZXJzKSB0byB0aGUgUkZDIDU5NTIgZm9ybSB0aGUgVUkKLy8vIHNob3dzLCB2aWEgdGhlIHN0YW5kYXJkIGxpYnJhcnkncyBvd24gcGFyc2VyIGFuZCBmb3JtYXR0ZXIuCnB1YiBmbiBmb3JtYXRfdjYoaGV4OiAmc3RyKSAtPiBPcHRpb248U3RyaW5nPiB7CiAgICBpZiBoZXgubGVuKCkgIT0gMzIgfHwgIWhleC5ieXRlcygpLmFsbCh8YnwgYi5pc19hc2NpaV9oZXhkaWdpdCgpKSB7CiAgICAgICAgcmV0dXJuIE5vbmU7CiAgICB9CiAgICBsZXQgZ3JvdXBzOiBWZWM8JnN0cj4gPSAoMC4uMzIpLnN0ZXBfYnkoNCkubWFwKHxpfCAmaGV4W2kuLmkgKyA0XSkuY29sbGVjdCgpOwogICAgZ3JvdXBzCiAgICAgICAgLmpvaW4oIjoiKQogICAgICAgIC5wYXJzZTo6PElwdjZBZGRyPigpCiAgICAgICAgLm9rKCkKICAgICAgICAubWFwKHxhfCBhLnRvX3N0cmluZygpKQp9CgovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KLy8gSUNNUHY2IGVjaG8sIHJhdyBzb2NrZXQgZmlyc3QKLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgpzdHJ1Y3QgUmF3UGluZzYgewogICAgZmQ6IGkzMiwKfQoKaW1wbCBSYXdQaW5nNiB7CiAgICAvLy8gTm9uZSB3aGVuIHJhdyBzb2NrZXRzIGFyZSB1bmF2YWlsYWJsZSAocGVybWlzc2lvbnMsIG5vbi1yb290Li4uKS4KICAgIGZuIG9wZW4oKSAtPiBPcHRpb248UmF3UGluZzY+IHsKICAgICAgICAvLyBTQUZFVFk6IHBsYWluIHNvY2tldCgyKSB3aXRoIGNvbnN0YW50IGFyZ3VtZW50cy4KICAgICAgICBsZXQgZmQgPSB1bnNhZmUgewogICAgICAgICAgICBsaWJjOjpzb2NrZXQoCiAgICAgICAgICAgICAgICBsaWJjOjpBRl9JTkVUNiwKICAgICAgICAgICAgICAgIGxpYmM6OlNPQ0tfUkFXLAogICAgICAgICAgICAgICAgbGliYzo6SVBQUk9UT19JQ01QVjYgYXMgbGliYzo6Y19pbnQsCiAgICAgICAgICAgICkKICAgICAgICB9OwogICAgICAgIGlmIGZkIDwgMCB7CiAgICAgICAgICAgIHJldHVybiBOb25lOwogICAgICAgIH0KICAgICAgICBTb21lKFJhd1Bpbmc2IHsgZmQgfSkKICAgIH0KCiAgICBmbiBzZXRfcmVjdl90aW1lb3V0KCZzZWxmLCBtczogdTY0KSB7CiAgICAgICAgbGV0IHR2ID0gbGliYzo6dGltZXZhbCB7CiAgICAgICAgICAgIHR2X3NlYzogKG1zIC8gMTAwMCkgYXMgbGliYzo6dGltZV90LAogICAgICAgICAgICB0dl91c2VjOiAoKG1zICUgMTAwMCkgKiAxMDAwKSBhcyBsaWJjOjpzdXNlY29uZHNfdCwKICAgICAgICB9OwogICAgICAgIC8vIFNBRkVUWTogdGltZXZhbCBvdXRsaXZlcyB0aGUgY2FsbC4KICAgICAgICB1bnNhZmUgewogICAgICAgICAgICBsaWJjOjpzZXRzb2Nrb3B0KAogICAgICAgICAgICAgICAgc2VsZi5mZCwKICAgICAgICAgICAgICAgIGxpYmM6OlNPTF9TT0NLRVQsCiAgICAgICAgICAgICAgICBsaWJjOjpTT19SQ1ZUSU1FTywKICAgICAgICAgICAgICAgICZ0diBhcyAqY29uc3QgXyBhcyAqY29uc3QgbGliYzo6Y192b2lkLAogICAgICAgICAgICAgICAgc3RkOjptZW06OnNpemVfb2Y6OjxsaWJjOjp0aW1ldmFsPigpIGFzIGxpYmM6OnNvY2tsZW5fdCwKICAgICAgICAgICAgKTsKICAgICAgICB9CiAgICB9CgogICAgLy8vIE9uZSBlY2hvIGV4Y2hhbmdlLiBUaGUga2VybmVsIGNvbXB1dGVzIGFuZCBpbnNlcnRzIHRoZSBJQ01QdjYgY2hlY2tzdW0KICAgIC8vLyBmb3IgSVBQUk9UT19JQ01QVjYgcmF3IHNvY2tldHMgKFJGQyAzNTQyKSwgc28gdGhlIGhlYWRlciBzaGlwcyB6ZXJvZWQ7CiAgICAvLy8gcmF3IElQdjYgcmVjZWl2ZXMgc3RhcnQgYXQgdGhlIElDTVB2NiBoZWFkZXIsIG5vIElQdjYgaGVhZGVyIHRvIHNraXAuCiAgICAvLy8gUmVwbGllcyBvZiBvdGhlciBwcm9jZXNzZXMgb3Igc3RhbGUgKGlkLCBzZXEpIHBhaXJzIGFyZSBza2lwcGVkIHVudGlsCiAgICAvLy8gdGhlIHRpbWVvdXQsIGV4YWN0bHkgbGlrZSB0aGUgdjQgd2FpdCBsb29wIGluIGljbXAucnMuCiAgICBmbiBwcm9iZSgmc2VsZiwgYWRkcjogSXB2NkFkZHIsIHNlcTogdTE2LCBzdGFydGVkOiBJbnN0YW50KSAtPiBPcHRpb248dTY0PiB7CiAgICAgICAgbGV0IGlkID0gKHN0ZDo6cHJvY2Vzczo6aWQoKSAmIDB4ZmZmZikgYXMgdTE2OwogICAgICAgIGxldCBtdXQgcGFja2V0ID0gdmVjIVswdTg7IDggKyA0OF07CiAgICAgICAgcGFja2V0WzBdID0gMTI4OyAvLyBJQ01QdjYgZWNobyByZXF1ZXN0CiAgICAgICAgcGFja2V0WzRdID0gKGlkID4+IDgpIGFzIHU4OwogICAgICAgIHBhY2tldFs1XSA9IChpZCAmIDB4ZmYpIGFzIHU4OwogICAgICAgIHBhY2tldFs2XSA9IChzZXEgPj4gOCkgYXMgdTg7CiAgICAgICAgcGFja2V0WzddID0gKHNlcSAmIDB4ZmYpIGFzIHU4OwogICAgICAgIGxldCBkc3QgPSBsaWJjOjpzb2NrYWRkcl9pbjYgewogICAgICAgICAgICBzaW42X2ZhbWlseTogbGliYzo6QUZfSU5FVDYgYXMgbGliYzo6c2FfZmFtaWx5X3QsCiAgICAgICAgICAgIHNpbjZfcG9ydDogMCwKICAgICAgICAgICAgc2luNl9mbG93aW5mbzogMCwKICAgICAgICAgICAgc2luNl9hZGRyOiBsaWJjOjppbjZfYWRkciB7CiAgICAgICAgICAgICAgICBzNl9hZGRyOiBhZGRyLm9jdGV0cygpLAogICAgICAgICAgICB9LAogICAgICAgICAgICBzaW42X3Njb3BlX2lkOiAwLAogICAgICAgIH07CiAgICAgICAgLy8gU0FGRVRZOiBkc3QgYW5kIHBhY2tldCBhcmUgdmFsaWQgZm9yIHRoZSBkdXJhdGlvbiBvZiB0aGUgY2FsbC4KICAgICAgICBsZXQgcmMgPSB1bnNhZmUgewogICAgICAgICAgICBsaWJjOjpzZW5kdG8oCiAgICAgICAgICAgICAgICBzZWxmLmZkLAogICAgICAgICAgICAgICAgcGFja2V0LmFzX3B0cigpIGFzICpjb25zdCBsaWJjOjpjX3ZvaWQsCiAgICAgICAgICAgICAgICBwYWNrZXQubGVuKCksCiAgICAgICAgICAgICAgICAwLAogICAgICAgICAgICAgICAgJmRzdCBhcyAqY29uc3QgXyBhcyAqY29uc3QgbGliYzo6c29ja2FkZHIsCiAgICAgICAgICAgICAgICBzdGQ6Om1lbTo6c2l6ZV9vZjo6PGxpYmM6OnNvY2thZGRyX2luNj4oKSBhcyBsaWJjOjpzb2NrbGVuX3QsCiAgICAgICAgICAgICkKICAgICAgICB9OwogICAgICAgIGlmIHJjIDwgMCB7CiAgICAgICAgICAgIC8vIE5vIHJvdXRlIC8gSVB2NiBvZmY6IHRoZSBzZW5kIGl0c2VsZiByZWZ1c2VzLCBubyBwb2ludCB3YWl0aW5nLgogICAgICAgICAgICByZXR1cm4gTm9uZTsKICAgICAgICB9CiAgICAgICAgbGV0IG11dCBidWYgPSBbMHU4OyAyMDQ4XTsKICAgICAgICBsb29wIHsKICAgICAgICAgICAgLy8gU0FGRVRZOiBidWZmZXIgaXMgdmFsaWQgYW5kIGxhcmdlIGVub3VnaCBmb3IgYW55IElDTVB2NiBwYWNrZXQuCiAgICAgICAgICAgIGxldCBuID0gdW5zYWZlIHsKICAgICAgICAgICAgICAgIGxpYmM6OnJlY3YoCiAgICAgICAgICAgICAgICAgICAgc2VsZi5mZCwKICAgICAgICAgICAgICAgICAgICBidWYuYXNfbXV0X3B0cigpIGFzICptdXQgbGliYzo6Y192b2lkLAogICAgICAgICAgICAgICAgICAgIGJ1Zi5sZW4oKSwKICAgICAgICAgICAgICAgICAgICAwLAogICAgICAgICAgICAgICAgKQogICAgICAgICAgICB9OwogICAgICAgICAgICBpZiBuIDwgMCB7CiAgICAgICAgICAgICAgICByZXR1cm4gTm9uZTsgLy8gdGltZW91dCAoU09fUkNWVElNRU8pIG9yIGhhcmQgZXJyb3IKICAgICAgICAgICAgfQogICAgICAgICAgICBsZXQgbiA9IG4gYXMgdXNpemU7CiAgICAgICAgICAgIGlmIG4gPCA4IHsKICAgICAgICAgICAgICAgIGNvbnRpbnVlOyAvLyBub3QgZXZlbiBhbiBJQ01QdjYgaGVhZGVyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgaWYgYnVmWzBdICE9IDEyOSB7CiAgICAgICAgICAgICAgICBjb250aW51ZTsgLy8gZWNobyByZXBseSBpcyB0eXBlIDEyOTsga2VlcCB3YWl0aW5nCiAgICAgICAgICAgIH0KICAgICAgICAgICAgbGV0IHJfaWQgPSAoKGJ1Zls0XSBhcyB1MTYpIDw8IDgpIHwgYnVmWzVdIGFzIHUxNjsKICAgICAgICAgICAgbGV0IHJfc2VxID0gKChidWZbNl0gYXMgdTE2KSA8PCA4KSB8IGJ1Zls3XSBhcyB1MTY7CiAgICAgICAgICAgIGlmIHJfaWQgIT0gaWQgfHwgcl9zZXEgIT0gc2VxIHsKICAgICAgICAgICAgICAgIGNvbnRpbnVlOwogICAgICAgICAgICB9CiAgICAgICAgICAgIHJldHVybiBTb21lKHN0YXJ0ZWQuZWxhcHNlZCgpLmFzX21pbGxpcygpIGFzIHU2NCk7CiAgICAgICAgfQogICAgfQp9CgppbXBsIERyb3AgZm9yIFJhd1Bpbmc2IHsKICAgIGZuIGRyb3AoJm11dCBzZWxmKSB7CiAgICAgICAgLy8gU0FGRVRZOiBjbG9zZSgyKSBvbiBhbiBvd25lZCBmZC4KICAgICAgICB1bnNhZmUgeyBsaWJjOjpjbG9zZShzZWxmLmZkKSB9OwogICAgfQp9CgovLy8gVGhyZWUgcHJvYmVzLCB0aHJlZSBzZWNvbmRzIGVhY2g6IHRoZSBzY3JpcHQncyBgcGluZzYgLWMgMyAtVyAzYC4KLy8vIFNvbWUobGlzdCkgbWVhbnMgdGhlIHJhdyBzb2NrZXQgd29ya2VkIChlbXB0eSA9IG5vIHJlcGx5KTsgTm9uZSBtZWFucyB0aGUKLy8vIGtlcm5lbCByZWZ1c2VkIHJhdyBzb2NrZXRzIGFuZCB0aGUgY2FsbGVyIHNob3VsZCB0cnkgdGhlIGJpbmFyeS4KZm4gcGluZ192Nl9yYXcoYWRkcjogSXB2NkFkZHIpIC0+IE9wdGlvbjxWZWM8dTY0Pj4gewogICAgbGV0IGZkID0gUmF3UGluZzY6Om9wZW4oKT87CiAgICBsZXQgbXV0IHRpbWVzID0gVmVjOjpuZXcoKTsKICAgIGZvciBzZXEgaW4gMC4uM3UxNiB7CiAgICAgICAgZmQuc2V0X3JlY3ZfdGltZW91dCgzMDAwKTsKICAgICAgICBsZXQgc3RhcnRlZCA9IEluc3RhbnQ6Om5vdygpOwogICAgICAgIGlmIGxldCBTb21lKHJ0dCkgPSBmZC5wcm9iZShhZGRyLCBzZXEsIHN0YXJ0ZWQpIHsKICAgICAgICAgICAgdGltZXMucHVzaChydHQpOwogICAgICAgIH0KICAgICAgICBzdGQ6OnRocmVhZDo6c2xlZXAoRHVyYXRpb246OmZyb21fbWlsbGlzKDYwMCkpOwogICAgfQogICAgU29tZSh0aW1lcykKfQoKLy8vIFRoZSBzeXN0ZW0gYmluYXJpZXMgdGhlIGFwcCByZWxpZWQgb24gYmVmb3JlOiBwaW5nNiBvbiBvbGRlciBST01zLCB0aGUKLy8vIG1lcmdlZCBgcGluZyAtNmAgb24gbW9kZXJuIEFuZHJvaWQuIFdoaWNoZXZlciBhbnN3ZXJzIGZpcnN0IHdpbnMuCmZuIHBpbmdfdjZfdmlhX2JpbmFyeShhZGRyOiAmc3RyKSAtPiBPcHRpb248VmVjPHU2ND4+IHsKICAgIGxldCBjYW5kaWRhdGVzOiBbKCZzdHIsIFZlYzwmc3RyPik7IDJdID0gWwogICAgICAgICgicGluZzYiLCB2ZWMhWyItYyIsICIzIiwgIi1XIiwgIjMiLCBhZGRyXSksCiAgICAgICAgKCJwaW5nIiwgdmVjIVsiLTYiLCAiLWMiLCAiMyIsICItVyIsICIzIiwgYWRkcl0pLAogICAgXTsKICAgIGZvciAoY21kLCBhcmdzKSBpbiBjYW5kaWRhdGVzIHsKICAgICAgICBpZiBsZXQgU29tZSgoY29kZSwgb3V0KSkgPSBydW5fcXVpZXQoY21kLCAmYXJncykgewogICAgICAgICAgICBpZiBjb2RlID09IDAgfHwgb3V0LmNvbnRhaW5zKCJ0aW1lPSIpIHsKICAgICAgICAgICAgICAgIGxldCBzdGF0cyA9IHBhcnNlX3Bpbmdfb3V0cHV0KCZvdXQsIDMpOwogICAgICAgICAgICAgICAgaWYgIXN0YXRzLnRpbWVzX21zLmlzX2VtcHR5KCkgewogICAgICAgICAgICAgICAgICAgIHJldHVybiBTb21lKHN0YXRzLnRpbWVzX21zKTsKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KICAgIE5vbmUKfQoKLy8vIENsb3VkZmxhcmUgZmlyc3QsIEdvb2dsZSBhcyB0aGUgYmFja3VwLCBjaGVjay5zaCdzIG9yZGVyLiBSZXR1cm5zIHRoZQovLy8gYXZlcmFnZSBSVFQgb2Ygd2hpY2hldmVyIHRhcmdldCBhbnN3ZXJlZC4KZm4gcGluZ192Nl90YXJnZXRzKCkgLT4gT3B0aW9uPCh1NjQsICZzdHIpPiB7CiAgICBmb3IgKGxpdGVyYWwsIG5hbWUpIGluIFRBUkdFVFMgewogICAgICAgIGxldCBTb21lKGFkZHIpID0gbGl0ZXJhbC5wYXJzZTo6PElwdjZBZGRyPigpLm9rKCkgZWxzZSB7IGNvbnRpbnVlIH07CiAgICAgICAgbGV0IHRpbWVzID0gcGluZ192Nl9yYXcoYWRkcikub3JfZWxzZSh8fCBwaW5nX3Y2X3ZpYV9iaW5hcnkobGl0ZXJhbCkpOwogICAgICAgIGlmIGxldCBTb21lKHRpbWVzKSA9IHRpbWVzIHsKICAgICAgICAgICAgaWYgIXRpbWVzLmlzX2VtcHR5KCkgewogICAgICAgICAgICAgICAgbGV0IGF2ZyA9IHRpbWVzLml0ZXIoKS5zdW06Ojx1NjQ+KCkgLyB0aW1lcy5sZW4oKSBhcyB1NjQ7CiAgICAgICAgICAgICAgICByZXR1cm4gU29tZSgoYXZnLCBuYW1lKSk7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CiAgICBOb25lCn0KCiNbY2ZnKHRlc3QpXQptb2QgdGVzdHMgewogICAgdXNlIHN1cGVyOjoqOwoKICAgICNbdGVzdF0KICAgIGZuIGZvcm1hdHNfcHVibGljX2FkZHJlc3MoKSB7CiAgICAgICAgYXNzZXJ0X2VxISgKICAgICAgICAgICAgZm9ybWF0X3Y2KCIyNDAxMGRiODAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMSIpLmFzX2RlcmVmKCksCiAgICAgICAgICAgIFNvbWUoIjI0MDE6ZGI4OjoxIikKICAgICAgICApOwogICAgfQoKICAgICNbdGVzdF0KICAgIGZuIGZvcm1hdHNfbGlua19sb2NhbCgpIHsKICAgICAgICBhc3NlcnRfZXEhKAogICAgICAgICAgICBmb3JtYXRfdjYoImZlODAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIikuYXNfZGVyZWYoKSwKICAgICAgICAgICAgU29tZSgiZmU4MDo6MSIpCiAgICAgICAgKTsKICAgIH0KCiAgICAjW3Rlc3RdCiAgICBmbiBmb3JtYXRzX2xvb3BiYWNrKCkgewogICAgICAgIGFzc2VydF9lcSEoCiAgICAgICAgICAgIGZvcm1hdF92NigiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEiKS5hc19kZXJlZigpLAogICAgICAgICAgICBTb21lKCI6OjEiKQogICAgICAgICk7CiAgICB9CgogICAgI1t0ZXN0XQogICAgZm4gcmVqZWN0c19tYWxmb3JtZWRfaGV4KCkgewogICAgICAgIGFzc2VydCEoZm9ybWF0X3Y2KCIiKS5pc19ub25lKCkpOwogICAgICAgIGFzc2VydCEoZm9ybWF0X3Y2KCIyNDAxMGRiOCIpLmlzX25vbmUoKSk7CiAgICAgICAgLy8gMzIgY2hhcmFjdGVycywgYnV0ICd6JyBpcyBub3QgYSBoZXggZGlnaXQuCiAgICAgICAgbGV0IG11dCBiYWQgPSBTdHJpbmc6OmZyb20oIjI0MDEiKTsKICAgICAgICBiYWQucHVzaF9zdHIoJiIwIi5yZXBlYXQoMjYpKTsKICAgICAgICBiYWQucHVzaF9zdHIoInp6Iik7CiAgICAgICAgYXNzZXJ0X2VxIShiYWQubGVuKCksIDMyKTsKICAgICAgICBhc3NlcnQhKGZvcm1hdF92NigmYmFkKS5pc19ub25lKCkpOwogICAgICAgIC8vIDMzIGNoYXJhY3RlcnM6IG9uZSBuaWJibGUgdG9vIG1hbnkuCiAgICAgICAgbGV0IGxvbmcgPSBmb3JtYXQhKCJ7fXt9IiwgIjIiLnJlcGVhdCg4KSwgIjAiLnJlcGVhdCgyNSkpOwogICAgICAgIGFzc2VydF9lcSEobG9uZy5sZW4oKSwgMzMpOwogICAgICAgIGFzc2VydCEoZm9ybWF0X3Y2KCZsb25nKS5pc19ub25lKCkpOwogICAgfQoKICAgICNbdGVzdF0KICAgIGZuIGdsb2JhbF9yb3dzX29ubHkoKSB7CiAgICAgICAgLy8gS2VybmVsIHJvd3M6IGBhZGRyIGlmaW5kZXggcHJlZml4IHNjb3BlIGZsYWdzIGRldmAuCiAgICAgICAgbGV0IHRleHQgPSAiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEgMDEgODAgMTAgODAgbG9cblwKICAgICAgICAgICAgICAgICAgICBmZTgwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMSAwMiAwYSAyMCA4MCB3bGFuMFxuXAogICAgICAgICAgICAgICAgICAgIDI0MDEwZGI4MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIDAyIDQwIDAwIDAwIHdsYW4wXG4iOwogICAgICAgIGxldCByb3dzID0gcGFyc2VfZ2xvYmFsX2FkZHJlc3Nlcyh0ZXh0KTsKICAgICAgICBhc3NlcnRfZXEhKHJvd3MubGVuKCksIDEpOwogICAgICAgIGFzc2VydF9lcSEocm93c1swXS4wLCAiMjQwMTpkYjg6OjEiKTsKICAgICAgICBhc3NlcnRfZXEhKHJvd3NbMF0uMSwgIndsYW4wIik7CiAgICB9CgogICAgI1t0ZXN0XQogICAgZm4gc2hvcnRfcm93c19za2lwcGVkKCkgewogICAgICAgIGFzc2VydCEocGFyc2VfZ2xvYmFsX2FkZHJlc3NlcygiZ2FyYmFnZVxuXG4iKS5pc19lbXB0eSgpKTsKICAgIH0KCiAgICAjW3Rlc3RdCiAgICBmbiBkZWZhdWx0X2dhdGV3YXlfZm91bmQoKSB7CiAgICAgICAgbGV0IHRleHQgPSAiZmU4MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAgMGEgZmU4MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAgMGEgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAgMDAwMDAxMDAgMDAwMDAwMDAgMDAwMDAwMDAgMDAwMDAwMDIgd2xhbjBcblwKICAgICAgICAgICAgICAgICAgICAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCAwMCAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCAwMCBmZTgwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMSAwMDAwMDEwMCAwMDAwMDAwMCAwMDAwMDAwMCAwMDIwMDAwMiB3bGFuMFxuIjsKICAgICAgICBhc3NlcnRfZXEhKHBhcnNlX2RlZmF1bHRfZ2F0ZXdheSh0ZXh0KS5hc19kZXJlZigpLCBTb21lKCJmZTgwOjoxIikpOwogICAgfQoKICAgICNbdGVzdF0KICAgIGZuIG9ubGlua19kZWZhdWx0X2hhc19ub19nYXRld2F5KCkgewogICAgICAgIGxldCB0ZXh0ID0gIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIDAwIDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIDAwIDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIDAwMDAwMTAwIDAwMDAwMDAwIDAwMDAwMDAwIDAwMjAwMDAyIHdsYW4wXG4iOwogICAgICAgIGFzc2VydCEocGFyc2VfZGVmYXVsdF9nYXRld2F5KHRleHQpLmlzX25vbmUoKSk7CiAgICB9CgogICAgI1t0ZXN0XQogICAgZm4gbm9uX2RlZmF1bHRfcm91dGVzX2lnbm9yZWQoKSB7CiAgICAgICAgbGV0IHRleHQgPSAiZmU4MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAgMGEgZmU4MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAgMGEgZmU4MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEgMDAwMDAxMDAgMDAwMDAwMDAgMDAwMDAwMDAgMDAyMDAwMDIgd2xhbjBcbiI7CiAgICAgICAgYXNzZXJ0IShwYXJzZV9kZWZhdWx0X2dhdGV3YXkodGV4dCkuaXNfbm9uZSgpKTsKICAgIH0KCiAgICAjW3Rlc3RdCiAgICBmbiBlbXB0eV9yb3V0ZV90YWJsZSgpIHsKICAgICAgICBhc3NlcnQhKHBhcnNlX2RlZmF1bHRfZ2F0ZXdheSgiIikuaXNfbm9uZSgpKTsKICAgICAgICBhc3NlcnQhKHBhcnNlX2RlZmF1bHRfYWRkcmVzc2VzX2d1YXJkKCkpOwogICAgfQoKICAgIC8vLyBHdWFyZHMgdGhlIHNoYXBlIG9mIHRoZSBwYXJzZSBwYWlyIHRoZSBLb3RsaW4gc2lkZSBrZXlzIG9mZjogYW4gZW1wdHkKICAgIC8vLyBBRERSIGxpc3QgaXMgIm5vbmUiLCBhIEdXL1BJTkcgbWlzcyBpcyBhYnNlbnQsIG5ldmVyIGFuIGVtcHR5IHN0cmluZy4KICAgIGZuIHBhcnNlX2RlZmF1bHRfYWRkcmVzc2VzX2d1YXJkKCkgLT4gYm9vbCB7CiAgICAgICAgcGFyc2VfZ2xvYmFsX2FkZHJlc3NlcygiIikuaXNfZW1wdHkoKSAmJiBwYXJzZV9kZWZhdWx0X2dhdGV3YXkoIiIpLmlzX25vbmUoKQogICAgfQp9Cg==
+//! ipv6check: the diagnostic behind the "IPv6 Check" card on the Tweaks tab.
+//! A Rust port of the user's check.sh, same four sections in the same order:
+//!
+//!   1. Kernel support   - /proc/net/if_inet6 exists and
+//!                         /proc/sys/net/ipv6/conf/all/disable_ipv6 == 0
+//!   2. Global addresses - /proc/net/if_inet6 rows with scope 0x00, the
+//!                         kernel's own view of `ip -6 addr show scope global`
+//!   3. Default gateway  - /proc/net/ipv6_route rows with dst ::/0 and a
+//!                         non-zero next hop, i.e. `ip -6 route show default`
+//!   4. Connectivity     - ICMPv6 echo to 2606:4700:4700::1111 (Cloudflare),
+//!                         then 2001:4860:4860::8888 (Google): raw socket
+//!                         first, the system ping6 / ping -6 binary as the
+//!                         fallback when the kernel refuses raw sockets
+//!
+//! Output contract, one fact per line (parsed by Ipv6Check.kt):
+//!
+//!   KERNEL ok|disabled|missing
+//!   ADDR <ip> <iface>            (zero or more lines)
+//!   GW <ip>|none
+//!   PING <avg_ms> <target>|none
+//!
+//! A missing kernel ends the report right there, exactly like the script's
+//! `exit 1`: addresses, routes and pings cannot say anything beyond it.
+
+use crate::icmp::parse_ping_output;
+use crate::util::{path_exists, read_trim, run_quiet};
+use std::net::Ipv6Addr;
+use std::time::{Duration, Instant};
+
+/// All-zero /0 destination, the `::/0` of a default route in /proc form.
+const ZERO32: &str = "00000000000000000000000000000000";
+
+/// The public servers check.sh probed, in its order.
+const TARGETS: [(&str, &str); 2] = [
+    ("2606:4700:4700::1111", "cloudflare"),
+    ("2001:4860:4860::8888", "google"),
+];
+
+pub fn cmd_ipv6check() -> i32 {
+    // 1. Kernel
+    let kernel = kernel_status();
+    println!("KERNEL {kernel}");
+    if kernel == "missing" {
+        println!("ADDR none");
+        println!("GW none");
+        println!("PING none");
+        return 0;
+    }
+
+    // 2. Public addresses
+    let addrs = global_addresses();
+    if addrs.is_empty() {
+        println!("ADDR none");
+    } else {
+        for (ip, iface) in &addrs {
+            println!("ADDR {ip} {iface}");
+        }
+    }
+
+    // 3. Default gateway
+    match default_gateway() {
+        Some(gw) => println!("GW {gw}"),
+        None => println!("GW none"),
+    }
+
+    // 4. Reachability
+    match ping_v6_targets() {
+        Some((avg_ms, target)) => println!("PING {avg_ms} {target}"),
+        None => println!("PING none"),
+    }
+    0
+}
+
+fn kernel_status() -> &'static str {
+    if !path_exists("/proc/net/if_inet6") {
+        return "missing";
+    }
+    match read_trim("/proc/sys/net/ipv6/conf/all/disable_ipv6").as_deref() {
+        Some("0") => "ok",
+        // Unreadable or non-zero: supported but switched off (the script's
+        // PERINGATAN branch, including its missing-file behaviour).
+        _ => "disabled",
+    }
+}
+
+fn global_addresses() -> Vec<(String, String)> {
+    parse_global_addresses(&read_trim("/proc/net/if_inet6").unwrap_or_default())
+}
+
+/// Rows of /proc/net/if_inet6 whose scope field is 0x00 (global). Link-local
+/// (0x20) and host (0x10) rows are skipped, so the report lists exactly what
+/// `ip -6 addr show scope global` would.
+pub fn parse_global_addresses(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .filter_map(|line| {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            if f.len() < 6 || f[3] != "00" {
+                return None;
+            }
+            Some((format_v6(f[0])?, f[5].to_string()))
+        })
+        .collect()
+}
+
+fn default_gateway() -> Option<String> {
+    parse_default_gateway(&read_trim("/proc/net/ipv6_route").unwrap_or_default())
+}
+
+/// First `::/0` route whose next hop is not `::` itself. /proc/net/ipv6_route
+/// rows are `dst dst_len src src_len nexthop metric ref use flags dev`, with
+/// every address as 32 hex characters.
+pub fn parse_default_gateway(text: &str) -> Option<String> {
+    for line in text.lines() {
+        let f: Vec<&str> = line.split_whitespace().collect();
+        if f.len() < 6 {
+            continue;
+        }
+        if f[0] != ZERO32 || f[1] != "00" {
+            continue; // not the default route
+        }
+        if f[4] == ZERO32 {
+            continue; // default but on-link: no gateway to report
+        }
+        if let Some(gw) = format_v6(f[4]) {
+            return Some(gw);
+        }
+    }
+    None
+}
+
+/// "24010db8" style /proc hex (32 characters) to the RFC 5952 form the UI
+/// shows, via the standard library's own parser and formatter.
+pub fn format_v6(hex: &str) -> Option<String> {
+    if hex.len() != 32 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let groups: Vec<&str> = (0..32).step_by(4).map(|i| &hex[i..i + 4]).collect();
+    groups
+        .join(":")
+        .parse::<Ipv6Addr>()
+        .ok()
+        .map(|a| a.to_string())
+}
+
+// ---------------------------------------------------------------------------
+// ICMPv6 echo, raw socket first
+// ---------------------------------------------------------------------------
+
+struct RawPing6 {
+    fd: i32,
+}
+
+impl RawPing6 {
+    /// None when raw sockets are unavailable (permissions, non-root...).
+    fn open() -> Option<RawPing6> {
+        // SAFETY: plain socket(2) with constant arguments.
+        let fd = unsafe {
+            libc::socket(
+                libc::AF_INET6,
+                libc::SOCK_RAW,
+                libc::IPPROTO_ICMPV6 as libc::c_int,
+            )
+        };
+        if fd < 0 {
+            return None;
+        }
+        Some(RawPing6 { fd })
+    }
+
+    fn set_recv_timeout(&self, ms: u64) {
+        let tv = libc::timeval {
+            tv_sec: (ms / 1000) as libc::time_t,
+            tv_usec: ((ms % 1000) * 1000) as libc::suseconds_t,
+        };
+        // SAFETY: timeval outlives the call.
+        unsafe {
+            libc::setsockopt(
+                self.fd,
+                libc::SOL_SOCKET,
+                libc::SO_RCVTIMEO,
+                &tv as *const _ as *const libc::c_void,
+                std::mem::size_of::<libc::timeval>() as libc::socklen_t,
+            );
+        }
+    }
+
+    /// One echo exchange. The kernel computes and inserts the ICMPv6 checksum
+    /// for IPPROTO_ICMPV6 raw sockets (RFC 3542), so the header ships zeroed;
+    /// raw IPv6 receives start at the ICMPv6 header, no IPv6 header to skip.
+    /// Replies of other processes or stale (id, seq) pairs are skipped until
+    /// the timeout, exactly like the v4 wait loop in icmp.rs.
+    fn probe(&self, addr: Ipv6Addr, seq: u16, started: Instant) -> Option<u64> {
+        let id = (std::process::id() & 0xffff) as u16;
+        let mut packet = vec![0u8; 8 + 48];
+        packet[0] = 128; // ICMPv6 echo request
+        packet[4] = (id >> 8) as u8;
+        packet[5] = (id & 0xff) as u8;
+        packet[6] = (seq >> 8) as u8;
+        packet[7] = (seq & 0xff) as u8;
+        let dst = libc::sockaddr_in6 {
+            sin6_family: libc::AF_INET6 as libc::sa_family_t,
+            sin6_port: 0,
+            sin6_flowinfo: 0,
+            sin6_addr: libc::in6_addr {
+                s6_addr: addr.octets(),
+            },
+            sin6_scope_id: 0,
+        };
+        // SAFETY: dst and packet are valid for the duration of the call.
+        let rc = unsafe {
+            libc::sendto(
+                self.fd,
+                packet.as_ptr() as *const libc::c_void,
+                packet.len(),
+                0,
+                &dst as *const _ as *const libc::sockaddr,
+                std::mem::size_of::<libc::sockaddr_in6>() as libc::socklen_t,
+            )
+        };
+        if rc < 0 {
+            // No route / IPv6 off: the send itself refuses, no point waiting.
+            return None;
+        }
+        let mut buf = [0u8; 2048];
+        loop {
+            // SAFETY: buffer is valid and large enough for any ICMPv6 packet.
+            let n = unsafe {
+                libc::recv(
+                    self.fd,
+                    buf.as_mut_ptr() as *mut libc::c_void,
+                    buf.len(),
+                    0,
+                )
+            };
+            if n < 0 {
+                return None; // timeout (SO_RCVTIMEO) or hard error
+            }
+            let n = n as usize;
+            if n < 8 {
+                continue; // not even an ICMPv6 header
+            }
+            if buf[0] != 129 {
+                continue; // echo reply is type 129; keep waiting
+            }
+            let r_id = ((buf[4] as u16) << 8) | buf[5] as u16;
+            let r_seq = ((buf[6] as u16) << 8) | buf[7] as u16;
+            if r_id != id || r_seq != seq {
+                continue;
+            }
+            return Some(started.elapsed().as_millis() as u64);
+        }
+    }
+}
+
+impl Drop for RawPing6 {
+    fn drop(&mut self) {
+        // SAFETY: close(2) on an owned fd.
+        unsafe { libc::close(self.fd) };
+    }
+}
+
+/// Three probes, three seconds each: the script's `ping6 -c 3 -W 3`.
+/// Some(list) means the raw socket worked (empty = no reply); None means the
+/// kernel refused raw sockets and the caller should try the binary.
+fn ping_v6_raw(addr: Ipv6Addr) -> Option<Vec<u64>> {
+    let fd = RawPing6::open()?;
+    let mut times = Vec::new();
+    for seq in 0..3u16 {
+        fd.set_recv_timeout(3000);
+        let started = Instant::now();
+        if let Some(rtt) = fd.probe(addr, seq, started) {
+            times.push(rtt);
+        }
+        std::thread::sleep(Duration::from_millis(600));
+    }
+    Some(times)
+}
+
+/// The system binaries the app relied on before: ping6 on older ROMs, the
+/// merged `ping -6` on modern Android. Whichever answers first wins.
+fn ping_v6_via_binary(addr: &str) -> Option<Vec<u64>> {
+    let candidates: [(&str, Vec<&str>); 2] = [
+        ("ping6", vec!["-c", "3", "-W", "3", addr]),
+        ("ping", vec!["-6", "-c", "3", "-W", "3", addr]),
+    ];
+    for (cmd, args) in candidates {
+        if let Some((code, out)) = run_quiet(cmd, &args) {
+            if code == 0 || out.contains("time=") {
+                let stats = parse_ping_output(&out, 3);
+                if !stats.times_ms.is_empty() {
+                    return Some(stats.times_ms);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Cloudflare first, Google as the backup, check.sh's order. Returns the
+/// average RTT of whichever target answered.
+fn ping_v6_targets() -> Option<(u64, &str)> {
+    for (literal, name) in TARGETS {
+        let Some(addr) = literal.parse::<Ipv6Addr>().ok() else { continue };
+        let times = ping_v6_raw(addr).or_else(|| ping_v6_via_binary(literal));
+        if let Some(times) = times {
+            if !times.is_empty() {
+                let avg = times.iter().sum::<u64>() / times.len() as u64;
+                return Some((avg, name));
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_public_address() {
+        assert_eq!(
+            format_v6("24010db8000000000000000000000001").as_deref(),
+            Some("2401:db8::1")
+        );
+    }
+
+    #[test]
+    fn formats_link_local() {
+        assert_eq!(
+            format_v6("fe800000000000000000000000000001").as_deref(),
+            Some("fe80::1")
+        );
+    }
+
+    #[test]
+    fn formats_loopback() {
+        assert_eq!(
+            format_v6("00000000000000000000000000000001").as_deref(),
+            Some("::1")
+        );
+    }
+
+    #[test]
+    fn rejects_malformed_hex() {
+        assert!(format_v6("").is_none());
+        assert!(format_v6("24010db8").is_none());
+        // 32 characters, but 'z' is not a hex digit.
+        let mut bad = String::from("2401");
+        bad.push_str(&"0".repeat(26));
+        bad.push_str("zz");
+        assert_eq!(bad.len(), 32);
+        assert!(format_v6(&bad).is_none());
+        // 33 characters: one nibble too many.
+        let long = format!("{}{}", "2".repeat(8), "0".repeat(25));
+        assert_eq!(long.len(), 33);
+        assert!(format_v6(&long).is_none());
+    }
+
+    #[test]
+    fn global_rows_only() {
+        // Kernel rows: `addr ifindex prefix scope flags dev`.
+        let text = "00000000000000000000000000000001 01 80 10 80 lo\n\
+                    fe800000000000000000000000000001 02 0a 20 80 wlan0\n\
+                    24010db8000000000000000000000001 02 40 00 00 wlan0\n";
+        let rows = parse_global_addresses(text);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].0, "2401:db8::1");
+        assert_eq!(rows[0].1, "wlan0");
+    }
+
+    #[test]
+    fn short_rows_skipped() {
+        assert!(parse_global_addresses("garbage\n\n").is_empty());
+    }
+
+    #[test]
+    fn default_gateway_found() {
+        let text = "fe800000000000000000000000000000 0a fe800000000000000000000000000000 0a 00000000000000000000000000000000 00000100 00000000 00000000 00000002 wlan0\n\
+                    00000000000000000000000000000000 00 00000000000000000000000000000000 00 fe800000000000000000000000000001 00000100 00000000 00000000 00200002 wlan0\n";
+        assert_eq!(parse_default_gateway(text).as_deref(), Some("fe80::1"));
+    }
+
+    #[test]
+    fn onlink_default_has_no_gateway() {
+        let text = "00000000000000000000000000000000 00 00000000000000000000000000000000 00 00000000000000000000000000000000 00000100 00000000 00000000 00200002 wlan0\n";
+        assert!(parse_default_gateway(text).is_none());
+    }
+
+    #[test]
+    fn non_default_routes_ignored() {
+        let text = "fe800000000000000000000000000000 0a fe800000000000000000000000000000 0a fe800000000000000000000000000001 00000100 00000000 00000000 00200002 wlan0\n";
+        assert!(parse_default_gateway(text).is_none());
+    }
+
+    #[test]
+    fn empty_route_table() {
+        assert!(parse_default_gateway("").is_none());
+        assert!(parse_default_addresses_guard());
+    }
+
+    /// Guards the shape of the parse pair the Kotlin side keys off: an empty
+    /// ADDR list is "none", a GW/PING miss is absent, never an empty string.
+    fn parse_default_addresses_guard() -> bool {
+        parse_global_addresses("").is_empty() && parse_default_gateway("").is_none()
+    }
+}

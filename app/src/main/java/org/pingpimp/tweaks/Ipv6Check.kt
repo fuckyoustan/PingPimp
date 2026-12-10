@@ -1,1 +1,66 @@
-cGFja2FnZSBvcmcucGluZ3BpbXAudHdlYWtzCgovKiogT25lIElQdjYgZGlhZ25vc3RpYyBydW4sIGFzIHRoZSBuYXRpdmUgYGlwdjZjaGVja2AgY29tbWFuZCByZXBvcnRlZCBpdC4gKi8KZGF0YSBjbGFzcyBJcHY2Q2hlY2tSZXN1bHQoCiAgICB2YWwga2VybmVsOiBLZXJuZWwgPSBLZXJuZWwuTkFUSVZFX0ZBSUwsCiAgICAvKiogUHVibGljIChzY29wZS1nbG9iYWwpIElQdjYgYWRkcmVzc2VzIGFzIChhZGRyZXNzLCBpbnRlcmZhY2UpIHBhaXJzLiAqLwogICAgdmFsIGFkZHJlc3NlczogTGlzdDxQYWlyPFN0cmluZywgU3RyaW5nPj4gPSBlbXB0eUxpc3QoKSwKICAgIC8qKiBEZWZhdWx0IElQdjYgZ2F0ZXdheSwgb3IgbnVsbCB3aGVuIG5vIGA6Oi8wYCByb3V0ZSBleGlzdHMuICovCiAgICB2YWwgZ2F0ZXdheTogU3RyaW5nPyA9IG51bGwsCiAgICAvKiogQXZlcmFnZSBlY2hvIFJUVCBpbiBtaWxsaXNlY29uZHMgYW5kIHdoaWNoIHB1YmxpYyBzZXJ2ZXIgYW5zd2VyZWQuICovCiAgICB2YWwgcGluZzogUGFpcjxMb25nLCBTdHJpbmc+PyA9IG51bGwsCikgewogICAgZW51bSBjbGFzcyBLZXJuZWwgeyBPSywgRElTQUJMRUQsIE1JU1NJTkcsIE5BVElWRV9GQUlMIH0KfQoKLyoqCiAqIFBhcnNlciBmb3IgdGhlIG5hdGl2ZSBgaXB2NmNoZWNrYCBvdXRwdXQsIG9uZSBmYWN0IHBlciBsaW5lOgogKgogKiBgYGAKICogS0VSTkVMIG9rfGRpc2FibGVkfG1pc3NpbmcKICogQUREUiA8aXA+IDxpZmFjZT4gICAgICAgICAgICAoemVybyBvciBtb3JlIGxpbmVzKQogKiBHVyA8aXA+fG5vbmUKICogUElORyA8YXZnX21zPiA8dGFyZ2V0Pnxub25lCiAqIGBgYAogKgogKiBFbXB0eSBvciB1bnJlY29nbml6YWJsZSBvdXRwdXQgcmVhZHMgYXMgW0lwdjZDaGVja1Jlc3VsdC5LZXJuZWwuTkFUSVZFX0ZBSUxdCiAqICh0aGUgYmluYXJ5IHJlZnVzZWQgdG8gcnVuKTogdGhlIGNoZWNrIGNhcmQgaGFzIHRvIHNheSB0aGF0IG91dCBsb3VkCiAqIGluc3RlYWQgb2Ygc2lsZW50bHkgc2hvd2luZyBhbiBlbXB0eSBjb25zb2xlLgogKi8KZnVuIHBhcnNlSXB2NkNoZWNrKG91dHB1dDogU3RyaW5nKTogSXB2NkNoZWNrUmVzdWx0IHsKICAgIHZhciBrZXJuZWw6IElwdjZDaGVja1Jlc3VsdC5LZXJuZWw/ID0gbnVsbAogICAgdmFsIGFkZHJlc3NlcyA9IG11dGFibGVMaXN0T2Y8UGFpcjxTdHJpbmcsIFN0cmluZz4+KCkKICAgIHZhciBnYXRld2F5OiBTdHJpbmc/ID0gbnVsbAogICAgdmFyIHBpbmc6IFBhaXI8TG9uZywgU3RyaW5nPj8gPSBudWxsCiAgICBmb3IgKHJhdyBpbiBvdXRwdXQubGluZVNlcXVlbmNlKCkpIHsKICAgICAgICB2YWwgbGluZSA9IHJhdy50cmltKCkKICAgICAgICB3aGVuIHsKICAgICAgICAgICAgbGluZS5zdGFydHNXaXRoKCJLRVJORUwgIikgLT4ga2VybmVsID0gd2hlbiAobGluZS5zdWJzdHJpbmdBZnRlcigiS0VSTkVMICIpKSB7CiAgICAgICAgICAgICAgICAib2siIC0+IElwdjZDaGVja1Jlc3VsdC5LZXJuZWwuT0sKICAgICAgICAgICAgICAgICJkaXNhYmxlZCIgLT4gSXB2NkNoZWNrUmVzdWx0Lktlcm5lbC5ESVNBQkxFRAogICAgICAgICAgICAgICAgIm1pc3NpbmciIC0+IElwdjZDaGVja1Jlc3VsdC5LZXJuZWwuTUlTU0lORwogICAgICAgICAgICAgICAgZWxzZSAtPiBudWxsCiAgICAgICAgICAgIH0KICAgICAgICAgICAgbGluZS5zdGFydHNXaXRoKCJBRERSICIpIC0+IHsKICAgICAgICAgICAgICAgIC8vIFRoZSBpbnRlcmZhY2UgaXMgdGhlIHdob2xlIHRhaWw6IGEgZGV2aWNlIG5hbWUgaXMgb25lIHRva2VuLAogICAgICAgICAgICAgICAgLy8gYnV0IGEgam9pbmVkIHRhaWwga2VlcHMgZnV0dXJlIG11bHRpLXdvcmQgbmFtZXMgcGFyc2VhYmxlLgogICAgICAgICAgICAgICAgdmFsIHBhcnRzID0gbGluZS5zdWJzdHJpbmdBZnRlcigiQUREUiAiKS5zcGxpdCgnICcsIGxpbWl0ID0gMikKICAgICAgICAgICAgICAgIGlmIChwYXJ0cy5zaXplID09IDIgJiYgcGFydHNbMF0uaXNOb3RCbGFuaygpKSB7CiAgICAgICAgICAgICAgICAgICAgYWRkcmVzc2VzICs9IHBhcnRzWzBdIHRvIHBhcnRzWzFdLnRyaW0oKQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIGxpbmUuc3RhcnRzV2l0aCgiR1cgIikgLT4gewogICAgICAgICAgICAgICAgdmFsIHZhbHVlID0gbGluZS5zdWJzdHJpbmdBZnRlcigiR1cgIikKICAgICAgICAgICAgICAgIGlmICh2YWx1ZS5pc05vdEJsYW5rKCkgJiYgdmFsdWUgIT0gIm5vbmUiKSBnYXRld2F5ID0gdmFsdWUKICAgICAgICAgICAgfQogICAgICAgICAgICBsaW5lLnN0YXJ0c1dpdGgoIlBJTkcgIikgLT4gewogICAgICAgICAgICAgICAgdmFsIHBhcnRzID0gbGluZS5zdWJzdHJpbmdBZnRlcigiUElORyAiKS5zcGxpdCgnICcsIGxpbWl0ID0gMikKICAgICAgICAgICAgICAgIHZhbCBtcyA9IHBhcnRzLmdldE9yTnVsbCgwKT8udG9Mb25nT3JOdWxsKCkKICAgICAgICAgICAgICAgIHZhbCB0YXJnZXQgPSBwYXJ0cy5nZXRPck51bGwoMSk/LnRyaW0oKQogICAgICAgICAgICAgICAgaWYgKG1zICE9IG51bGwgJiYgIXRhcmdldC5pc051bGxPckJsYW5rKCkpIHBpbmcgPSBtcyB0byB0YXJnZXQKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KICAgIGlmIChrZXJuZWwgPT0gbnVsbCkgcmV0dXJuIElwdjZDaGVja1Jlc3VsdCgpCiAgICByZXR1cm4gSXB2NkNoZWNrUmVzdWx0KGtlcm5lbCwgYWRkcmVzc2VzLCBnYXRld2F5LCBwaW5nKQp9Cg==
+package org.pingpimp.tweaks
+
+/** One IPv6 diagnostic run, as the native `ipv6check` command reported it. */
+data class Ipv6CheckResult(
+    val kernel: Kernel = Kernel.NATIVE_FAIL,
+    /** Public (scope-global) IPv6 addresses as (address, interface) pairs. */
+    val addresses: List<Pair<String, String>> = emptyList(),
+    /** Default IPv6 gateway, or null when no `::/0` route exists. */
+    val gateway: String? = null,
+    /** Average echo RTT in milliseconds and which public server answered. */
+    val ping: Pair<Long, String>? = null,
+) {
+    enum class Kernel { OK, DISABLED, MISSING, NATIVE_FAIL }
+}
+
+/**
+ * Parser for the native `ipv6check` output, one fact per line:
+ *
+ * ```
+ * KERNEL ok|disabled|missing
+ * ADDR <ip> <iface>            (zero or more lines)
+ * GW <ip>|none
+ * PING <avg_ms> <target>|none
+ * ```
+ *
+ * Empty or unrecognizable output reads as [Ipv6CheckResult.Kernel.NATIVE_FAIL]
+ * (the binary refused to run): the check card has to say that out loud
+ * instead of silently showing an empty console.
+ */
+fun parseIpv6Check(output: String): Ipv6CheckResult {
+    var kernel: Ipv6CheckResult.Kernel? = null
+    val addresses = mutableListOf<Pair<String, String>>()
+    var gateway: String? = null
+    var ping: Pair<Long, String>? = null
+    for (raw in output.lineSequence()) {
+        val line = raw.trim()
+        when {
+            line.startsWith("KERNEL ") -> kernel = when (line.substringAfter("KERNEL ")) {
+                "ok" -> Ipv6CheckResult.Kernel.OK
+                "disabled" -> Ipv6CheckResult.Kernel.DISABLED
+                "missing" -> Ipv6CheckResult.Kernel.MISSING
+                else -> null
+            }
+            line.startsWith("ADDR ") -> {
+                // The interface is the whole tail: a device name is one token,
+                // but a joined tail keeps future multi-word names parseable.
+                val parts = line.substringAfter("ADDR ").split(' ', limit = 2)
+                if (parts.size == 2 && parts[0].isNotBlank()) {
+                    addresses += parts[0] to parts[1].trim()
+                }
+            }
+            line.startsWith("GW ") -> {
+                val value = line.substringAfter("GW ")
+                if (value.isNotBlank() && value != "none") gateway = value
+            }
+            line.startsWith("PING ") -> {
+                val parts = line.substringAfter("PING ").split(' ', limit = 2)
+                val ms = parts.getOrNull(0)?.toLongOrNull()
+                val target = parts.getOrNull(1)?.trim()
+                if (ms != null && !target.isNullOrBlank()) ping = ms to target
+            }
+        }
+    }
+    if (kernel == null) return Ipv6CheckResult()
+    return Ipv6CheckResult(kernel, addresses, gateway, ping)
+}

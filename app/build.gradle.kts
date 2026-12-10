@@ -1,1 +1,106 @@
-aW1wb3J0IG9yZy5qZXRicmFpbnMua290bGluLmdyYWRsZS5kc2wuSnZtVGFyZ2V0CgpwbHVnaW5zIHsKICAgIGlkKCJjb20uYW5kcm9pZC5hcHBsaWNhdGlvbiIpCiAgICBpZCgib3JnLmpldGJyYWlucy5rb3RsaW4ucGx1Z2luLmNvbXBvc2UiKQp9CgphbmRyb2lkIHsKICAgIG5hbWVzcGFjZSA9ICJvcmcucGluZ3BpbXAiCiAgICBjb21waWxlU2RrID0gMzcKCiAgICBkZWZhdWx0Q29uZmlnIHsKICAgICAgICBhcHBsaWNhdGlvbklkID0gIm9yZy5waW5ncGltcCIKICAgICAgICBtaW5TZGsgPSAyNgogICAgICAgIHRhcmdldFNkayA9IDM3CiAgICAgICAgdmVyc2lvbkNvZGUgPSAxMjE0MAogICAgICAgIHZlcnNpb25OYW1lID0gIjEyLjE0LjAiCiAgICB9CgogICAgLy8gUmlsaXMgZGl0YW5kYXRhbmdhbmkgbGV3YXQgZW52IENJOyBidWlsZCBsYWluIG1lbWFrYWkgZGVidWcga2V5LgogICAgdmFsIHJlbGVhc2VLZXkgPSBTeXN0ZW0uZ2V0ZW52KCJBTkRST0lEX0tFWVNUT1JFIikKICAgIHNpZ25pbmdDb25maWdzIHsKICAgICAgICBnZXRCeU5hbWUoImRlYnVnIikgewogICAgICAgICAgICBlbmFibGVWMVNpZ25pbmcgPSB0cnVlCiAgICAgICAgICAgIGVuYWJsZVYyU2lnbmluZyA9IHRydWUKICAgICAgICAgICAgZW5hYmxlVjNTaWduaW5nID0gdHJ1ZQogICAgICAgIH0KICAgICAgICBpZiAocmVsZWFzZUtleSAhPSBudWxsKSB7CiAgICAgICAgICAgIGNyZWF0ZSgicmVsZWFzZSIpIHsKICAgICAgICAgICAgICAgIHN0b3JlRmlsZSA9IGZpbGUocmVsZWFzZUtleSkKICAgICAgICAgICAgICAgIHN0b3JlUGFzc3dvcmQgPSBTeXN0ZW0uZ2V0ZW52KCJBTkRST0lEX0tFWVNUT1JFX1BBU1NXT1JEIikKICAgICAgICAgICAgICAgIGtleUFsaWFzID0gU3lzdGVtLmdldGVudigiQU5EUk9JRF9LRVlfQUxJQVMiKQogICAgICAgICAgICAgICAga2V5UGFzc3dvcmQgPSBTeXN0ZW0uZ2V0ZW52KCJBTkRST0lEX0tFWV9QQVNTV09SRCIpCiAgICAgICAgICAgICAgICBlbmFibGVWMVNpZ25pbmcgPSB0cnVlCiAgICAgICAgICAgICAgICBlbmFibGVWMlNpZ25pbmcgPSB0cnVlCiAgICAgICAgICAgICAgICBlbmFibGVWM1NpZ25pbmcgPSB0cnVlCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgYnVpbGRUeXBlcyB7CiAgICAgICAgcmVsZWFzZSB7CiAgICAgICAgICAgIGlzTWluaWZ5RW5hYmxlZCA9IHRydWUKICAgICAgICAgICAgaXNTaHJpbmtSZXNvdXJjZXMgPSB0cnVlCiAgICAgICAgICAgIHByb2d1YXJkRmlsZXMoCiAgICAgICAgICAgICAgICBnZXREZWZhdWx0UHJvZ3VhcmRGaWxlKCJwcm9ndWFyZC1hbmRyb2lkLW9wdGltaXplLnR4dCIpLAogICAgICAgICAgICAgICAgInByb2d1YXJkLXJ1bGVzLnBybyIsCiAgICAgICAgICAgICkKICAgICAgICAgICAgLy8gUG9uc2VsIHNhamEsIHRhbnBhIGtvZGUgZW11bGF0b3IgeDg2OiB1bmR1aGFuIGphdWggbGViaWgga2VjaWwuCiAgICAgICAgICAgIG5kayB7CiAgICAgICAgICAgICAgICBhYmlGaWx0ZXJzICs9IGxpc3RPZigiYXJtNjQtdjhhIiwgImFybWVhYmktdjdhIikKICAgICAgICAgICAgfQogICAgICAgICAgICBzaWduaW5nQ29uZmlnID0gc2lnbmluZ0NvbmZpZ3MuZ2V0QnlOYW1lKGlmIChyZWxlYXNlS2V5ICE9IG51bGwpICJyZWxlYXNlIiBlbHNlICJkZWJ1ZyIpCiAgICAgICAgfQogICAgfQoKICAgIGJ1aWxkRmVhdHVyZXMgewogICAgICAgIGNvbXBvc2UgPSB0cnVlCiAgICAgICAgYnVpbGRDb25maWcgPSB0cnVlCiAgICB9CgogICAgLy8gVGhlIFJ1c3QgdHdlYWsgYmluYXJ5IHNoaXBzIGFzIGpuaUxpYnMvPGFiaT4vbGlicGluZ3R3ZWFrLnNvLiBNb2Rlcm4KICAgIC8vIHVuY29tcHJlc3NlZCBwYWNrYWdpbmcga2VlcHMgLnNvIGZpbGVzIGluc2lkZSB0aGUgQVBLIChub3RoaW5nIHRvIGV4ZWMKICAgIC8vIGZvciB0aGUgcm9vdCBzaGVsbCk7IGxlZ2FjeSBwYWNrYWdpbmcgZXh0cmFjdHMgdGhlbSBpbnRvCiAgICAvLyBuYXRpdmVMaWJyYXJ5RGlyLCB3aGljaCBpcyB0aGUgZXhlY3V0YWJsZSBob21lIHJvb3QgYXBwcyBuZWVkLgogICAgcGFja2FnaW5nIHsKICAgICAgICBqbmlMaWJzIHsKICAgICAgICAgICAgdXNlTGVnYWN5UGFja2FnaW5nID0gdHJ1ZQogICAgICAgIH0KICAgIH0KCiAgICBjb21waWxlT3B0aW9ucyB7CiAgICAgICAgc291cmNlQ29tcGF0aWJpbGl0eSA9IEphdmFWZXJzaW9uLlZFUlNJT05fMTcKICAgICAgICB0YXJnZXRDb21wYXRpYmlsaXR5ID0gSmF2YVZlcnNpb24uVkVSU0lPTl8xNwogICAgfQp9Cgprb3RsaW4gewogICAgY29tcGlsZXJPcHRpb25zIHsKICAgICAgICBqdm1UYXJnZXQuc2V0KEp2bVRhcmdldC5KVk1fMTcpCiAgICAgICAgb3B0SW4uYWRkQWxsKAogICAgICAgICAgICAiYW5kcm9pZHguY29tcG9zZS5tYXRlcmlhbDMuRXhwZXJpbWVudGFsTWF0ZXJpYWwzQXBpIiwKICAgICAgICAgICAgImFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLkV4cGVyaW1lbnRhbE1hdGVyaWFsM0V4cHJlc3NpdmVBcGkiLAogICAgICAgICkKICAgIH0KfQoKZGVwZW5kZW5jaWVzIHsKICAgIC8vIE1hdGVyaWFsIDMgRXhwcmVzc2l2ZTogZGkgMS40LjAgQVBJLW55YSBpbnRlcm5hbCwgcHVibGlrIG11bGFpIDEuNS4wLgogICAgaW1wbGVtZW50YXRpb24ocGxhdGZvcm0oImFuZHJvaWR4LmNvbXBvc2U6Y29tcG9zZS1ib206MjAyNS4xMC4wMCIpKQogICAgaW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmNvbXBvc2UudWk6dWkiKQogICAgaW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbjpmb3VuZGF0aW9uIikKICAgIGltcGxlbWVudGF0aW9uKCJhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbjphbmltYXRpb24iKQogICAgaW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzOm1hdGVyaWFsMzoxLjUuMCIpCgogICAgaW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmNvcmU6Y29yZS1rdHg6MS4xNy4wIikKICAgIGltcGxlbWVudGF0aW9uKCJhbmRyb2lkeC5hY3Rpdml0eTphY3Rpdml0eS1jb21wb3NlOjEuMTEuMCIpCiAgICBpbXBsZW1lbnRhdGlvbigiYW5kcm9pZHgubGlmZWN5Y2xlOmxpZmVjeWNsZS12aWV3bW9kZWwtY29tcG9zZToyLjkuNCIpCiAgICBpbXBsZW1lbnRhdGlvbigiYW5kcm9pZHgubGlmZWN5Y2xlOmxpZmVjeWNsZS1ydW50aW1lLWNvbXBvc2U6Mi45LjQiKQogICAgaW1wbGVtZW50YXRpb24oIm9yZy5qZXRicmFpbnMua290bGlueDprb3RsaW54LWNvcm91dGluZXMtYW5kcm9pZDoxLjEwLjIiKQoKICAgIC8vIEJhbm5lciBpbWFnZSBsb2FkaW5nIChIb21lU2NyZWVuKSAtIGNvaWwtZ2lmIGFkZHMgdGhlIGRlY29kZXJzIHRoYXQKICAgIC8vIHBsYXkgYW5pbWF0ZWQgLmdpZiBmaWxlczsgc3RpbGwgZm9ybWF0cyBkZWNvZGUgdGhyb3VnaCB0aGUgZGVmYXVsdHMuCiAgICBpbXBsZW1lbnRhdGlvbigiaW8uY29pbC1rdDpjb2lsLWNvbXBvc2U6Mi43LjAiKQogICAgaW1wbGVtZW50YXRpb24oImlvLmNvaWwta3Q6Y29pbC1naWY6Mi43LjAiKQp9Cg==
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "org.pingpimp"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "org.pingpimp"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 12140
+        versionName = "12.14.0"
+    }
+
+    // Rilis ditandatangani lewat env CI; build lain memakai debug key.
+    val releaseKey = System.getenv("ANDROID_KEYSTORE")
+    signingConfigs {
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = file(releaseKey)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            // Ponsel saja, tanpa kode emulator x86: unduhan jauh lebih kecil.
+            ndk {
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            }
+            signingConfig = signingConfigs.getByName(if (releaseKey != null) "release" else "debug")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    // The Rust tweak binary ships as jniLibs/<abi>/libpingtweak.so. Modern
+    // uncompressed packaging keeps .so files inside the APK (nothing to exec
+    // for the root shell); legacy packaging extracts them into
+    // nativeLibraryDir, which is the executable home root apps need.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        optIn.addAll(
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+            "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
+        )
+    }
+}
+
+dependencies {
+    // Material 3 Expressive: di 1.4.0 API-nya internal, publik mulai 1.5.0.
+    implementation(platform("androidx.compose:compose-bom:2025.10.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.animation:animation")
+    implementation("androidx.compose.material3:material3:1.5.0")
+
+    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.activity:activity-compose:1.11.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    // Banner image loading (HomeScreen) - coil-gif adds the decoders that
+    // play animated .gif files; still formats decode through the defaults.
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("io.coil-kt:coil-gif:2.7.0")
+}
