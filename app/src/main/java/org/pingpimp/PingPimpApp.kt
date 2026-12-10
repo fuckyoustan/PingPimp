@@ -28,9 +28,10 @@ class PingPimpApp : Application(), ImageLoaderFactory {
 
     /**
      * Shared Coil loader for the home banner. The default memory cache can take
-     * a quarter of the app heap; banners are only 180dp tall, so a fixed 10 MB
-     * cap is plenty and leaves the rest to the tuning service. The instance is
-     * kept nullable so memory cleanup never creates it on first app stop.
+     * a quarter of the app heap; the banner is one 180dp-tall image (two frames
+     * at most for an animated one), so a fixed 4 MB cap is plenty while the
+     * daemon keeps running. The instance is kept nullable so memory cleanup
+     * never creates it on first app stop.
      */
     private var imageLoader: ImageLoader? = null
 
@@ -38,7 +39,7 @@ class PingPimpApp : Application(), ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader = imageLoader ?: ImageLoader.Builder(this)
         .memoryCache {
             MemoryCache.Builder(this@PingPimpApp)
-                .maxSizeBytes(10 * 1024 * 1024)
+                .maxSizeBytes(4 * 1024 * 1024)
                 .build()
         }
         .components {
@@ -60,8 +61,11 @@ class PingPimpApp : Application(), ImageLoaderFactory {
         super.onTrimMemory(level)
         // The activity already clears the icon cache in onStop; touching it
         // here would load the Compose graphics classes in a service-only
-        // process that never opened the UI.
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+        // process that never opened the UI. The banner bitmap is dropped
+        // both when the UI hides itself and while the app sits in the
+        // foreground under running-level memory pressure: re-decoding one
+        // 180dp image costs a few milliseconds, holding it costs megabytes.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
             clearImageMemoryCache()
         }
     }
