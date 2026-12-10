@@ -297,8 +297,9 @@ fn ping_v6_via_binary(addr: &str) -> Option<Vec<u64>> {
 }
 
 /// Cloudflare first, Google as the backup, check.sh's order. Returns the
-/// average RTT of whichever target answered.
-fn ping_v6_targets() -> Option<(u64, &str)> {
+/// average RTT of whichever target answered; the target name borrows from
+/// the TARGETS const, hence 'static.
+fn ping_v6_targets() -> Option<(u64, &'static str)> {
     for (literal, name) in TARGETS {
         let Some(addr) = literal.parse::<Ipv6Addr>().ok() else { continue };
         let times = ping_v6_raw(addr).or_else(|| ping_v6_via_binary(literal));
