@@ -1,1 +1,466 @@
-cGFja2FnZSBvcmcucGluZ3BpbXAudWkKCmltcG9ydCBhbmRyb2lkeC5hY3Rpdml0eS5jb21wb3NlLkJhY2tIYW5kbGVyCmltcG9ydCBhbmRyb2lkeC5hbm5vdGF0aW9uLkRyYXdhYmxlUmVzCmltcG9ydCBhbmRyb2lkeC5hbm5vdGF0aW9uLlN0cmluZ1JlcwppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5hbmltYXRpb24uQW5pbWF0ZWRDb250ZW50CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbi5BbmltYXRlZFZpc2liaWxpdHkKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLlNpemVUcmFuc2Zvcm0KaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLmFuaW1hdGVDb2xvckFzU3RhdGUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLmNvcmUuU3ByaW5nCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbi5jb3JlLmFuaW1hdGVGbG9hdEFzU3RhdGUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLmNvcmUuc3ByaW5nCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbi5jb3JlLnR3ZWVuCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbi5leHBhbmRIb3Jpem9udGFsbHkKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLmZhZGVJbgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5hbmltYXRpb24uZmFkZU91dAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5hbmltYXRpb24uc2NhbGVJbgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5hbmltYXRpb24uc2NhbGVPdXQKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLnNocmlua0hvcml6b250YWxseQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5hbmltYXRpb24uc2xpZGVJbkhvcml6b250YWxseQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5hbmltYXRpb24uc2xpZGVJblZlcnRpY2FsbHkKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLnNsaWRlT3V0SG9yaXpvbnRhbGx5CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbi5zbGlkZU91dFZlcnRpY2FsbHkKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLnRvZ2V0aGVyV2l0aAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmJhY2tncm91bmQKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5jbGlja2FibGUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5pbnRlcmFjdGlvbi5NdXRhYmxlSW50ZXJhY3Rpb25Tb3VyY2UKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5pbnRlcmFjdGlvbi5jb2xsZWN0SXNQcmVzc2VkQXNTdGF0ZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5BcnJhbmdlbWVudAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5Cb3gKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuUm93CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LmRlZmF1bHRNaW5TaXplCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LmZpbGxNYXhTaXplCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LmZpbGxNYXhXaWR0aAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5oZWlnaHQKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQubmF2aWdhdGlvbkJhcnNQYWRkaW5nCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LnBhZGRpbmcKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuc2l6ZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC53aWR0aEluCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LndyYXBDb250ZW50V2lkdGgKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5zaGFwZS5Sb3VuZGVkQ29ybmVyU2hhcGUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLkljb24KaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLkxhcmdlRmxleGlibGVUb3BBcHBCYXIKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLk1hdGVyaWFsVGhlbWUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLlNjYWZmb2xkCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLm1hdGVyaWFsMy5TaG9ydE5hdmlnYXRpb25CYXIKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLlNob3J0TmF2aWdhdGlvbkJhckl0ZW0KaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLlN1cmZhY2UKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLlRleHQKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLlRvcEFwcEJhckRlZmF1bHRzCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuQ29tcG9zYWJsZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLmNvbGxlY3RBc1N0YXRlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuZ2V0VmFsdWUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UucnVudGltZS5tdXRhYmxlU3RhdGVPZgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLnJlbWVtYmVyCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuc2F2ZWFibGUucmVtZW1iZXJTYXZlYWJsZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLnNldFZhbHVlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLkFsaWdubWVudAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5Nb2RpZmllcgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5kcmF3LmNsaXAKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkuZ3JhcGhpY3MuZ3JhcGhpY3NMYXllcgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5pbnB1dC5uZXN0ZWRzY3JvbGwubmVzdGVkU2Nyb2xsCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLnJlcy5wYWludGVyUmVzb3VyY2UKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkucmVzLnN0cmluZ1Jlc291cmNlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLnRleHQuZm9udC5Gb250V2VpZ2h0CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLnRleHQuc3R5bGUuVGV4dE92ZXJmbG93CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLnVuaXQuZHAKaW1wb3J0IG9yZy5waW5ncGltcC5NYWluVmlld01vZGVsCmltcG9ydCBvcmcucGluZ3BpbXAuUgoKcHJpdmF0ZSBlbnVtIGNsYXNzIERlc3QoQFN0cmluZ1JlcyB2YWwgbGFiZWw6IEludCwgQERyYXdhYmxlUmVzIHZhbCBpY29uOiBJbnQpIHsKICAgIEhPTUUoUi5zdHJpbmcubmF2X2hvbWUsIFIuZHJhd2FibGUuaWNfaG9tZSksCiAgICBUV0VBS1MoUi5zdHJpbmcubmF2X3R3ZWFrcywgUi5kcmF3YWJsZS5pY190dW5lKSwKICAgIE1FUkdFKFIuc3RyaW5nLm5hdl9tZXJnZSwgUi5kcmF3YWJsZS5pY19tZXJnZSksCiAgICBBUFBTKFIuc3RyaW5nLm5hdl9hcHBzLCBSLmRyYXdhYmxlLmljX2FwcHMpLAogICAgU0VUVElOR1MoUi5zdHJpbmcubmF2X3NldHRpbmdzLCBSLmRyYXdhYmxlLmljX3NldHRpbmdzKSwKfQoKLyogLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSBTdWItc2NyZWVuIHJvdXRlcyAqLwoKLyoqIEFaZW5pdGgncyBBYm91dCBzdWJzY3JlZW4sIG9wZW5lZCBmcm9tIHRoZSBTZXR0aW5ncyB0YWIuICovCnByaXZhdGUgY29uc3QgdmFsIFJPVVRFX0FCT1VUID0gImFib3V0IgoKLyoqIFRoZSBzdXBwb3J0IHN1YnNjcmVlbiwgb3BlbmVkIGZyb20gdGhlIEhvbWUgdGFiLiAqLwpwcml2YXRlIGNvbnN0IHZhbCBST1VURV9TVVBQT1JUID0gInN1cHBvcnQiCgovKiogVGhlIElQdjYgY2hlY2sgc3Vic2NyZWVuLCBvcGVuZWQgZnJvbSB0aGUgVHdlYWtzIHRhYi4gKi8KcHJpdmF0ZSBjb25zdCB2YWwgUk9VVEVfSVBWNl9DSEVDSyA9ICJpcHY2Y2hlY2siCgovKiogVGhlIHBlci1hcHAgc3Vic2NyZWVuOyB0aGUgcGFja2FnZSBuYW1lIHJpZGVzIGFmdGVyIHRoZSBwcmVmaXguICovCnByaXZhdGUgY29uc3QgdmFsIFJPVVRFX0FQUF9QUkVGSVggPSAiYXBwLyIKCkBDb21wb3NhYmxlCmZ1biBQaW5nUGltcFNjcmVlbih2bTogTWFpblZpZXdNb2RlbCwgb25Ub2dnbGVNZXJnZTogKCkgLT4gVW5pdCkgewogICAgdmFyIGRlc3QgYnkgcmVtZW1iZXJTYXZlYWJsZSB7IG11dGFibGVTdGF0ZU9mKERlc3QuSE9NRSkgfQogICAgLy8gT25lIG9wZW4gc3ViLXNjcmVlbiBhdCBhIHRpbWUsIEFaZW5pdGgtc3R5bGU6IGEgcGxhaW4gcm91dGUgc3RyaW5nIGlzCiAgICAvLyBhbGwgdGhlIHN0YWNrIHRoaXMgYXBwIG5lZWRzLCBhbmQgaXQgc3Vydml2ZXMgcm90YXRpb24gZm9yIGZyZWUuCiAgICB2YXIgc3ViUm91dGUgYnkgcmVtZW1iZXJTYXZlYWJsZSB7IG11dGFibGVTdGF0ZU9mPFN0cmluZz8+KG51bGwpIH0KICAgIHZhbCBvbkNsb3NlU3ViOiAoKSAtPiBVbml0ID0geyBzdWJSb3V0ZSA9IG51bGwgfQogICAgdmFsIGNvbmZpZyBieSB2bS5jb25maWcuY29sbGVjdEFzU3RhdGUoKQogICAgdmFsIHNjcm9sbCA9IFRvcEFwcEJhckRlZmF1bHRzLmV4aXRVbnRpbENvbGxhcHNlZFNjcm9sbEJlaGF2aW9yKCkKCiAgICAvLyBUaGUgc3lzdGVtIGJhY2sgZ2VzdHVyZSBwb3BzIHRoZSBvcGVuIHN1Yi1zY3JlZW4gZmlyc3Q7IG9ubHkgd2hlbiBub25lCiAgICAvLyBpcyBvcGVuIGRvZXMgaXQgbGVhdmUgdGhlIGFwcCwgdGhlIHdheSBBWmVuaXRoJ3MgYmFjayBzdGFjayBiZWhhdmVzLgogICAgQmFja0hhbmRsZXIoZW5hYmxlZCA9IHN1YlJvdXRlICE9IG51bGwsIG9uQmFjayA9IG9uQ2xvc2VTdWIpCgogICAgLy8gUHVzaCBkZXB0aDogd2hpbGUgYSBzdWItc2NyZWVuIHN0YW5kcyBvdmVyIHRoZSB0YWIsIHRoZSB0YWIgcmVjZWRlcyBhCiAgICAvLyBsaXR0bGUgYW5kIGRpbXMgdW5kZXIgYSBzY3JpbSDigJQgQVplbml0aCdzIGxheWVyaW5nLCBtaW51cyBpdHMgYmx1ci4gVGhlCiAgICAvLyB2YWx1ZSByaWRlcyB0aGUgTTNFIGRlZmF1bHQgc3BhdGlhbCBzcHJpbmcsIHRoZSBzYW1lIG9uZSB0aGUgY292ZXJpbmcKICAgIC8vIHNjcmVlbiBsYW5kcyB3aXRoLCBzbyB0aGUgdGFiIHNldHRsZXMgYmFjayBleGFjdGx5IGFzIHRoZSB3aW5kb3cgY2xlYXJzIGl0LgogICAgdmFsIGRlcHRoIGJ5IGFuaW1hdGVGbG9hdEFzU3RhdGUoCiAgICAgICAgdGFyZ2V0VmFsdWUgPSBpZiAoc3ViUm91dGUgIT0gbnVsbCkgMWYgZWxzZSAwZiwKICAgICAgICBhbmltYXRpb25TcGVjID0gRXhwcmVzc2l2ZU1vdGlvbi5kZWZhdWx0U3BhdGlhbFNwZWMoKSwKICAgICAgICBsYWJlbCA9ICJzdWJEZXB0aCIsCiAgICApCgogICAgLy8gVGhlIGZsb2F0aW5nIHBpbGwgaG9sZHMgYSBmaXhlZCBwb3NpdGlvbiBhdCB0aGUgYm90dG9tIOKAlCB0aGUgV2ViVUkKICAgIC8vIGZsb2F0aW5nIG5hdiwgcGxhbnRlZDogaXQgbm8gbG9uZ2VyIHR1Y2tzIGF3YXkgb24gc2Nyb2xsLgoKICAgIC8vIFRoZSB0YWIgd2luZG93IHNpdHMgdW5kZXIgZXZlcnl0aGluZzogd2hpbGUgYSBzdWItc2NyZWVuIGlzIHB1c2hlZCB0aGUKICAgIC8vIHdob2xlIHdpbmRvdyDigJQgYmFyIGFuZCBhbGwg4oCUIHJlY2VkZXMgMTIlIGF0IDAuOTUgc2NhbGUsIHRoZSB3YXkKICAgIC8vIEFaZW5pdGgncyBiZWhpbmQgc2NyZWVuIGdpdmVzIGdyb3VuZCB0byB0aGUgb25lIGFycml2aW5nIG92ZXIgaXQuIFRoZQogICAgLy8gcm9vdCBwYWludHMgdGhlIHN1cmZhY2UgY29sb3Igc28gdGhlIHJlY2VkZWQgZWRnZXMgbmV2ZXIgZmxhc2ggYQogICAgLy8gZGlmZmVyZW50IHNoYWRlLgogICAgQm94KAogICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIKICAgICAgICAgICAgLmZpbGxNYXhTaXplKCkKICAgICAgICAgICAgLmJhY2tncm91bmQoTWF0ZXJpYWxUaGVtZS5jb2xvclNjaGVtZS5zdXJmYWNlKSwKICAgICkgewogICAgICAgIFNjYWZmb2xkKAogICAgICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyCiAgICAgICAgICAgICAgICAuZmlsbE1heFNpemUoKQogICAgICAgICAgICAgICAgLmdyYXBoaWNzTGF5ZXIgewogICAgICAgICAgICAgICAgICAgIHRyYW5zbGF0aW9uWCA9IC1zaXplLndpZHRoICogMC4xMmYgKiBkZXB0aAogICAgICAgICAgICAgICAgICAgIHZhbCByZWNlZGUgPSAxZiAtIDAuMDVmICogZGVwdGgKICAgICAgICAgICAgICAgICAgICBzY2FsZVggPSByZWNlZGUKICAgICAgICAgICAgICAgICAgICBzY2FsZVkgPSByZWNlZGUKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIC5uZXN0ZWRTY3JvbGwoc2Nyb2xsLm5lc3RlZFNjcm9sbENvbm5lY3Rpb24pLAogICAgICAgICAgICB0b3BCYXIgPSB7CiAgICAgICAgICAgICAgICAvLyBUaGUgdGFiJ3Mgb3duIGJhcjsgYSBwdXNoZWQgc3ViLXNjcmVlbiBicmluZ3MgaXRzIG93biBjaHJvbWUKICAgICAgICAgICAgICAgIC8vIG92ZXIgdGhlIHdob2xlIHdpbmRvdyBpbnN0ZWFkIG9mIGJvcnJvd2luZyB0aGlzIG9uZS4KICAgICAgICAgICAgICAgIExhcmdlRmxleGlibGVUb3BBcHBCYXIoCiAgICAgICAgICAgICAgICAgICAgdGl0bGUgPSB7CiAgICAgICAgICAgICAgICAgICAgICAgIFRleHQoc3RyaW5nUmVzb3VyY2UoaWYgKGRlc3QgPT0gRGVzdC5IT01FKSBSLnN0cmluZy5hcHBfbmFtZSBlbHNlIGRlc3QubGFiZWwpKQogICAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICAgc2Nyb2xsQmVoYXZpb3IgPSBzY3JvbGwsCiAgICAgICAgICAgICAgICApCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIGJvdHRvbUJhciA9IHsKICAgICAgICAgICAgICAgIC8vIFRoZSBuYXYgYmFyIHN0ZXBzIGFzaWRlIHdoaWxlIGEgc3ViLXNjcmVlbiBpcyBvcGVuIOKAlCBBWmVuaXRoJ3MKICAgICAgICAgICAgICAgIC8vIHN1YnNjcmVlbnMgb3duIHRoZSB3aG9sZSB3aW5kb3cg4oCUIGFuZCByZXR1cm5zIHdpdGggdGhlIGJhcidzCiAgICAgICAgICAgICAgICAvLyB1c3VhbCBmYWRlLXRocm91Z2ggd2hlbiBpdCBjbG9zZXMuCiAgICAgICAgICAgICAgICBBbmltYXRlZFZpc2liaWxpdHkoCiAgICAgICAgICAgICAgICAgICAgdmlzaWJsZSA9IHN1YlJvdXRlID09IG51bGwsCiAgICAgICAgICAgICAgICAgICAgZW50ZXIgPSBmYWRlSW4odHdlZW4oTW90aW9uLkR1cmF0aW9uU2hvcnQ0LCBlYXNpbmcgPSBNb3Rpb24uRW1waGFzaXplZERlY2VsZXJhdGUpKSArCiAgICAgICAgICAgICAgICAgICAgICAgIHNsaWRlSW5WZXJ0aWNhbGx5KHR3ZWVuKE1vdGlvbi5EdXJhdGlvbk1lZGl1bTIsIGVhc2luZyA9IE1vdGlvbi5FbXBoYXNpemVkRGVjZWxlcmF0ZSkpIHsgaXQgLyAyIH0sCiAgICAgICAgICAgICAgICAgICAgZXhpdCA9IGZhZGVPdXQodHdlZW4oTW90aW9uLkR1cmF0aW9uU2hvcnQ0LCBlYXNpbmcgPSBNb3Rpb24uRW1waGFzaXplZEFjY2VsZXJhdGUpKSArCiAgICAgICAgICAgICAgICAgICAgICAgIHNsaWRlT3V0VmVydGljYWxseSh0d2VlbihNb3Rpb24uRHVyYXRpb25NZWRpdW0yLCBlYXNpbmcgPSBNb3Rpb24uRW1waGFzaXplZEFjY2VsZXJhdGUpKSB7IGl0IC8gMiB9LAogICAgICAgICAgICAgICAgKSB7CiAgICAgICAgICAgICAgICAgICAgLy8gV2ViVUkgVGFzayAyOTogc3dpdGNoaW5nIG5hdiBtb2RlcyBpcyBhIGZhZGUtdGhyb3VnaCDigJQgdGhlIGJhcgogICAgICAgICAgICAgICAgICAgIC8vIGZhZGVzIG91dCBmYXN0IChhY2NlbGVyYXRpbmcpLCB0aGUgbmV4dCBvbmUgc2V0dGxlcyBpbiBnZW50bHkKICAgICAgICAgICAgICAgICAgICAvLyAoZGVjZWxlcmF0aW5nKSB3aXRoIGEgc2xpZ2h0IHNjYWxlLCBzaW5jZSB0aGUgdHdvIGdlb21ldHJpZXMKICAgICAgICAgICAgICAgICAgICAvLyBkbyBub3QgaW50ZXJwb2xhdGUuCiAgICAgICAgICAgICAgICAgICAgQW5pbWF0ZWRDb250ZW50KAogICAgICAgICAgICAgICAgICAgICAgICB0YXJnZXRTdGF0ZSA9IGNvbmZpZy5mbG9hdGluZ05hdiwKICAgICAgICAgICAgICAgICAgICAgICAgdHJhbnNpdGlvblNwZWMgPSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICB2YWwgZW50ZXIgPSBmYWRlSW4odHdlZW4oMjUwLCBlYXNpbmcgPSBNb3Rpb24uRW1waGFzaXplZERlY2VsZXJhdGUpKSArCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgc2NhbGVJbihpbml0aWFsU2NhbGUgPSAwLjk2ZiwgYW5pbWF0aW9uU3BlYyA9IHR3ZWVuKDI1MCwgZWFzaW5nID0gTW90aW9uLkVtcGhhc2l6ZWREZWNlbGVyYXRlKSkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHZhbCBleGl0ID0gZmFkZU91dCh0d2VlbigxMjAsIGVhc2luZyA9IE1vdGlvbi5FbXBoYXNpemVkQWNjZWxlcmF0ZSkpICsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBzY2FsZU91dCh0YXJnZXRTY2FsZSA9IDAuOTZmLCBhbmltYXRpb25TcGVjID0gdHdlZW4oMTIwLCBlYXNpbmcgPSBNb3Rpb24uRW1waGFzaXplZEFjY2VsZXJhdGUpKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgKGVudGVyIHRvZ2V0aGVyV2l0aCBleGl0KS51c2luZyhTaXplVHJhbnNmb3JtKGNsaXAgPSBmYWxzZSkpCiAgICAgICAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICAgICAgIGxhYmVsID0gIm5hdk1vZGUiLAogICAgICAgICAgICAgICAgICAgICkgeyBmbG9hdGluZyAtPgogICAgICAgICAgICAgICAgICAgICAgICBpZiAoZmxvYXRpbmcpIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIEZsb2F0aW5nTmF2KGRlc3QsIG9uRGVzdCA9IHsgZGVzdCA9IGl0IH0pCiAgICAgICAgICAgICAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBCb3R0b21OYXYoZGVzdCwgb25EZXN0ID0geyBkZXN0ID0gaXQgfSkKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfSwKICAgICAgICApIHsgcGFkIC0+CiAgICAgICAgICAgIC8vIFNjcmVlbiBjaGFuZ2VzIGtlZXAgQVplbml0aCdzIHB1c2gvcG9wIGxhbmd1YWdlICh1cHN0cmVhbQogICAgICAgICAgICAvLyBUcmFuc2l0aW9ucy5rdCkgYnV0IGxlYW5lcjogdGhlIGFycml2aW5nIHRhYiBzdGlsbCBlbnRlcnMgd2l0aCBhCiAgICAgICAgICAgIC8vIHNsaWRlIGFuZCBhIGRlcHRoIHNjYWxlIHdoaWxlIHRoZSBsZWF2aW5nIG9uZSByZWNlZGVzIGluIHBhcmFsbGF4LAogICAgICAgICAgICAvLyBhdCAzNTBtcyBpbnN0ZWFkIG9mIDQ1MCwgYSB0aGlyZCBvZiB0aGUgd2lkdGggaW5zdGVhZCBvZiBoYWxmLCBhbmQKICAgICAgICAgICAgLy8gdGhlIHNjYWxlIHJpZGVzIG9uIHRoZSBlbnRlcmluZyBzY3JlZW4gb25seSDigJQgb25lIGFuaW1hdGVkCiAgICAgICAgICAgIC8vIHRyYW5zZm9ybSBmZXdlciBwZXIgZnJhbWUgYW5kIGEgc2hvcnRlciBvdmVybGFwIG9mIGJvdGggc2NyZWVucy4KICAgICAgICAgICAgQW5pbWF0ZWRDb250ZW50KAogICAgICAgICAgICAgICAgdGFyZ2V0U3RhdGUgPSBkZXN0LAogICAgICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllciwKICAgICAgICAgICAgICAgIHRyYW5zaXRpb25TcGVjID0gewogICAgICAgICAgICAgICAgICAgIHZhbCBmb3J3YXJkID0gaW5pdGlhbFN0YXRlLm9yZGluYWwgPCB0YXJnZXRTdGF0ZS5vcmRpbmFsCiAgICAgICAgICAgICAgICAgICAgdmFsIGVudGVyID0gc2xpZGVJbkhvcml6b250YWxseSgKICAgICAgICAgICAgICAgICAgICAgICAgYW5pbWF0aW9uU3BlYyA9IHR3ZWVuKE1vdGlvbi5UYWJUcmFuc2l0aW9uLCBlYXNpbmcgPSBNb3Rpb24uWmVuaXRoRGVjZWxlcmF0ZSksCiAgICAgICAgICAgICAgICAgICAgICAgIGluaXRpYWxPZmZzZXRYID0geyBpZiAoZm9yd2FyZCkgaXQgLyAzIGVsc2UgLWl0IC8gNiB9LAogICAgICAgICAgICAgICAgICAgICkgKyBzY2FsZUluKAogICAgICAgICAgICAgICAgICAgICAgICBhbmltYXRpb25TcGVjID0gdHdlZW4oTW90aW9uLlRhYlRyYW5zaXRpb24sIGVhc2luZyA9IE1vdGlvbi5aZW5pdGhEZWNlbGVyYXRlKSwKICAgICAgICAgICAgICAgICAgICAgICAgaW5pdGlhbFNjYWxlID0gaWYgKGZvcndhcmQpIDAuOTRmIGVsc2UgMC45N2YsCiAgICAgICAgICAgICAgICAgICAgKSArIGZhZGVJbigKICAgICAgICAgICAgICAgICAgICAgICAgYW5pbWF0aW9uU3BlYyA9IHR3ZWVuKE1vdGlvbi5UYWJUcmFuc2l0aW9uIC8gMiwgZWFzaW5nID0gTW90aW9uLkVtcGhhc2l6ZWRBY2NlbGVyYXRlKSwKICAgICAgICAgICAgICAgICAgICApCiAgICAgICAgICAgICAgICAgICAgdmFsIGV4aXQgPSBzbGlkZU91dEhvcml6b250YWxseSgKICAgICAgICAgICAgICAgICAgICAgICAgYW5pbWF0aW9uU3BlYyA9IHR3ZWVuKE1vdGlvbi5UYWJUcmFuc2l0aW9uLCBlYXNpbmcgPSBNb3Rpb24uRW1waGFzaXplZEFjY2VsZXJhdGUpLAogICAgICAgICAgICAgICAgICAgICAgICB0YXJnZXRPZmZzZXRYID0geyBpZiAoZm9yd2FyZCkgLWl0IC8gNiBlbHNlIGl0IC8gMyB9LAogICAgICAgICAgICAgICAgICAgICkgKyBmYWRlT3V0KAogICAgICAgICAgICAgICAgICAgICAgICBhbmltYXRpb25TcGVjID0gdHdlZW4oTW90aW9uLlRhYlRyYW5zaXRpb24gLyAyLCBlYXNpbmcgPSBNb3Rpb24uRW1waGFzaXplZEFjY2VsZXJhdGUpLAogICAgICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgICAgICAgICAoZW50ZXIgdG9nZXRoZXJXaXRoIGV4aXQpLnVzaW5nKFNpemVUcmFuc2Zvcm0oY2xpcCA9IGZhbHNlKSkKICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICBsYWJlbCA9ICJzY3JlZW4iLAogICAgICAgICAgICApIHsgZCAtPgogICAgICAgICAgICAgICAgd2hlbiAoZCkgewogICAgICAgICAgICAgICAgICAgIERlc3QuSE9NRSAtPiBIb21lU2NyZWVuKAogICAgICAgICAgICAgICAgICAgICAgICB2bSwKICAgICAgICAgICAgICAgICAgICAgICAgb25SZWNoZWNrUm9vdCA9IHsgdm0ucmVjaGVja1Jvb3QoKSB9LAogICAgICAgICAgICAgICAgICAgICAgICBvbk9wZW5TdXBwb3J0ID0geyBzdWJSb3V0ZSA9IFJPVVRFX1NVUFBPUlQgfSwKICAgICAgICAgICAgICAgICAgICAgICAgcGFkLAogICAgICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgICAgICAgICBEZXN0LlRXRUFLUyAtPiBUd2Vha3NTY3JlZW4oCiAgICAgICAgICAgICAgICAgICAgICAgIHZtLAogICAgICAgICAgICAgICAgICAgICAgICBvbk9wZW5JcHY2Q2hlY2sgPSB7IHN1YlJvdXRlID0gUk9VVEVfSVBWNl9DSEVDSyB9LAogICAgICAgICAgICAgICAgICAgICAgICBwYWQsCiAgICAgICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgICAgIERlc3QuTUVSR0UgLT4gTWVyZ2VTY3JlZW4odm0sIG9uVG9nZ2xlTWVyZ2UsIHBhZCkKICAgICAgICAgICAgICAgICAgICBEZXN0LkFQUFMgLT4gQXBwc1NjcmVlbigKICAgICAgICAgICAgICAgICAgICAgICAgdm0sCiAgICAgICAgICAgICAgICAgICAgICAgIG9uT3BlbkFwcCA9IHsgc3ViUm91dGUgPSBST1VURV9BUFBfUFJFRklYICsgaXQgfSwKICAgICAgICAgICAgICAgICAgICAgICAgcGFkLAogICAgICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgICAgICAgICBEZXN0LlNFVFRJTkdTIC0+IFNldHRpbmdzU2NyZWVuKAogICAgICAgICAgICAgICAgICAgICAgICB2bSwKICAgICAgICAgICAgICAgICAgICAgICAgb25PcGVuQWJvdXQgPSB7IHN1YlJvdXRlID0gUk9VVEVfQUJPVVQgfSwKICAgICAgICAgICAgICAgICAgICAgICAgcGFkLAogICAgICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgIH0KCiAgICAgICAgLy8gVGhlIGRpbSBvdmVyIHRoZSByZWNlZGVkIHRhYiDigJQgQVplbml0aCBkaW1zIHRoZSBjb3ZlcmVkIHNjcmVlbiBmb3IKICAgICAgICAvLyB0aGUgd2hvbGUgbGlmZSBvZiB0aGUgcHVzaDsgaGVyZSBpdCBvbmx5IGV2ZXIgc2hvd3MgZHVyaW5nIHRoZSBzbGlkZSwKICAgICAgICAvLyB3aGlsZSB0aGUgY292ZXJpbmcgc2NyZWVuIGhhcyBub3QgeWV0IGNsZWFyZWQgdGhlIGxlZnQgaGFsZi4KICAgICAgICBpZiAoZGVwdGggPiAwLjAxZikgewogICAgICAgICAgICBCb3goCiAgICAgICAgICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyCiAgICAgICAgICAgICAgICAgICAgLmZpbGxNYXhTaXplKCkKICAgICAgICAgICAgICAgICAgICAuZ3JhcGhpY3NMYXllciB7IGFscGhhID0gMC40ZiAqIGRlcHRoIH0KICAgICAgICAgICAgICAgICAgICAuYmFja2dyb3VuZChNYXRlcmlhbFRoZW1lLmNvbG9yU2NoZW1lLnNjcmltKSwKICAgICAgICAgICAgKQogICAgICAgIH0KCiAgICAgICAgU3ViU2NyZWVuU3RhY2socm91dGUgPSBzdWJSb3V0ZSwgdm0gPSB2bSwgb25DbG9zZSA9IG9uQ2xvc2VTdWIpCiAgICB9Cn0KCi8qKgogKiBUaGUgb3BlbiBzdWItc2NyZWVuLCBwdXNoZWQgb3ZlciB0aGUgd2hvbGUgd2luZG93LiBLZXlpbmcgW0FuaW1hdGVkQ29udGVudF0KICogb24gdGhlIG51bGxhYmxlIHJvdXRlIGtlZXBzIHRoZSBleGl0aW5nIHNjcmVlbiBhbGl2ZSBmb3IgaXRzIHdob2xlIHNsaWRlLW91dAogKiB3aGlsZSB0aGUgY2xvc2VkIHN0YXRlIGNvbXBvc2VzIG5vdGhpbmcsIHNvIG5vICJsYXN0IHJvdXRlIiBib29ra2VlcGluZyBpcwogKiBuZWVkZWQuIEVhY2ggc2NyZWVuIG93bnMgaXRzIHdpbmRvdyDigJQgb3BhcXVlIHN1cmZhY2UsIGl0cyBvd24gdG9wIGJhciDigJQgYW5kCiAqIHRoZSBtb3Rpb24gaXMgTTNFIGFsbCB0aGUgd2F5OiB0aGUgYXJyaXZpbmcgc2NyZWVuIGNvbWVzIGZyb20gaGFsZiB0aGUKICogd2lkdGggd2l0aCBhIDAuOTIgZGVwdGggc2NhbGUgb24gdGhlIGV4cHJlc3NpdmUgZGVmYXVsdCBzcGF0aWFsIHNwcmluZywgYW5kCiAqIHRoZSBjbG9zZSB3aGlwcyBvdXQgb24gdGhlIGZhc3Qgc3BhdGlhbCBzcHJpbmcgd2l0aCB0aGUgZWZmZWN0cyBmYWRlCiAqIGNvdmVyaW5nIHRoZSBzZXR0bGUg4oCUIHRoZSBzYW1lIHNwcmluZ3MgYE1vdGlvblNjaGVtZS5leHByZXNzaXZlKClgIHNoaXBzLgogKi8KQENvbXBvc2FibGUKcHJpdmF0ZSBmdW4gU3ViU2NyZWVuU3RhY2socm91dGU6IFN0cmluZz8sIHZtOiBNYWluVmlld01vZGVsLCBvbkNsb3NlOiAoKSAtPiBVbml0KSB7CiAgICBBbmltYXRlZENvbnRlbnQoCiAgICAgICAgdGFyZ2V0U3RhdGUgPSByb3V0ZSwKICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyLmZpbGxNYXhTaXplKCksCiAgICAgICAgdHJhbnNpdGlvblNwZWMgPSB7CiAgICAgICAgICAgIGlmICh0YXJnZXRTdGF0ZSAhPSBudWxsKSB7CiAgICAgICAgICAgICAgICAvLyBQdXNoOiBoYWxmLXdpZHRoIHRyYXZlbCBhbmQgZGVwdGggc2NhbGUtdXAgb24gdGhlIE0zRSBkZWZhdWx0CiAgICAgICAgICAgICAgICAvLyBzcGF0aWFsIHNwcmluZyDigJQgdGhlIGFycml2YWwgbGFuZHMgd2l0aCB0aGUgZXhwcmVzc2l2ZSBzZXR0bGUKICAgICAgICAgICAgICAgIC8vIGluc3RlYWQgb2YgYSB0aW1lZCBjdXJ2ZTsgdGhlIGVtcHR5IGNsb3NlZCBsYXllciBqdXN0IGNsZWFycy4KICAgICAgICAgICAgICAgIChzbGlkZUluSG9yaXpvbnRhbGx5KAogICAgICAgICAgICAgICAgICAgIGFuaW1hdGlvblNwZWMgPSBFeHByZXNzaXZlTW90aW9uLmRlZmF1bHRTcGF0aWFsU3BlYygpLAogICAgICAgICAgICAgICAgICAgIGluaXRpYWxPZmZzZXRYID0geyBpdCAvIDIgfSwKICAgICAgICAgICAgICAgICkgKyBzY2FsZUluKAogICAgICAgICAgICAgICAgICAgIGFuaW1hdGlvblNwZWMgPSBFeHByZXNzaXZlTW90aW9uLmRlZmF1bHRTcGF0aWFsU3BlYygpLAogICAgICAgICAgICAgICAgICAgIGluaXRpYWxTY2FsZSA9IDAuOTJmLAogICAgICAgICAgICAgICAgKSArIGZhZGVJbigKICAgICAgICAgICAgICAgICAgICBhbmltYXRpb25TcGVjID0gRXhwcmVzc2l2ZU1vdGlvbi5mYXN0RWZmZWN0c1NwZWMoKSwKICAgICAgICAgICAgICAgICkpCiAgICAgICAgICAgICAgICAgICAgLnRvZ2V0aGVyV2l0aChmYWRlT3V0KHR3ZWVuKDApKSkKICAgICAgICAgICAgICAgICAgICAudXNpbmcoU2l6ZVRyYW5zZm9ybShjbGlwID0gZmFsc2UpKQogICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgLy8gUG9wICh0aGUgY2xvc2UpOiB0aGUgc3ViLXNjcmVlbiB3aGlwcyBvdXQgYXQgdGhlIE0zRSBmYXN0CiAgICAgICAgICAgICAgICAvLyBzcGF0aWFsIHNwcmluZydzIDgwMCBzdGlmZm5lc3Mgd2l0aCBhIGhhaXIgb2Ygb3ZlcnNob290LCB0aGUKICAgICAgICAgICAgICAgIC8vIGNyaXRpY2FsbHkgZGFtcGVkIGZhZGUgYWxyZWFkeSBjb3ZlcmluZyB0aGUgc2V0dGxlIGFzIGl0CiAgICAgICAgICAgICAgICAvLyBsYW5kcywgdW5jb3ZlcmluZyB0aGUgdW50b3VjaGVkIHRhYiBiZW5lYXRoIGl0LgogICAgICAgICAgICAgICAgKGZhZGVJbih0d2VlbigwKSkpCiAgICAgICAgICAgICAgICAgICAgLnRvZ2V0aGVyV2l0aCgKICAgICAgICAgICAgICAgICAgICAgICAgc2xpZGVPdXRIb3Jpem9udGFsbHkoCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBhbmltYXRpb25TcGVjID0gRXhwcmVzc2l2ZU1vdGlvbi5mYXN0U3BhdGlhbFNwZWMoKSwKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHRhcmdldE9mZnNldFggPSB7IGl0IC8gMiB9LAogICAgICAgICAgICAgICAgICAgICAgICApICsgc2NhbGVPdXQoCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBhbmltYXRpb25TcGVjID0gRXhwcmVzc2l2ZU1vdGlvbi5mYXN0U3BhdGlhbFNwZWMoKSwKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHRhcmdldFNjYWxlID0gMC45MmYsCiAgICAgICAgICAgICAgICAgICAgICAgICkgKyBmYWRlT3V0KAogICAgICAgICAgICAgICAgICAgICAgICAgICAgYW5pbWF0aW9uU3BlYyA9IEV4cHJlc3NpdmVNb3Rpb24uZGVmYXVsdEVmZmVjdHNTcGVjKCksCiAgICAgICAgICAgICAgICAgICAgICAgICksCiAgICAgICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgICAgIC51c2luZyhTaXplVHJhbnNmb3JtKGNsaXAgPSBmYWxzZSkpCiAgICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIGxhYmVsID0gInN1YlNjcmVlbiIsCiAgICApIHsgciAtPgogICAgICAgIGlmIChyICE9IG51bGwpIHsKICAgICAgICAgICAgd2hlbiB7CiAgICAgICAgICAgICAgICByID09IFJPVVRFX0FCT1VUIC0+IEFib3V0U2NyZWVuKG9uQmFjayA9IG9uQ2xvc2UpCiAgICAgICAgICAgICAgICByID09IFJPVVRFX1NVUFBPUlQgLT4gU3VwcG9ydFNjcmVlbihvbkJhY2sgPSBvbkNsb3NlKQogICAgICAgICAgICAgICAgciA9PSBST1VURV9JUFY2X0NIRUNLIC0+IElwdjZDaGVja1NjcmVlbih2bSwgb25CYWNrID0gb25DbG9zZSkKICAgICAgICAgICAgICAgIHIuc3RhcnRzV2l0aChST1VURV9BUFBfUFJFRklYKSAtPiBBcHBEZXRhaWxTY3JlZW4odm0sIHIucmVtb3ZlUHJlZml4KFJPVVRFX0FQUF9QUkVGSVgpLCBvbkJhY2sgPSBvbkNsb3NlKQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQp9CgovKiogVGhlIGZpeGVkIE0zRSBuYXZpZ2F0aW9uIGJhciDigJQgdGhlIGFwcCdzIGRlZmF1bHQgbG9vay4gKi8KQENvbXBvc2FibGUKcHJpdmF0ZSBmdW4gQm90dG9tTmF2KGRlc3Q6IERlc3QsIG9uRGVzdDogKERlc3QpIC0+IFVuaXQpIHsKICAgIFNob3J0TmF2aWdhdGlvbkJhciB7CiAgICAgICAgRGVzdC5lbnRyaWVzLmZvckVhY2ggeyBkIC0+CiAgICAgICAgICAgIFNob3J0TmF2aWdhdGlvbkJhckl0ZW0oCiAgICAgICAgICAgICAgICBzZWxlY3RlZCA9IGQgPT0gZGVzdCwKICAgICAgICAgICAgICAgIG9uQ2xpY2sgPSB7IG9uRGVzdChkKSB9LAogICAgICAgICAgICAgICAgaWNvbiA9IHsgSWNvbihwYWludGVyUmVzb3VyY2UoZC5pY29uKSwgY29udGVudERlc2NyaXB0aW9uID0gbnVsbCkgfSwKICAgICAgICAgICAgICAgIGxhYmVsID0geyBUZXh0KHN0cmluZ1Jlc291cmNlKGQubGFiZWwpKSB9LAogICAgICAgICAgICApCiAgICAgICAgfQogICAgfQp9CgovKioKICogVGhlIGZsb2F0aW5nIG5hdmlnYXRpb24gYmFyLCByZXN0eWxlZCBhZnRlciBBWmVuaXRoJ3MgZmxvYXRpbmcgYmFyOiBhCiAqIHN0YWRpdW0gc3VyZmFjZSBvbiBgc3VyZmFjZUNvbnRhaW5lcmAgdGhhdCBodWdzIGl0cyBvd24gdGFicyBpbnN0ZWFkIG9mCiAqIGZpbGxpbmcgdGhlIHdpbmRvdyDigJQgaWNvbi1vbmx5IHBpbGxzIGF0IHJlc3QsIHRoZSBzZWxlY3RlZCBwaWxsIGZpbGxpbmcKICogd2l0aCB0aGUgcHJpbWFyeSBjb2xvciBhbmQgb3BlbmluZyBpdHMgbGFiZWwgYmVzaWRlIHRoZSBpY29uIOKAlCBsaWZ0ZWQgYnkKICogYW4gOGRwIHNoYWRvdyBhbmQga2VwdCBjbGVhciBvZiB0aGUgZ2VzdHVyZSBhcmVhLiBJdCBob2xkcyBhIGZpeGVkCiAqIHBvc2l0aW9uIGF0IHRoZSBib3R0b20gdGhyb3VnaCBldmVyeSBzY3JvbGwsIHRoZSB3YXkgdGhlIFdlYlVJJ3MgZG9lcyBub3cuCiAqLwpAQ29tcG9zYWJsZQpwcml2YXRlIGZ1biBGbG9hdGluZ05hdihkZXN0OiBEZXN0LCBvbkRlc3Q6IChEZXN0KSAtPiBVbml0KSB7CiAgICBCb3goCiAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllcgogICAgICAgICAgICAuZmlsbE1heFdpZHRoKCkKICAgICAgICAgICAgLm5hdmlnYXRpb25CYXJzUGFkZGluZygpCiAgICAgICAgICAgIC5wYWRkaW5nKHZlcnRpY2FsID0gMjAuZHApLAogICAgICAgIGNvbnRlbnRBbGlnbm1lbnQgPSBBbGlnbm1lbnQuQ2VudGVyLAogICAgKSB7CiAgICAgICAgU3VyZmFjZSgKICAgICAgICAgICAgc2hhcGUgPSBSb3VuZGVkQ29ybmVyU2hhcGUocGVyY2VudCA9IDUwKSwKICAgICAgICAgICAgY29sb3IgPSBNYXRlcmlhbFRoZW1lLmNvbG9yU2NoZW1lLnN1cmZhY2VDb250YWluZXIsCiAgICAgICAgICAgIHNoYWRvd0VsZXZhdGlvbiA9IDguZHAsCiAgICAgICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIKICAgICAgICAgICAgICAgIC53cmFwQ29udGVudFdpZHRoKCkKICAgICAgICAgICAgICAgIC53aWR0aEluKG1heCA9IDYwMC5kcCksCiAgICAgICAgKSB7CiAgICAgICAgICAgIFJvdygKICAgICAgICAgICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIucGFkZGluZyhzdGFydCA9IDE0LmRwLCB0b3AgPSAxMC5kcCwgZW5kID0gMTQuZHAsIGJvdHRvbSA9IDEwLmRwKSwKICAgICAgICAgICAgICAgIGhvcml6b250YWxBcnJhbmdlbWVudCA9IEFycmFuZ2VtZW50LnNwYWNlZEJ5KDYuZHAsIEFsaWdubWVudC5DZW50ZXJIb3Jpem9udGFsbHkpLAogICAgICAgICAgICAgICAgdmVydGljYWxBbGlnbm1lbnQgPSBBbGlnbm1lbnQuQ2VudGVyVmVydGljYWxseSwKICAgICAgICAgICAgKSB7CiAgICAgICAgICAgICAgICBEZXN0LmVudHJpZXMuZm9yRWFjaCB7IGQgLT4KICAgICAgICAgICAgICAgICAgICBGbG9hdGluZ05hdkl0ZW0oCiAgICAgICAgICAgICAgICAgICAgICAgIGQgPSBkLAogICAgICAgICAgICAgICAgICAgICAgICBzZWxlY3RlZCA9IGQgPT0gZGVzdCwKICAgICAgICAgICAgICAgICAgICAgICAgb25DbGljayA9IHsgb25EZXN0KGQpIH0sCiAgICAgICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQp9CgovKioKICogT25lIEFaZW5pdGgtc3R5bGUgbmF2IHBpbGw6IGEgNDhkcCBzdGFkaXVtIHRoYXQgZmlsbHMgd2l0aCB0aGUgcHJpbWFyeQogKiBjb2xvciB3aGVuIHNlbGVjdGVkIGFuZCBvcGVucyBpdHMgbGFiZWwgYmVzaWRlIHRoZSBpY29uLiBBIHByZXNzIHNxdWlzaGVzCiAqIGl0IHRvIDk1JSBhbmQgdGhlIHNlbGVjdGlvbiBzZXR0bGVzIGF0IDExMCUsIGJvdGggd2l0aCB0aGUgc2FtZQogKiBtZWRpdW0tYm91bmN5IHNwcmluZyBhbmQgd2l0aG91dCBhIHJpcHBsZSwgc28gdGhlIHNoYXBlJ3Mgb3duIG1vdGlvbiBpcwogKiB0aGUgd2hvbGUgZmVlZGJhY2suCiAqLwpAQ29tcG9zYWJsZQpwcml2YXRlIGZ1biBGbG9hdGluZ05hdkl0ZW0oCiAgICBkOiBEZXN0LAogICAgc2VsZWN0ZWQ6IEJvb2xlYW4sCiAgICBvbkNsaWNrOiAoKSAtPiBVbml0LAogICAgbW9kaWZpZXI6IE1vZGlmaWVyID0gTW9kaWZpZXIsCikgewogICAgdmFsIGxhYmVsID0gc3RyaW5nUmVzb3VyY2UoZC5sYWJlbCkKICAgIHZhbCBpbnRlcmFjdGlvbiA9IHJlbWVtYmVyIHsgTXV0YWJsZUludGVyYWN0aW9uU291cmNlKCkgfQogICAgdmFsIHByZXNzZWQgYnkgaW50ZXJhY3Rpb24uY29sbGVjdElzUHJlc3NlZEFzU3RhdGUoKQogICAgdmFsIHByZXNzU2NhbGUgYnkgYW5pbWF0ZUZsb2F0QXNTdGF0ZSgKICAgICAgICB0YXJnZXRWYWx1ZSA9IGlmIChwcmVzc2VkKSAwLjk1ZiBlbHNlIDFmLAogICAgICAgIGFuaW1hdGlvblNwZWMgPSBzcHJpbmcoZGFtcGluZ1JhdGlvID0gU3ByaW5nLkRhbXBpbmdSYXRpb01lZGl1bUJvdW5jeSwgc3RpZmZuZXNzID0gU3ByaW5nLlN0aWZmbmVzc01lZGl1bUxvdyksCiAgICAgICAgbGFiZWwgPSAibmF2UHJlc3NTY2FsZSIsCiAgICApCiAgICB2YWwgc2VsZWN0aW9uU2NhbGUgYnkgYW5pbWF0ZUZsb2F0QXNTdGF0ZSgKICAgICAgICB0YXJnZXRWYWx1ZSA9IGlmIChzZWxlY3RlZCkgMS4xZiBlbHNlIDFmLAogICAgICAgIGFuaW1hdGlvblNwZWMgPSBzcHJpbmcoZGFtcGluZ1JhdGlvID0gU3ByaW5nLkRhbXBpbmdSYXRpb01lZGl1bUJvdW5jeSwgc3RpZmZuZXNzID0gU3ByaW5nLlN0aWZmbmVzc01lZGl1bUxvdyksCiAgICAgICAgbGFiZWwgPSAibmF2U2VsZWN0aW9uU2NhbGUiLAogICAgKQogICAgdmFsIGNvbnRhaW5lciBieSBhbmltYXRlQ29sb3JBc1N0YXRlKAogICAgICAgIHRhcmdldFZhbHVlID0gaWYgKHNlbGVjdGVkKSB7CiAgICAgICAgICAgIE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUucHJpbWFyeQogICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgIE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUuc3VyZmFjZUNvbnRhaW5lckxvdwogICAgICAgIH0sCiAgICAgICAgYW5pbWF0aW9uU3BlYyA9IHR3ZWVuKDMyMCwgZWFzaW5nID0gTW90aW9uLkVtcGhhc2l6ZWQpLAogICAgICAgIGxhYmVsID0gIm5hdkNvbnRhaW5lciIsCiAgICApCiAgICB2YWwgY29udGVudCBieSBhbmltYXRlQ29sb3JBc1N0YXRlKAogICAgICAgIHRhcmdldFZhbHVlID0gaWYgKHNlbGVjdGVkKSBNYXRlcmlhbFRoZW1lLmNvbG9yU2NoZW1lLm9uUHJpbWFyeSBlbHNlIE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUub25TdXJmYWNlVmFyaWFudCwKICAgICAgICBhbmltYXRpb25TcGVjID0gdHdlZW4oMzIwLCBlYXNpbmcgPSBNb3Rpb24uRW1waGFzaXplZCksCiAgICAgICAgbGFiZWwgPSAibmF2Q29udGVudCIsCiAgICApCiAgICBSb3coCiAgICAgICAgbW9kaWZpZXIgPSBtb2RpZmllcgogICAgICAgICAgICAuZ3JhcGhpY3NMYXllciB7CiAgICAgICAgICAgICAgICBzY2FsZVggPSBwcmVzc1NjYWxlICogc2VsZWN0aW9uU2NhbGUKICAgICAgICAgICAgICAgIHNjYWxlWSA9IHByZXNzU2NhbGUgKiBzZWxlY3Rpb25TY2FsZQogICAgICAgICAgICB9CiAgICAgICAgICAgIC5oZWlnaHQoNDguZHApCiAgICAgICAgICAgIC5kZWZhdWx0TWluU2l6ZShtaW5XaWR0aCA9IDQ4LmRwKQogICAgICAgICAgICAuY2xpcChSb3VuZGVkQ29ybmVyU2hhcGUoMjQuZHApKQogICAgICAgICAgICAuYmFja2dyb3VuZChjb250YWluZXIpCiAgICAgICAgICAgIC5jbGlja2FibGUoaW50ZXJhY3Rpb25Tb3VyY2UgPSBpbnRlcmFjdGlvbiwgaW5kaWNhdGlvbiA9IG51bGwsIG9uQ2xpY2sgPSBvbkNsaWNrKQogICAgICAgICAgICAucGFkZGluZyhob3Jpem9udGFsID0gMTIuZHApLAogICAgICAgIHZlcnRpY2FsQWxpZ25tZW50ID0gQWxpZ25tZW50LkNlbnRlclZlcnRpY2FsbHksCiAgICAgICAgaG9yaXpvbnRhbEFycmFuZ2VtZW50ID0gQXJyYW5nZW1lbnQuc3BhY2VkQnkoNS5kcCwgQWxpZ25tZW50LkNlbnRlckhvcml6b250YWxseSksCiAgICApIHsKICAgICAgICBJY29uKAogICAgICAgICAgICBwYWludGVyID0gcGFpbnRlclJlc291cmNlKGQuaWNvbiksCiAgICAgICAgICAgIGNvbnRlbnREZXNjcmlwdGlvbiA9IGxhYmVsLAogICAgICAgICAgICB0aW50ID0gY29udGVudCwKICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllci5zaXplKDI0LmRwKSwKICAgICAgICApCiAgICAgICAgQW5pbWF0ZWRWaXNpYmlsaXR5KAogICAgICAgICAgICB2aXNpYmxlID0gc2VsZWN0ZWQsCiAgICAgICAgICAgIGVudGVyID0gZmFkZUluKHR3ZWVuKE1vdGlvbi5EdXJhdGlvblNob3J0NCkpICsKICAgICAgICAgICAgICAgIGV4cGFuZEhvcml6b250YWxseSgKICAgICAgICAgICAgICAgICAgICBhbmltYXRpb25TcGVjID0gc3ByaW5nKGRhbXBpbmdSYXRpbyA9IFNwcmluZy5EYW1waW5nUmF0aW9NZWRpdW1Cb3VuY3ksIHN0aWZmbmVzcyA9IFNwcmluZy5TdGlmZm5lc3NNZWRpdW0pLAogICAgICAgICAgICAgICAgICAgIGV4cGFuZEZyb20gPSBBbGlnbm1lbnQuU3RhcnQsCiAgICAgICAgICAgICAgICApLAogICAgICAgICAgICBleGl0ID0gZmFkZU91dCh0d2VlbihNb3Rpb24uRHVyYXRpb25TaG9ydDQpKSArCiAgICAgICAgICAgICAgICBzaHJpbmtIb3Jpem9udGFsbHkoCiAgICAgICAgICAgICAgICAgICAgYW5pbWF0aW9uU3BlYyA9IHNwcmluZyhkYW1waW5nUmF0aW8gPSBTcHJpbmcuRGFtcGluZ1JhdGlvTWVkaXVtQm91bmN5LCBzdGlmZm5lc3MgPSBTcHJpbmcuU3RpZmZuZXNzTWVkaXVtKSwKICAgICAgICAgICAgICAgICAgICBzaHJpbmtUb3dhcmRzID0gQWxpZ25tZW50LlN0YXJ0LAogICAgICAgICAgICAgICAgKSwKICAgICAgICApIHsKICAgICAgICAgICAgVGV4dCgKICAgICAgICAgICAgICAgIHRleHQgPSBsYWJlbCwKICAgICAgICAgICAgICAgIHN0eWxlID0gTWF0ZXJpYWxUaGVtZS50eXBvZ3JhcGh5LmxhYmVsTGFyZ2UsCiAgICAgICAgICAgICAgICBmb250V2VpZ2h0ID0gRm9udFdlaWdodC5TZW1pQm9sZCwKICAgICAgICAgICAgICAgIGNvbG9yID0gY29udGVudCwKICAgICAgICAgICAgICAgIG1heExpbmVzID0gMSwKICAgICAgICAgICAgICAgIHNvZnRXcmFwID0gZmFsc2UsCiAgICAgICAgICAgICAgICBvdmVyZmxvdyA9IFRleHRPdmVyZmxvdy5FbGxpcHNpcywKICAgICAgICAgICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIud2lkdGhJbihtYXggPSAxMjAuZHApLAogICAgICAgICAgICApCiAgICAgICAgfQogICAgfQp9Cg==
+package org.pingpimp.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.pingpimp.MainViewModel
+import org.pingpimp.R
+
+private enum class Dest(@StringRes val label: Int, @DrawableRes val icon: Int) {
+    HOME(R.string.nav_home, R.drawable.ic_home),
+    TWEAKS(R.string.nav_tweaks, R.drawable.ic_tune),
+    MERGE(R.string.nav_merge, R.drawable.ic_merge),
+    APPS(R.string.nav_apps, R.drawable.ic_apps),
+    SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
+}
+
+/* ------------------------------------------------------- Sub-screen routes */
+
+/** AZenith's About subscreen, opened from the Settings tab. */
+private const val ROUTE_ABOUT = "about"
+
+/** The support subscreen, opened from the Home tab. */
+private const val ROUTE_SUPPORT = "support"
+
+/** The IPv6 check subscreen, opened from the Tweaks tab. */
+private const val ROUTE_IPV6_CHECK = "ipv6check"
+
+/** The per-app subscreen; the package name rides after the prefix. */
+private const val ROUTE_APP_PREFIX = "app/"
+
+@Composable
+fun PingPimpScreen(vm: MainViewModel, onToggleMerge: () -> Unit) {
+    var dest by rememberSaveable { mutableStateOf(Dest.HOME) }
+    // One open sub-screen at a time, AZenith-style: a plain route string is
+    // all the stack this app needs, and it survives rotation for free.
+    var subRoute by rememberSaveable { mutableStateOf<String?>(null) }
+    val onCloseSub: () -> Unit = { subRoute = null }
+    val config by vm.config.collectAsState()
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    // The system back gesture pops the open sub-screen first; only when none
+    // is open does it leave the app, the way AZenith's back stack behaves.
+    BackHandler(enabled = subRoute != null, onBack = onCloseSub)
+
+    // Push depth: while a sub-screen stands over the tab, the tab recedes a
+    // little and dims under a scrim — AZenith's layering, minus its blur. The
+    // value rides the M3E default spatial spring, the same one the covering
+    // screen lands with, so the tab settles back exactly as the window clears it.
+    val depth by animateFloatAsState(
+        targetValue = if (subRoute != null) 1f else 0f,
+        animationSpec = ExpressiveMotion.defaultSpatialSpec(),
+        label = "subDepth",
+    )
+
+    // The floating pill holds a fixed position at the bottom — the WebUI
+    // floating nav, planted: it no longer tucks away on scroll.
+
+    // The tab window sits under everything: while a sub-screen is pushed the
+    // whole window — bar and all — recedes 12% at 0.95 scale, the way
+    // AZenith's behind screen gives ground to the one arriving over it. The
+    // root paints the surface color so the receded edges never flash a
+    // different shade.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface),
+    ) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationX = -size.width * 0.12f * depth
+                    val recede = 1f - 0.05f * depth
+                    scaleX = recede
+                    scaleY = recede
+                }
+                .nestedScroll(scroll.nestedScrollConnection),
+            topBar = {
+                // The tab's own bar; a pushed sub-screen brings its own chrome
+                // over the whole window instead of borrowing this one.
+                LargeFlexibleTopAppBar(
+                    title = {
+                        Text(stringResource(if (dest == Dest.HOME) R.string.app_name else dest.label))
+                    },
+                    scrollBehavior = scroll,
+                )
+            },
+            bottomBar = {
+                // The nav bar steps aside while a sub-screen is open — AZenith's
+                // subscreens own the whole window — and returns with the bar's
+                // usual fade-through when it closes.
+                AnimatedVisibility(
+                    visible = subRoute == null,
+                    enter = fadeIn(tween(Motion.DurationShort4, easing = Motion.EmphasizedDecelerate)) +
+                        slideInVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedDecelerate)) { it / 2 },
+                    exit = fadeOut(tween(Motion.DurationShort4, easing = Motion.EmphasizedAccelerate)) +
+                        slideOutVertically(tween(Motion.DurationMedium2, easing = Motion.EmphasizedAccelerate)) { it / 2 },
+                ) {
+                    // WebUI Task 29: switching nav modes is a fade-through — the bar
+                    // fades out fast (accelerating), the next one settles in gently
+                    // (decelerating) with a slight scale, since the two geometries
+                    // do not interpolate.
+                    AnimatedContent(
+                        targetState = config.floatingNav,
+                        transitionSpec = {
+                            val enter = fadeIn(tween(250, easing = Motion.EmphasizedDecelerate)) +
+                                scaleIn(initialScale = 0.96f, animationSpec = tween(250, easing = Motion.EmphasizedDecelerate))
+                            val exit = fadeOut(tween(120, easing = Motion.EmphasizedAccelerate)) +
+                                scaleOut(targetScale = 0.96f, animationSpec = tween(120, easing = Motion.EmphasizedAccelerate))
+                            (enter togetherWith exit).using(SizeTransform(clip = false))
+                        },
+                        label = "navMode",
+                    ) { floating ->
+                        if (floating) {
+                            FloatingNav(dest, onDest = { dest = it })
+                        } else {
+                            BottomNav(dest, onDest = { dest = it })
+                        }
+                    }
+                }
+            },
+        ) { pad ->
+            // Screen changes keep AZenith's push/pop language (upstream
+            // Transitions.kt) but leaner: the arriving tab still enters with a
+            // slide and a depth scale while the leaving one recedes in parallax,
+            // at 350ms instead of 450, a third of the width instead of half, and
+            // the scale rides on the entering screen only — one animated
+            // transform fewer per frame and a shorter overlap of both screens.
+            AnimatedContent(
+                targetState = dest,
+                modifier = Modifier,
+                transitionSpec = {
+                    val forward = initialState.ordinal < targetState.ordinal
+                    val enter = slideInHorizontally(
+                        animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
+                        initialOffsetX = { if (forward) it / 3 else -it / 6 },
+                    ) + scaleIn(
+                        animationSpec = tween(Motion.TabTransition, easing = Motion.ZenithDecelerate),
+                        initialScale = if (forward) 0.94f else 0.97f,
+                    ) + fadeIn(
+                        animationSpec = tween(Motion.TabTransition / 2, easing = Motion.EmphasizedAccelerate),
+                    )
+                    val exit = slideOutHorizontally(
+                        animationSpec = tween(Motion.TabTransition, easing = Motion.EmphasizedAccelerate),
+                        targetOffsetX = { if (forward) -it / 6 else it / 3 },
+                    ) + fadeOut(
+                        animationSpec = tween(Motion.TabTransition / 2, easing = Motion.EmphasizedAccelerate),
+                    )
+                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                },
+                label = "screen",
+            ) { d ->
+                when (d) {
+                    Dest.HOME -> HomeScreen(
+                        vm,
+                        onRecheckRoot = { vm.recheckRoot() },
+                        onOpenSupport = { subRoute = ROUTE_SUPPORT },
+                        pad,
+                    )
+                    Dest.TWEAKS -> TweaksScreen(
+                        vm,
+                        onOpenIpv6Check = { subRoute = ROUTE_IPV6_CHECK },
+                        pad,
+                    )
+                    Dest.MERGE -> MergeScreen(vm, onToggleMerge, pad)
+                    Dest.APPS -> AppsScreen(
+                        vm,
+                        onOpenApp = { subRoute = ROUTE_APP_PREFIX + it },
+                        pad,
+                    )
+                    Dest.SETTINGS -> SettingsScreen(
+                        vm,
+                        onOpenAbout = { subRoute = ROUTE_ABOUT },
+                        pad,
+                    )
+                }
+            }
+        }
+
+        // The dim over the receded tab — AZenith dims the covered screen for
+        // the whole life of the push; here it only ever shows during the slide,
+        // while the covering screen has not yet cleared the left half.
+        if (depth > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = 0.4f * depth }
+                    .background(MaterialTheme.colorScheme.scrim),
+            )
+        }
+
+        SubScreenStack(route = subRoute, vm = vm, onClose = onCloseSub)
+    }
+}
+
+/**
+ * The open sub-screen, pushed over the whole window. Keying [AnimatedContent]
+ * on the nullable route keeps the exiting screen alive for its whole slide-out
+ * while the closed state composes nothing, so no "last route" bookkeeping is
+ * needed. Each screen owns its window — opaque surface, its own top bar — and
+ * the motion is M3E all the way: the arriving screen comes from half the
+ * width with a 0.92 depth scale on the expressive default spatial spring, and
+ * the close whips out on the fast spatial spring with the effects fade
+ * covering the settle — the same springs `MotionScheme.expressive()` ships.
+ */
+@Composable
+private fun SubScreenStack(route: String?, vm: MainViewModel, onClose: () -> Unit) {
+    AnimatedContent(
+        targetState = route,
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            if (targetState != null) {
+                // Push: half-width travel and depth scale-up on the M3E default
+                // spatial spring — the arrival lands with the expressive settle
+                // instead of a timed curve; the empty closed layer just clears.
+                (slideInHorizontally(
+                    animationSpec = ExpressiveMotion.defaultSpatialSpec(),
+                    initialOffsetX = { it / 2 },
+                ) + scaleIn(
+                    animationSpec = ExpressiveMotion.defaultSpatialSpec(),
+                    initialScale = 0.92f,
+                ) + fadeIn(
+                    animationSpec = ExpressiveMotion.fastEffectsSpec(),
+                ))
+                    .togetherWith(fadeOut(tween(0)))
+                    .using(SizeTransform(clip = false))
+            } else {
+                // Pop (the close): the sub-screen whips out at the M3E fast
+                // spatial spring's 800 stiffness with a hair of overshoot, the
+                // critically damped fade already covering the settle as it
+                // lands, uncovering the untouched tab beneath it.
+                (fadeIn(tween(0)))
+                    .togetherWith(
+                        slideOutHorizontally(
+                            animationSpec = ExpressiveMotion.fastSpatialSpec(),
+                            targetOffsetX = { it / 2 },
+                        ) + scaleOut(
+                            animationSpec = ExpressiveMotion.fastSpatialSpec(),
+                            targetScale = 0.92f,
+                        ) + fadeOut(
+                            animationSpec = ExpressiveMotion.defaultEffectsSpec(),
+                        ),
+                    )
+                    .using(SizeTransform(clip = false))
+            }
+        },
+        label = "subScreen",
+    ) { r ->
+        if (r != null) {
+            when {
+                r == ROUTE_ABOUT -> AboutScreen(onBack = onClose)
+                r == ROUTE_SUPPORT -> SupportScreen(onBack = onClose)
+                r == ROUTE_IPV6_CHECK -> Ipv6CheckScreen(vm, onBack = onClose)
+                r.startsWith(ROUTE_APP_PREFIX) -> AppDetailScreen(vm, r.removePrefix(ROUTE_APP_PREFIX), onBack = onClose)
+            }
+        }
+    }
+}
+
+/** The fixed M3E navigation bar — the app's default look. */
+@Composable
+private fun BottomNav(dest: Dest, onDest: (Dest) -> Unit) {
+    ShortNavigationBar {
+        Dest.entries.forEach { d ->
+            ShortNavigationBarItem(
+                selected = d == dest,
+                onClick = { onDest(d) },
+                icon = { Icon(painterResource(d.icon), contentDescription = null) },
+                label = { Text(stringResource(d.label)) },
+            )
+        }
+    }
+}
+
+/**
+ * The floating navigation bar, restyled after AZenith's floating bar: a
+ * stadium surface on `surfaceContainer` that hugs its own tabs instead of
+ * filling the window — icon-only pills at rest, the selected pill filling
+ * with the primary color and opening its label beside the icon — lifted by
+ * an 8dp shadow and kept clear of the gesture area. It holds a fixed
+ * position at the bottom through every scroll, the way the WebUI's does now.
+ */
+@Composable
+private fun FloatingNav(dest: Dest, onDest: (Dest) -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(vertical = 20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(percent = 50),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 8.dp,
+            modifier = Modifier
+                .wrapContentWidth()
+                .widthIn(max = 600.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Dest.entries.forEach { d ->
+                    FloatingNavItem(
+                        d = d,
+                        selected = d == dest,
+                        onClick = { onDest(d) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One AZenith-style nav pill: a 48dp stadium that fills with the primary
+ * color when selected and opens its label beside the icon. A press squishes
+ * it to 95% and the selection settles at 110%, both with the same
+ * medium-bouncy spring and without a ripple, so the shape's own motion is
+ * the whole feedback.
+ */
+@Composable
+private fun FloatingNavItem(
+    d: Dest,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(d.label)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "navPressScale",
+    )
+    val selectionScale by animateFloatAsState(
+        targetValue = if (selected) 1.1f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "navSelectionScale",
+    )
+    val container by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        animationSpec = tween(320, easing = Motion.Emphasized),
+        label = "navContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(320, easing = Motion.Emphasized),
+        label = "navContent",
+    )
+    Row(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = pressScale * selectionScale
+                scaleY = pressScale * selectionScale
+            }
+            .height(48.dp)
+            .defaultMinSize(minWidth = 48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(container)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(
+            painter = painterResource(d.icon),
+            contentDescription = label,
+            tint = content,
+            modifier = Modifier.size(24.dp),
+        )
+        AnimatedVisibility(
+            visible = selected,
+            enter = fadeIn(tween(Motion.DurationShort4)) +
+                expandHorizontally(
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                    expandFrom = Alignment.Start,
+                ),
+            exit = fadeOut(tween(Motion.DurationShort4)) +
+                shrinkHorizontally(
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                    shrinkTowards = Alignment.Start,
+                ),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = content,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 120.dp),
+            )
+        }
+    }
+}

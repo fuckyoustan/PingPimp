@@ -1,1 +1,264 @@
-cGFja2FnZSBvcmcucGluZ3BpbXAudWkKCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbi5BbmltYXRlZENvbnRlbnQKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLkFuaW1hdGVkVmlzaWJpbGl0eQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5hbmltYXRpb24uZmFkZUluCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbi5mYWRlT3V0CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbi5zY2FsZUluCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbi5zY2FsZU91dAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmJhY2tncm91bmQKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuQ29sdW1uCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LlJvdwppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5TcGFjZXIKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuZmlsbE1heFdpZHRoCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LmhlaWdodAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5wYWRkaW5nCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LnNpemUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQud2lkdGgKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXp5LkxhenlDb2x1bW4KaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5zaGFwZS5Sb3VuZGVkQ29ybmVyU2hhcGUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLkJ1dHRvbgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5tYXRlcmlhbDMuQ2lyY3VsYXJQcm9ncmVzc0luZGljYXRvcgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5tYXRlcmlhbDMuSWNvbgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5tYXRlcmlhbDMuTWF0ZXJpYWxUaGVtZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5tYXRlcmlhbDMuVGV4dAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLkNvbXBvc2FibGUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UucnVudGltZS5jb2xsZWN0QXNTdGF0ZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLmdldFZhbHVlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLkFsaWdubWVudAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5Nb2RpZmllcgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5kcmF3LmNsaXAKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkucmVzLnBhaW50ZXJSZXNvdXJjZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5yZXMuc3RyaW5nUmVzb3VyY2UKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkudGV4dC5mb250LkZvbnRXZWlnaHQKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkudGV4dC5zdHlsZS5UZXh0T3ZlcmZsb3cKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkudW5pdC5kcAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS51bml0LnNwCmltcG9ydCBvcmcucGluZ3BpbXAuSXB2NkNoZWNrUGhhc2UKaW1wb3J0IG9yZy5waW5ncGltcC5NYWluVmlld01vZGVsCmltcG9ydCBvcmcucGluZ3BpbXAuUgppbXBvcnQgb3JnLnBpbmdwaW1wLnR3ZWFrcy5JcHY2Q2hlY2tSZXN1bHQKCi8qKgogKiBUaGUgSVB2NiBjaGVjayBzdWItc2NyZWVuLCBvcGVuZWQgZnJvbSB0aGUgVHdlYWtzIHRhYiB0aGUgc2FtZSB3YXkgU2V0dGluZ3MKICogb3BlbnMgQWJvdXQgYW5kIEhvbWUgb3BlbnMgU3VwcG9ydDogb25lIHJvdyBpbiB0aGUgSVB2NiBjYXJkIHB1c2hlcyB0aGlzCiAqIHdpbmRvdyBvdmVyIHRoZSB3aG9sZSBzY3JlZW4uIEl0IGNhcnJpZXMgd2hhdCB1c2VkIHRvIHNpdCBpbmxpbmUgb24gdGhlCiAqIHRhYiDigJQgdGhlIEFaZW5pdGgtc3R5bGUgZGlhZ25vc3RpY3MgY2FyZCAodGhlIGxlYWRpbmcgaWNvbiBzd2FwcyB3aGlsZSB0aGUKICogbmF0aXZlIHNjYW4gcnVucywgYSBzcGlubmVyIHNwcmluZ3MgaW4gYmVzaWRlIHRoZSBoZWFkbGluZSwgdGhlIHN0YXR1cwogKiBsaW5lIGFuaW1hdGVzIGJldHdlZW4gdGhlIGlkbGUgaGludCBhbmQgdGhlIHZlcmRpY3QsIG9uZSBmdWxsLXdpZHRoIGJ1dHRvbgogKiBzdGFydHMgdGhlIGNoZWNrKSDigJQgcGx1cyB0aGUgY2hlY2suc2ggc2VjdGlvbnMgYXMgcmVzdWx0IHJvd3MgYmVsb3cgaXQsCiAqIHdoaWNoIGEgdGFiIGNvdWxkIG5ldmVyIGFmZm9yZC4gVGhlIGxhc3QgZmluaXNoZWQgcmVzdWx0IHN0YXlzIG9uIHNjcmVlbgogKiB3aGlsZSBhIHJlLXJ1biBpcyBpbiBmbGlnaHQsIHRoZSB3YXkgQVplbml0aCdzIGRpYWdub3N0aWNzIGNvbnNvbGUga2VlcHMKICogaXRzIGhpc3RvcnkgcmVhZGFibGUgZHVyaW5nIGEgc2Nhbi4KICovCkBDb21wb3NhYmxlCmZ1biBJcHY2Q2hlY2tTY3JlZW4odm06IE1haW5WaWV3TW9kZWwsIG9uQmFjazogKCkgLT4gVW5pdCkgewogICAgdmFsIHN0YXRlIGJ5IHZtLmlwdjZDaGVjay5jb2xsZWN0QXNTdGF0ZSgpCiAgICAvLyBBIGxvY2FsIHNuYXBzaG90OiBgc3RhdGVgIGlzIGEgZGVsZWdhdGVkIHByb3BlcnR5LCBzbyBzbWFydCBjYXN0cyBvbgogICAgLy8gYHN0YXRlLnJlc3VsdGAgd291bGQgbm90IGhvbGQ7IHRoZSBlbmdpbmUgcGFyc2VycyB1c2UgdGhlIHNhbWUgcGF0dGVybi4KICAgIHZhbCByZXN1bHQgPSBzdGF0ZS5yZXN1bHQKICAgIFN1YlNjcmVlblNjYWZmb2xkKAogICAgICAgIHRpdGxlID0gc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcuaXB2Nl9jaGVjayksCiAgICAgICAgb25CYWNrID0gb25CYWNrLAogICAgKSB7IHBhZCAtPgogICAgICAgIExhenlDb2x1bW4oY29udGVudFBhZGRpbmcgPSBjb250ZW50UGFkZGluZyhwYWQpKSB7CiAgICAgICAgICAgIGl0ZW0gewogICAgICAgICAgICAgICAgSXB2NkRpYWdub3N0aWNzQ2FyZCgKICAgICAgICAgICAgICAgICAgICBwaGFzZSA9IHN0YXRlLnBoYXNlLAogICAgICAgICAgICAgICAgICAgIHJlc3VsdCA9IHJlc3VsdCwKICAgICAgICAgICAgICAgICAgICBvblJ1biA9IHsgdm0ucnVuSXB2NkNoZWNrKCkgfSwKICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgfQogICAgICAgICAgICAvLyBPbmx5IGEgZmluaXNoZWQgcnVuIGhhcyBsaW5lczsgSURMRSBzaG93cyB0aGUgY2FyZCBhbG9uZSBhbmQKICAgICAgICAgICAgLy8gUlVOTklORyBrZWVwcyB0aGUgcHJldmlvdXMgdmVyZGljdCB1bmRlciB0aGUgYnV0dG9uLCBleGFjdGx5CiAgICAgICAgICAgIC8vIGxpa2UgdGhlIGNvbnNvbGUgQVplbml0aCBsZWF2ZXMgb24gc2NyZWVuIG1pZC1zY2FuLgogICAgICAgICAgICBpZiAocmVzdWx0ICE9IG51bGwpIHsKICAgICAgICAgICAgICAgIGl0ZW0geyBJcHY2UmVzdWx0Q2FyZChyZXN1bHQpIH0KICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KfQoKLyogLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIERpYWdub3N0aWNzIGNhcmQgKi8KCi8qKgogKiBBWmVuaXRoJ3Mgc3RhbmRieS1jaGFyZ2UgY29tcGF0aWJpbGl0eSBjaGVjayBjYXJkLCBpbiBQaW5nUGltcCdzIGRlc2lnbgogKiBsYW5ndWFnZTogdGhlIGxlYWRpbmcgaWNvbiBzd2FwcyB3aGlsZSB0aGUgc2NhbiBydW5zLCBhIHNwaW5uZXIgc3ByaW5ncyBpbgogKiBiZXNpZGUgdGhlIGhlYWRsaW5lLCB0aGUgc3RhdHVzIGxpbmUgYmVsb3cgdGhlIHRpdGxlIGFuaW1hdGVzIGJldHdlZW4gdGhlCiAqIGlkbGUgaGludCBhbmQgdGhlIHZlcmRpY3QsIGFuZCBvbmUgZnVsbC13aWR0aCBidXR0b24gc3RhcnRzIHRoZSBjaGVjay4KICovCkBDb21wb3NhYmxlCnByaXZhdGUgZnVuIElwdjZEaWFnbm9zdGljc0NhcmQocGhhc2U6IElwdjZDaGVja1BoYXNlLCByZXN1bHQ6IElwdjZDaGVja1Jlc3VsdD8sIG9uUnVuOiAoKSAtPiBVbml0KSB7CiAgICB2YWwgcnVubmluZyA9IHBoYXNlID09IElwdjZDaGVja1BoYXNlLlJVTk5JTkcKICAgIENvbHVtbigKICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyCiAgICAgICAgICAgIC5wYWRkaW5nKGhvcml6b250YWwgPSBTY3JlZW5NYXJnaW4pCiAgICAgICAgICAgIC5maWxsTWF4V2lkdGgoKQogICAgICAgICAgICAuY2xpcChSb3VuZGVkQ29ybmVyU2hhcGUoMjguZHApKQogICAgICAgICAgICAuYmFja2dyb3VuZChNYXRlcmlhbFRoZW1lLmNvbG9yU2NoZW1lLnN1cmZhY2VDb250YWluZXIpCiAgICAgICAgICAgIC5wYWRkaW5nKDE2LmRwKSwKICAgICkgewogICAgICAgIFJvdygKICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllci5maWxsTWF4V2lkdGgoKSwKICAgICAgICAgICAgdmVydGljYWxBbGlnbm1lbnQgPSBBbGlnbm1lbnQuQ2VudGVyVmVydGljYWxseSwKICAgICAgICApIHsKICAgICAgICAgICAgLy8gVGhlIGdsb2JlIHRyYWRlcyBwbGFjZXMgd2l0aCB0aGUgcmVmcmVzaCBnbHlwaCB3aGlsZSB0aGUKICAgICAgICAgICAgLy8gbmF0aXZlIGRpYWdub3N0aWMgcnVucyAtIEFaZW5pdGggc3dhcHMgaXRzIHNjYW4gaWNvbiB0aGUgc2FtZQogICAgICAgICAgICAvLyB3YXksIHNvICJzb21ldGhpbmcgaXMgYmVpbmcgZG9uZSIgaXMgdmlzaWJsZSB3aXRob3V0IHRoZSByaW5nLgogICAgICAgICAgICBBbmltYXRlZENvbnRlbnQodGFyZ2V0U3RhdGUgPSBydW5uaW5nLCBsYWJlbCA9ICJpcHY2Q2hlY2tJY29uIikgeyBidXN5IC0+CiAgICAgICAgICAgICAgICBPcHRpb25JY29uKGljb24gPSBpZiAoYnVzeSkgUi5kcmF3YWJsZS5pY19yZWZyZXNoIGVsc2UgUi5kcmF3YWJsZS5pY19nbG9iZSkKICAgICAgICAgICAgfQogICAgICAgICAgICBTcGFjZXIobW9kaWZpZXIgPSBNb2RpZmllci53aWR0aCgxMi5kcCkpCiAgICAgICAgICAgIENvbHVtbihtb2RpZmllciA9IE1vZGlmaWVyLndlaWdodCgxZikpIHsKICAgICAgICAgICAgICAgIFRleHQoCiAgICAgICAgICAgICAgICAgICAgdGV4dCA9IHN0cmluZ1Jlc291cmNlKGlmIChydW5uaW5nKSBSLnN0cmluZy5pcHY2X2NoZWNrX3J1bm5pbmcgZWxzZSBSLnN0cmluZy5pcHY2X2NoZWNrKSwKICAgICAgICAgICAgICAgICAgICBmb250U2l6ZSA9IDE2LnNwLAogICAgICAgICAgICAgICAgICAgIGZvbnRXZWlnaHQgPSBGb250V2VpZ2h0Lk1lZGl1bSwKICAgICAgICAgICAgICAgICAgICBjb2xvciA9IE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUub25TdXJmYWNlLAogICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgdmFsIHZlcmRpY3QgPSBpcHY2VmVyZGljdChyZXN1bHQpCiAgICAgICAgICAgICAgICAvLyBJZGxlOiB0aGUgdHdvLWxpbmUgaGludC4gRG9uZTogdGhlIHZlcmRpY3QsIGNvbG9yZWQgYnkKICAgICAgICAgICAgICAgIC8vIG91dGNvbWUgKHByaW1hcnkgZm9yIGEgd29ya2luZyBJUHY2LCBlcnJvciBvdGhlcndpc2UpLgogICAgICAgICAgICAgICAgQW5pbWF0ZWRDb250ZW50KHRhcmdldFN0YXRlID0gdmVyZGljdCwgbGFiZWwgPSAiaXB2NkNoZWNrU3RhdHVzIikgeyB2IC0+CiAgICAgICAgICAgICAgICAgICAgVGV4dCgKICAgICAgICAgICAgICAgICAgICAgICAgdGV4dCA9IHY/LnRleHQgPzogc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcuaXB2Nl9jaGVja19kZXNjKSwKICAgICAgICAgICAgICAgICAgICAgICAgZm9udFNpemUgPSAxMy5zcCwKICAgICAgICAgICAgICAgICAgICAgICAgbGluZUhlaWdodCA9IDE4LnNwLAogICAgICAgICAgICAgICAgICAgICAgICBjb2xvciA9IHY/LmNvbG9yID86IE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUub25TdXJmYWNlVmFyaWFudCwKICAgICAgICAgICAgICAgICAgICAgICAgbWF4TGluZXMgPSAyLAogICAgICAgICAgICAgICAgICAgICAgICBvdmVyZmxvdyA9IFRleHRPdmVyZmxvdy5FbGxpcHNpcywKICAgICAgICAgICAgICAgICAgICApCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgQW5pbWF0ZWRWaXNpYmlsaXR5KAogICAgICAgICAgICAgICAgdmlzaWJsZSA9IHJ1bm5pbmcsCiAgICAgICAgICAgICAgICBlbnRlciA9IGZhZGVJbigpICsgc2NhbGVJbigpLAogICAgICAgICAgICAgICAgZXhpdCA9IGZhZGVPdXQoKSArIHNjYWxlT3V0KCksCiAgICAgICAgICAgICkgewogICAgICAgICAgICAgICAgQ2lyY3VsYXJQcm9ncmVzc0luZGljYXRvcigKICAgICAgICAgICAgICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyLnNpemUoMjguZHApLAogICAgICAgICAgICAgICAgICAgIHN0cm9rZVdpZHRoID0gMy5kcCwKICAgICAgICAgICAgICAgICAgICBjb2xvciA9IE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUucHJpbWFyeSwKICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICBTcGFjZXIobW9kaWZpZXIgPSBNb2RpZmllci5oZWlnaHQoMTQuZHApKQogICAgICAgIEJ1dHRvbigKICAgICAgICAgICAgb25DbGljayA9IG9uUnVuLAogICAgICAgICAgICBlbmFibGVkID0gIXJ1bm5pbmcsCiAgICAgICAgICAgIHNoYXBlID0gUm91bmRlZENvcm5lclNoYXBlKDE2LmRwKSwKICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllci5maWxsTWF4V2lkdGgoKSwKICAgICAgICApIHsKICAgICAgICAgICAgSWNvbihwYWludGVyUmVzb3VyY2UoUi5kcmF3YWJsZS5pY19zZWFyY2gpLCBjb250ZW50RGVzY3JpcHRpb24gPSBudWxsKQogICAgICAgICAgICBTcGFjZXIobW9kaWZpZXIgPSBNb2RpZmllci53aWR0aCg4LmRwKSkKICAgICAgICAgICAgVGV4dChzdHJpbmdSZXNvdXJjZShSLnN0cmluZy5pcHY2X2NoZWNrX3J1bikpCiAgICAgICAgfQogICAgfQp9CgovKiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0gUmVzdWx0IHJvd3MgKi8KCi8qKgogKiBUaGUgZm91ciBjaGVjay5zaCBzZWN0aW9ucyBhcyBncm91cGVkIHJvd3M6IG9uZSBsaW5lIHBlciBrZXJuZWwsIGFkZHJlc3MsCiAqIGdhdGV3YXkgYW5kIHJlYWNoYWJpbGl0eSBmYWN0LCBlYWNoIHdpdGggaXRzIG93biBwYXNzL3dhcm4vZmFpbCBnbHlwaCBpbgogKiB0aGUgbGVhZGluZyBzbG90IOKAlCBBWmVuaXRoJ3Mgbm9kZSBsaXN0LCBhcHBsaWVkIHRvIGRpYWdub3N0aWNzLgogKi8KQENvbXBvc2FibGUKcHJpdmF0ZSBmdW4gSXB2NlJlc3VsdENhcmQocmVzdWx0OiBJcHY2Q2hlY2tSZXN1bHQpIHsKICAgIHZhbCBsaW5lcyA9IGlwdjZDaGVja0xpbmVzKHJlc3VsdCkKICAgIEdyb3VwZWRDYXJkKAogICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIucGFkZGluZyh0b3AgPSBDYXJkR2FwLCBzdGFydCA9IFNjcmVlbk1hcmdpbiwgZW5kID0gU2NyZWVuTWFyZ2luKSwKICAgICAgICByb3dzID0gbGluZXMubWFwIHsgKHN0YXR1cywgdGV4dCkgLT4KICAgICAgICAgICAgeyBJcHY2Q2hlY2tSb3coc3RhdHVzLCB0ZXh0KSB9CiAgICAgICAgfSwKICAgICkKfQoKQENvbXBvc2FibGUKcHJpdmF0ZSBmdW4gSXB2NkNoZWNrUm93KHN0YXR1czogSXB2NkxpbmVTdGF0dXMsIHRleHQ6IFN0cmluZykgewogICAgdmFsIChpY29uLCB0aW50KSA9IHdoZW4gKHN0YXR1cykgewogICAgICAgIElwdjZMaW5lU3RhdHVzLk9LIC0+IFIuZHJhd2FibGUuaWNfY2hlY2sgdG8gTWF0ZXJpYWxUaGVtZS5jb2xvclNjaGVtZS5wcmltYXJ5CiAgICAgICAgSXB2NkxpbmVTdGF0dXMuV0FSTiAtPiBSLmRyYXdhYmxlLmljX2luZm8gdG8gTWF0ZXJpYWxUaGVtZS5jb2xvclNjaGVtZS5vblN1cmZhY2VWYXJpYW50CiAgICAgICAgSXB2NkxpbmVTdGF0dXMuRkFJTCAtPiBSLmRyYXdhYmxlLmljX2Nsb3NlIHRvIE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUuZXJyb3IKICAgIH0KICAgIEdyb3VwZWRSb3coCiAgICAgICAgbGVhZGluZ0NvbnRlbnQgPSB7IE9wdGlvbkljb24oaWNvbiA9IGljb24sIHRpbnQgPSB0aW50KSB9LAogICAgICAgIGhlYWRsaW5lQ29udGVudCA9IHsKICAgICAgICAgICAgVGV4dCgKICAgICAgICAgICAgICAgIHRleHQgPSB0ZXh0LAogICAgICAgICAgICAgICAgZm9udFNpemUgPSAxNC5zcCwKICAgICAgICAgICAgICAgIGxpbmVIZWlnaHQgPSAxOS5zcCwKICAgICAgICAgICAgICAgIGNvbG9yID0gTWF0ZXJpYWxUaGVtZS5jb2xvclNjaGVtZS5vblN1cmZhY2UsCiAgICAgICAgICAgICkKICAgICAgICB9LAogICAgKQp9CgovKiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIFZlcmRpY3QgKi8KCi8qKiBUaGUgdmVyZGljdCBsaW5lIHVuZGVyIHRoZSBjYXJkIHRpdGxlLCBvciBudWxsIHdoaWxlIGlkbGUvcnVubmluZy4gKi8KcHJpdmF0ZSBkYXRhIGNsYXNzIElwdjZWZXJkaWN0KHZhbCB0ZXh0OiBTdHJpbmcsIHZhbCBjb2xvcjogYW5kcm9pZHguY29tcG9zZS51aS5ncmFwaGljcy5Db2xvcikKCkBDb21wb3NhYmxlCnByaXZhdGUgZnVuIGlwdjZWZXJkaWN0KHJlc3VsdDogSXB2NkNoZWNrUmVzdWx0Pyk6IElwdjZWZXJkaWN0PyB7CiAgICBpZiAocmVzdWx0ID09IG51bGwpIHJldHVybiBudWxsCiAgICAvLyBMb2NhbHMgaW5zdGVhZCBvZiBgd2hlbmAgY29uZGl0aW9ucyBvbiByZXN1bHQucGluZy9yZXN1bHQua2VybmVsOiB0aGUKICAgIC8vIHNhbWUgYnVsbGV0cHJvb2Ygc21hcnQtY2FzdCBwYXR0ZXJuIHRoZSBlbmdpbmUncyBwYXJzZXJzIHVzZS4KICAgIHZhbCBwaW5nID0gcmVzdWx0LnBpbmcKICAgIHZhbCBrZXJuZWwgPSByZXN1bHQua2VybmVsCiAgICB2YWwgZXJyb3IgPSBNYXRlcmlhbFRoZW1lLmNvbG9yU2NoZW1lLmVycm9yCiAgICB2YWwgcHJpbWFyeSA9IE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUucHJpbWFyeQogICAgcmV0dXJuIHdoZW4gewogICAgICAgIHBpbmcgIT0gbnVsbCAtPiBJcHY2VmVyZGljdChzdHJpbmdSZXNvdXJjZShSLnN0cmluZy5pcHY2X2NoZWNrX3JlYWR5LCBwaW5nLmZpcnN0KSwgcHJpbWFyeSkKICAgICAgICBrZXJuZWwgPT0gSXB2NkNoZWNrUmVzdWx0Lktlcm5lbC5NSVNTSU5HIC0+IElwdjZWZXJkaWN0KHN0cmluZ1Jlc291cmNlKFIuc3RyaW5nLmlwdjZfY2hlY2tfdW5zdXBwb3J0ZWQpLCBlcnJvcikKICAgICAgICBrZXJuZWwgPT0gSXB2NkNoZWNrUmVzdWx0Lktlcm5lbC5OQVRJVkVfRkFJTCAtPiBJcHY2VmVyZGljdChzdHJpbmdSZXNvdXJjZShSLnN0cmluZy5pcHY2X2NoZWNrX25hdGl2ZV9mYWlsKSwgZXJyb3IpCiAgICAgICAga2VybmVsID09IElwdjZDaGVja1Jlc3VsdC5LZXJuZWwuRElTQUJMRUQgLT4gSXB2NlZlcmRpY3Qoc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcuaXB2Nl9jaGVja19kaXNhYmxlZCksIGVycm9yKQogICAgICAgIGVsc2UgLT4gSXB2NlZlcmRpY3Qoc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcuaXB2Nl9jaGVja19kb3duKSwgZXJyb3IpCiAgICB9Cn0KCi8qKiBTdGF0dXMgb2Ygb25lIHJlc3VsdCBsaW5lOiBhIHBhc3MsIGEgd2FybmluZywgb3IgYSBmYWlsdXJlLiAqLwpwcml2YXRlIGVudW0gY2xhc3MgSXB2NkxpbmVTdGF0dXMgeyBPSywgV0FSTiwgRkFJTCB9CgovKioKICogVGhlIGZvdXIgY2hlY2suc2ggc2VjdGlvbnMgYXMgbG9jYWxpemVkIGxpbmVzICh0aGUgbmF0aXZlIHNpZGUgcmVwb3J0cwogKiBtYWNoaW5lLXJlYWRhYmxlIGZhY3RzKS4gQSBtaXNzaW5nIGtlcm5lbCBvciBhIGRlYWQgZW5naW5lIHN0b3BzIHRoZSBsaXN0CiAqIHJpZ2h0IHRoZXJlLCBleGFjdGx5IGxpa2UgdGhlIHNjcmlwdCdzIGVhcmx5IGV4aXQ6IHRoZSByZW1haW5pbmcgc2VjdGlvbnMKICogY2Fubm90IHNheSBhbnl0aGluZyBiZXlvbmQgaXQuCiAqLwpAQ29tcG9zYWJsZQpwcml2YXRlIGZ1biBpcHY2Q2hlY2tMaW5lcyhyZXN1bHQ6IElwdjZDaGVja1Jlc3VsdCk6IExpc3Q8UGFpcjxJcHY2TGluZVN0YXR1cywgU3RyaW5nPj4gewogICAgdmFsIGxpbmVzID0gbXV0YWJsZUxpc3RPZjxQYWlyPElwdjZMaW5lU3RhdHVzLCBTdHJpbmc+PigpCiAgICB3aGVuIChyZXN1bHQua2VybmVsKSB7CiAgICAgICAgSXB2NkNoZWNrUmVzdWx0Lktlcm5lbC5PSyAtPiBsaW5lcyArPSBJcHY2TGluZVN0YXR1cy5PSyB0byBzdHJpbmdSZXNvdXJjZShSLnN0cmluZy5pcHY2X2NoZWNrX2tlcm5lbF9vaykKICAgICAgICBJcHY2Q2hlY2tSZXN1bHQuS2VybmVsLkRJU0FCTEVEIC0+IGxpbmVzICs9IElwdjZMaW5lU3RhdHVzLldBUk4gdG8gc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcuaXB2Nl9jaGVja19rZXJuZWxfZGlzYWJsZWQpCiAgICAgICAgSXB2NkNoZWNrUmVzdWx0Lktlcm5lbC5NSVNTSU5HIC0+IHsKICAgICAgICAgICAgbGluZXMgKz0gSXB2NkxpbmVTdGF0dXMuRkFJTCB0byBzdHJpbmdSZXNvdXJjZShSLnN0cmluZy5pcHY2X2NoZWNrX2tlcm5lbF9taXNzaW5nKQogICAgICAgICAgICByZXR1cm4gbGluZXMKICAgICAgICB9CiAgICAgICAgSXB2NkNoZWNrUmVzdWx0Lktlcm5lbC5OQVRJVkVfRkFJTCAtPiB7CiAgICAgICAgICAgIGxpbmVzICs9IElwdjZMaW5lU3RhdHVzLkZBSUwgdG8gc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcuaXB2Nl9jaGVja19uYXRpdmVfZmFpbCkKICAgICAgICAgICAgcmV0dXJuIGxpbmVzCiAgICAgICAgfQogICAgfQogICAgaWYgKHJlc3VsdC5hZGRyZXNzZXMuaXNFbXB0eSgpKSB7CiAgICAgICAgbGluZXMgKz0gSXB2NkxpbmVTdGF0dXMuRkFJTCB0byBzdHJpbmdSZXNvdXJjZShSLnN0cmluZy5pcHY2X2NoZWNrX2FkZHJfbm9uZSkKICAgIH0gZWxzZSB7CiAgICAgICAgcmVzdWx0LmFkZHJlc3Nlcy5mb3JFYWNoIHsgKGlwLCBpZmFjZSkgLT4KICAgICAgICAgICAgbGluZXMgKz0gSXB2NkxpbmVTdGF0dXMuT0sgdG8gc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcuaXB2Nl9jaGVja19hZGRyLCBpcCwgaWZhY2UpCiAgICAgICAgfQogICAgfQogICAgdmFsIGdhdGV3YXkgPSByZXN1bHQuZ2F0ZXdheQogICAgbGluZXMgKz0gaWYgKGdhdGV3YXkgIT0gbnVsbCkgewogICAgICAgIElwdjZMaW5lU3RhdHVzLk9LIHRvIHN0cmluZ1Jlc291cmNlKFIuc3RyaW5nLmlwdjZfY2hlY2tfZ3csIGdhdGV3YXkpCiAgICB9IGVsc2UgewogICAgICAgIElwdjZMaW5lU3RhdHVzLkZBSUwgdG8gc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcuaXB2Nl9jaGVja19nd19ub25lKQogICAgfQogICAgdmFsIHBpbmcgPSByZXN1bHQucGluZwogICAgbGluZXMgKz0gaWYgKHBpbmcgIT0gbnVsbCkgewogICAgICAgIElwdjZMaW5lU3RhdHVzLk9LIHRvIHN0cmluZ1Jlc291cmNlKFIuc3RyaW5nLmlwdjZfY2hlY2tfcGluZywgcGluZy5maXJzdCwgcGluZy5zZWNvbmQpCiAgICB9IGVsc2UgewogICAgICAgIElwdjZMaW5lU3RhdHVzLkZBSUwgdG8gc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcuaXB2Nl9jaGVja19waW5nX25vbmUpCiAgICB9CiAgICByZXR1cm4gbGluZXMKfQo=
+package org.pingpimp.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.pingpimp.Ipv6CheckPhase
+import org.pingpimp.MainViewModel
+import org.pingpimp.R
+import org.pingpimp.tweaks.Ipv6CheckResult
+
+/**
+ * The IPv6 check sub-screen, opened from the Tweaks tab the same way Settings
+ * opens About and Home opens Support: one row in the IPv6 card pushes this
+ * window over the whole screen. It carries what used to sit inline on the
+ * tab — the AZenith-style diagnostics card (the leading icon swaps while the
+ * native scan runs, a spinner springs in beside the headline, the status
+ * line animates between the idle hint and the verdict, one full-width button
+ * starts the check) — plus the check.sh sections as result rows below it,
+ * which a tab could never afford. The last finished result stays on screen
+ * while a re-run is in flight, the way AZenith's diagnostics console keeps
+ * its history readable during a scan.
+ */
+@Composable
+fun Ipv6CheckScreen(vm: MainViewModel, onBack: () -> Unit) {
+    val state by vm.ipv6Check.collectAsState()
+    // A local snapshot: `state` is a delegated property, so smart casts on
+    // `state.result` would not hold; the engine parsers use the same pattern.
+    val result = state.result
+    SubScreenScaffold(
+        title = stringResource(R.string.ipv6_check),
+        onBack = onBack,
+    ) { pad ->
+        LazyColumn(contentPadding = contentPadding(pad)) {
+            item {
+                Ipv6DiagnosticsCard(
+                    phase = state.phase,
+                    result = result,
+                    onRun = { vm.runIpv6Check() },
+                )
+            }
+            // Only a finished run has lines; IDLE shows the card alone and
+            // RUNNING keeps the previous verdict under the button, exactly
+            // like the console AZenith leaves on screen mid-scan.
+            if (result != null) {
+                item { Ipv6ResultCard(result) }
+            }
+        }
+    }
+}
+
+/* ------------------------------------------------------ Diagnostics card */
+
+/**
+ * AZenith's standby-charge compatibility check card, in PingPimp's design
+ * language: the leading icon swaps while the scan runs, a spinner springs in
+ * beside the headline, the status line below the title animates between the
+ * idle hint and the verdict, and one full-width button starts the check.
+ */
+@Composable
+private fun Ipv6DiagnosticsCard(phase: Ipv6CheckPhase, result: Ipv6CheckResult?, onRun: () -> Unit) {
+    val running = phase == Ipv6CheckPhase.RUNNING
+    Column(
+        modifier = Modifier
+            .padding(horizontal = ScreenMargin)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(16.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The globe trades places with the refresh glyph while the
+            // native diagnostic runs - AZenith swaps its scan icon the same
+            // way, so "something is being done" is visible without the ring.
+            AnimatedContent(targetState = running, label = "ipv6CheckIcon") { busy ->
+                OptionIcon(icon = if (busy) R.drawable.ic_refresh else R.drawable.ic_globe)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(if (running) R.string.ipv6_check_running else R.string.ipv6_check),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                val verdict = ipv6Verdict(result)
+                // Idle: the two-line hint. Done: the verdict, colored by
+                // outcome (primary for a working IPv6, error otherwise).
+                AnimatedContent(targetState = verdict, label = "ipv6CheckStatus") { v ->
+                    Text(
+                        text = v?.text ?: stringResource(R.string.ipv6_check_desc),
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = v?.color ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            AnimatedVisibility(
+                visible = running,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(28.dp),
+                    strokeWidth = 3.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        Button(
+            onClick = onRun,
+            enabled = !running,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(painterResource(R.drawable.ic_search), contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.ipv6_check_run))
+        }
+    }
+}
+
+/* --------------------------------------------------------- Result rows */
+
+/**
+ * The four check.sh sections as grouped rows: one line per kernel, address,
+ * gateway and reachability fact, each with its own pass/warn/fail glyph in
+ * the leading slot — AZenith's node list, applied to diagnostics.
+ */
+@Composable
+private fun Ipv6ResultCard(result: Ipv6CheckResult) {
+    val lines = ipv6CheckLines(result)
+    GroupedCard(
+        modifier = Modifier.padding(top = CardGap, start = ScreenMargin, end = ScreenMargin),
+        rows = lines.map { (status, text) ->
+            { Ipv6CheckRow(status, text) }
+        },
+    )
+}
+
+@Composable
+private fun Ipv6CheckRow(status: Ipv6LineStatus, text: String) {
+    val (icon, tint) = when (status) {
+        Ipv6LineStatus.OK -> R.drawable.ic_check to MaterialTheme.colorScheme.primary
+        Ipv6LineStatus.WARN -> R.drawable.ic_info to MaterialTheme.colorScheme.onSurfaceVariant
+        Ipv6LineStatus.FAIL -> R.drawable.ic_close to MaterialTheme.colorScheme.error
+    }
+    GroupedRow(
+        leadingContent = { OptionIcon(icon = icon, tint = tint) },
+        headlineContent = {
+            Text(
+                text = text,
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
+    )
+}
+
+/* ------------------------------------------------------------- Verdict */
+
+/** The verdict line under the card title, or null while idle/running. */
+private data class Ipv6Verdict(val text: String, val color: androidx.compose.ui.graphics.Color)
+
+@Composable
+private fun ipv6Verdict(result: Ipv6CheckResult?): Ipv6Verdict? {
+    if (result == null) return null
+    // Locals instead of `when` conditions on result.ping/result.kernel: the
+    // same bulletproof smart-cast pattern the engine's parsers use.
+    val ping = result.ping
+    val kernel = result.kernel
+    val error = MaterialTheme.colorScheme.error
+    val primary = MaterialTheme.colorScheme.primary
+    return when {
+        ping != null -> Ipv6Verdict(stringResource(R.string.ipv6_check_ready, ping.first), primary)
+        kernel == Ipv6CheckResult.Kernel.MISSING -> Ipv6Verdict(stringResource(R.string.ipv6_check_unsupported), error)
+        kernel == Ipv6CheckResult.Kernel.NATIVE_FAIL -> Ipv6Verdict(stringResource(R.string.ipv6_check_native_fail), error)
+        kernel == Ipv6CheckResult.Kernel.DISABLED -> Ipv6Verdict(stringResource(R.string.ipv6_check_disabled), error)
+        else -> Ipv6Verdict(stringResource(R.string.ipv6_check_down), error)
+    }
+}
+
+/** Status of one result line: a pass, a warning, or a failure. */
+private enum class Ipv6LineStatus { OK, WARN, FAIL }
+
+/**
+ * The four check.sh sections as localized lines (the native side reports
+ * machine-readable facts). A missing kernel or a dead engine stops the list
+ * right there, exactly like the script's early exit: the remaining sections
+ * cannot say anything beyond it.
+ */
+@Composable
+private fun ipv6CheckLines(result: Ipv6CheckResult): List<Pair<Ipv6LineStatus, String>> {
+    val lines = mutableListOf<Pair<Ipv6LineStatus, String>>()
+    when (result.kernel) {
+        Ipv6CheckResult.Kernel.OK -> lines += Ipv6LineStatus.OK to stringResource(R.string.ipv6_check_kernel_ok)
+        Ipv6CheckResult.Kernel.DISABLED -> lines += Ipv6LineStatus.WARN to stringResource(R.string.ipv6_check_kernel_disabled)
+        Ipv6CheckResult.Kernel.MISSING -> {
+            lines += Ipv6LineStatus.FAIL to stringResource(R.string.ipv6_check_kernel_missing)
+            return lines
+        }
+        Ipv6CheckResult.Kernel.NATIVE_FAIL -> {
+            lines += Ipv6LineStatus.FAIL to stringResource(R.string.ipv6_check_native_fail)
+            return lines
+        }
+    }
+    if (result.addresses.isEmpty()) {
+        lines += Ipv6LineStatus.FAIL to stringResource(R.string.ipv6_check_addr_none)
+    } else {
+        result.addresses.forEach { (ip, iface) ->
+            lines += Ipv6LineStatus.OK to stringResource(R.string.ipv6_check_addr, ip, iface)
+        }
+    }
+    val gateway = result.gateway
+    lines += if (gateway != null) {
+        Ipv6LineStatus.OK to stringResource(R.string.ipv6_check_gw, gateway)
+    } else {
+        Ipv6LineStatus.FAIL to stringResource(R.string.ipv6_check_gw_none)
+    }
+    val ping = result.ping
+    lines += if (ping != null) {
+        Ipv6LineStatus.OK to stringResource(R.string.ipv6_check_ping, ping.first, ping.second)
+    } else {
+        Ipv6LineStatus.FAIL to stringResource(R.string.ipv6_check_ping_none)
+    }
+    return lines
+}

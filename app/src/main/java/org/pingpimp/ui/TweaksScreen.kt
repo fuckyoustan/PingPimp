@@ -1,1 +1,329 @@
-cGFja2FnZSBvcmcucGluZ3BpbXAudWkKCmltcG9ydCBhbmRyb2lkeC5hbm5vdGF0aW9uLlN0cmluZ1JlcwppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxhenkuTGF6eUNvbHVtbgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5BcnJhbmdlbWVudAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5Db2x1bW4KaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuUGFkZGluZ1ZhbHVlcwppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5Sb3cKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuZmlsbE1heFdpZHRoCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LmhlaWdodAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5wYWRkaW5nCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ucmVtZW1iZXJTY3JvbGxTdGF0ZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLnNoYXBlLlJvdW5kZWRDb3JuZXJTaGFwZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLnZlcnRpY2FsU2Nyb2xsCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLm1hdGVyaWFsMy5CdXR0b24KaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLkljb24KaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLk1hdGVyaWFsVGhlbWUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLk1vZGFsQm90dG9tU2hlZXQKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLlRleHRGaWVsZAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5tYXRlcmlhbDMuVGV4dEZpZWxkRGVmYXVsdHMKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWwzLnJlbWVtYmVyTW9kYWxCb3R0b21TaGVldFN0YXRlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLm1hdGVyaWFsMy5UZXh0CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuQ29tcG9zYWJsZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLkxhdW5jaGVkRWZmZWN0CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuY29sbGVjdEFzU3RhdGUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UucnVudGltZS5nZXRWYWx1ZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLm11dGFibGVTdGF0ZU9mCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUucmVtZW1iZXIKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UucnVudGltZS5yZW1lbWJlckNvcm91dGluZVNjb3BlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuc2V0VmFsdWUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkuQWxpZ25tZW50CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLk1vZGlmaWVyCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLmdyYXBoaWNzLkNvbG9yCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLnJlcy5wYWludGVyUmVzb3VyY2UKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkucmVzLnN0cmluZ1Jlc291cmNlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLnRleHQuc3R5bGUuVGV4dE92ZXJmbG93CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLnVuaXQuZHAKaW1wb3J0IGtvdGxpbnguY29yb3V0aW5lcy5sYXVuY2gKaW1wb3J0IG9yZy5waW5ncGltcC5NYWluVmlld01vZGVsCmltcG9ydCBvcmcucGluZ3BpbXAuUgppbXBvcnQgb3JnLnBpbmdwaW1wLnR3ZWFrcy5EbnNQcm92aWRlcnMKaW1wb3J0IG9yZy5waW5ncGltcC50d2Vha3MuSXB2Nk1vZGUKaW1wb3J0IG9yZy5waW5ncGltcC50d2Vha3MuUHJlc2V0CmltcG9ydCBvcmcucGluZ3BpbXAudHdlYWtzLlRvZ2dsZQppbXBvcnQgb3JnLnBpbmdwaW1wLnR3ZWFrcy5Ud2Vha0NvbmZpZwoKQENvbXBvc2FibGUKZnVuIFR3ZWFrc1NjcmVlbih2bTogTWFpblZpZXdNb2RlbCwgb25PcGVuSXB2NkNoZWNrOiAoKSAtPiBVbml0LCBwYWQ6IFBhZGRpbmdWYWx1ZXMpIHsKICAgIHZhbCBjb25maWcgYnkgdm0uY29uZmlnLmNvbGxlY3RBc1N0YXRlKCkKICAgIHZhbCB0Y3AgYnkgdm0uYXZhaWxhYmxlVGNwLmNvbGxlY3RBc1N0YXRlKCkKICAgIHZhciBkbnNUYXJnZXQgYnkgcmVtZW1iZXIgeyBtdXRhYmxlU3RhdGVPZjxEbnNUYXJnZXQ/PihudWxsKSB9CgogICAgTGF1bmNoZWRFZmZlY3QoVW5pdCkgeyB2bS5lbnN1cmVUY3BMb2FkZWQoKSB9CgogICAgTGF6eUNvbHVtbihjb250ZW50UGFkZGluZyA9IGNvbnRlbnRQYWRkaW5nKHBhZCkpIHsKICAgICAgICAvLyBUaGUgdGFiIHJlYWRzIHRvcC1kb3duIGFzIGZvdXIgYmxvY2tzOiBTbWFydCBBdXRvIGZpcnN0IChpdCBnb3Zlcm5zCiAgICAgICAgLy8gZXZlcnl0aGluZyBiZWxvdyksIHRoZW4gdGhlIG5ldHdvcmsgdHJpbyDigJQgcHJlc2V0LCBUQ1AsIEROUyDigJQgaW4gb25lCiAgICAgICAgLy8gZ3JvdXBlZCBjYXJkLCB0aGVuIHRoZSBJUHY2IHNlY3Rpb24gKGEgY2hlY2sgcm93IHRoYXQgb3BlbnMgdGhlCiAgICAgICAgLy8gSVB2NiBjaGVjayBzdWItc2NyZWVuLCBwbHVzIHRoZSBPcHRpbWl6ZS9EaXNhYmxlIHBpY2tlciwgaXRzIG93bgogICAgICAgIC8vIGJsb2NrIGluc3RlYWQgb2YgdHdlYWsgcm93cyksIHRoZW4gdGhlIG1hbnVhbCBrZXJuZWwgdHdlYWtzLiBXaGlsZQogICAgICAgIC8vIFNtYXJ0IEF1dG8gaXMgb24gaXQgZHJpdmVzIHRoZSBwcmVzZXQgYW5kIFRDUCBpdHNlbGYsIHNvIHRob3NlIHR3bwogICAgICAgIC8vIHJvd3MgYXJlIGhpZGRlbiAobm90IGp1c3QgbG9ja2VkKSBhbmQgdGhlIGNhcmQgYmVjb21lcyB0aGUKICAgICAgICAvLyBwZXItbmV0d29yayBETlMgcGlja2VyLgogICAgICAgIGl0ZW0geyBTZWN0aW9uSGVhZGVyKFIuc3RyaW5nLnR3ZWFrc19hdXRvKSB9CiAgICAgICAgaXRlbSB7CiAgICAgICAgICAgIEdyb3VwZWRDYXJkKAogICAgICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllci5wYWRkaW5nKGhvcml6b250YWwgPSBTY3JlZW5NYXJnaW4pLAogICAgICAgICAgICAgICAgcm93cyA9IGxpc3RPZiB7CiAgICAgICAgICAgICAgICAgICAgU3dpdGNoUm93KAogICAgICAgICAgICAgICAgICAgICAgICBSLnN0cmluZy50d2Vha3NfYXV0bywKICAgICAgICAgICAgICAgICAgICAgICAgUi5zdHJpbmcudHdlYWtzX2F1dG9fZGVzYywKICAgICAgICAgICAgICAgICAgICAgICAgY29uZmlnLmF1dG9Nb2RlLAogICAgICAgICAgICAgICAgICAgICAgICBpY29uID0gUi5kcmF3YWJsZS5pY19zdGFyLAogICAgICAgICAgICAgICAgICAgICAgICBpbmZvID0gUi5zdHJpbmcudHdlYWtzX2F1dG9faW5mbywKICAgICAgICAgICAgICAgICAgICApIHsKICAgICAgICAgICAgICAgICAgICAgICAgdm0uc2V0QXV0b01vZGUoaXQpCiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgKQogICAgICAgIH0KCiAgICAgICAgaXRlbSB7IFNlY3Rpb25IZWFkZXIoaWYgKGNvbmZpZy5hdXRvTW9kZSkgUi5zdHJpbmcudHdlYWtzX2RucyBlbHNlIFIuc3RyaW5nLnR3ZWFrc19wcmVzZXQpIH0KICAgICAgICBpdGVtIHsKICAgICAgICAgICAgdmFsIHJvd3MgPSBtdXRhYmxlTGlzdE9mPEBDb21wb3NhYmxlICgpIC0+IFVuaXQ+KCkKICAgICAgICAgICAgaWYgKCFjb25maWcuYXV0b01vZGUpIHsKICAgICAgICAgICAgICAgIC8vIE1hbnVhbCBtb2RlOiB0aGUgcHJlc2V0IGFuZCBUQ1AgY29uZ2VzdGlvbiByb3dzIGFyZSB2aXNpYmxlCiAgICAgICAgICAgICAgICAvLyBhbmQgY2xpY2thYmxlOyBTbWFydCBBdXRvIGhpZGVzIHRoZW0gYW5kIHRha2VzIG92ZXIuCiAgICAgICAgICAgICAgICByb3dzICs9IHsKICAgICAgICAgICAgICAgICAgICBTaGVldExpc3RSb3coCiAgICAgICAgICAgICAgICAgICAgICAgIHRpdGxlID0gUi5zdHJpbmcudHdlYWtzX3ByZXNldCwKICAgICAgICAgICAgICAgICAgICAgICAgaWNvbiA9IFIuZHJhd2FibGUuaWNfdHVuZSwKICAgICAgICAgICAgICAgICAgICAgICAgY3VycmVudCA9IGNvbmZpZy5wcmVzZXQsCiAgICAgICAgICAgICAgICAgICAgICAgIGVudHJpZXMgPSBQcmVzZXQuZW50cmllcy5tYXAgeyBpdCB0byBzdHJpbmdSZXNvdXJjZShpdC5sYWJlbCgpKSB9LAogICAgICAgICAgICAgICAgICAgICAgICBvblBpY2sgPSB7IHZtLnNldFByZXNldChpdCkgfSwKICAgICAgICAgICAgICAgICAgICAgICAgZGVzY3JpcHRpb24gPSBSLnN0cmluZy50d2Vha3NfcHJlc2V0X2Rlc2MsCiAgICAgICAgICAgICAgICAgICAgICAgIGluZm8gPSBSLnN0cmluZy50d2Vha3NfcHJlc2V0X2luZm8sCiAgICAgICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgcm93cyArPSB7CiAgICAgICAgICAgICAgICAgICAgU2hlZXRMaXN0Um93KAogICAgICAgICAgICAgICAgICAgICAgICB0aXRsZSA9IFIuc3RyaW5nLnR3ZWFrc190Y3AsCiAgICAgICAgICAgICAgICAgICAgICAgIGljb24gPSBSLmRyYXdhYmxlLmljX2JvbHQsCiAgICAgICAgICAgICAgICAgICAgICAgIGN1cnJlbnQgPSBjb25maWcudGNwQWxnbywKICAgICAgICAgICAgICAgICAgICAgICAgZW50cmllcyA9IGJ1aWxkTGlzdCB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBhZGQoIiIgdG8gc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcudGNwX2tlcm5lbF9kZWZhdWx0KSkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHRjcC5mb3JFYWNoIHsgYWxnbyAtPiBhZGQoYWxnbyB0byBhbGdvKSB9CiAgICAgICAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICAgICAgIG9uUGljayA9IHsgdm0uc2V0VGNwKGl0KSB9LAogICAgICAgICAgICAgICAgICAgICAgICBkZXNjcmlwdGlvbiA9IFIuc3RyaW5nLnR3ZWFrc190Y3BfZGVzYywKICAgICAgICAgICAgICAgICAgICAgICAgaW5mbyA9IFIuc3RyaW5nLnR3ZWFrc190Y3BfaW5mbywKICAgICAgICAgICAgICAgICAgICApCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICByb3dzICs9IHsgRG5zUm93KFIuc3RyaW5nLmRuc19tYW51YWwsIGNvbmZpZy5kbnNNYW51YWwsIFIuZHJhd2FibGUuaWNfZ2xvYmUpIHsgZG5zVGFyZ2V0ID0gRG5zVGFyZ2V0Lk1BTlVBTCB9IH0KICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIHJvd3MgKz0geyBEbnNSb3coUi5zdHJpbmcuZG5zX3dpZmksIGNvbmZpZy5kbnNXaWZpLCBSLmRyYXdhYmxlLmljX3dpZmkpIHsgZG5zVGFyZ2V0ID0gRG5zVGFyZ2V0LldJRkkgfSB9CiAgICAgICAgICAgICAgICByb3dzICs9IHsgRG5zUm93KFIuc3RyaW5nLmRuc19tb2JpbGUsIGNvbmZpZy5kbnNNb2JpbGUsIFIuZHJhd2FibGUuaWNfY2VsbCkgeyBkbnNUYXJnZXQgPSBEbnNUYXJnZXQuTU9CSUxFIH0gfQogICAgICAgICAgICB9CiAgICAgICAgICAgIEdyb3VwZWRDYXJkKG1vZGlmaWVyID0gTW9kaWZpZXIucGFkZGluZyhob3Jpem9udGFsID0gU2NyZWVuTWFyZ2luKSwgcm93cyA9IHJvd3MpCiAgICAgICAgfQoKICAgICAgICAvLyBUaGUgSVB2NiBibG9jaywgYmV0d2VlbiB0aGUgbmV0d29yayB0cmlvIGFuZCB0aGUga2VybmVsIHR3ZWFrczogdGhlCiAgICAgICAgLy8gY2hlY2sgcm93IGZpcnN0IChpdCBvcGVucyB0aGUgSVB2NiBjaGVjayBzdWItc2NyZWVuLCB0aGUgc2FtZSBwdXNoCiAgICAgICAgLy8gU2V0dGluZ3MgdXNlcyBmb3IgQWJvdXQgYW5kIEhvbWUgZm9yIFN1cHBvcnQpLCB0aGVuIHRoZSBtb2RlIHBpY2tlci4KICAgICAgICAvLyBJdCBpcyBkZWxpYmVyYXRlbHkgTk9UIHBhcnQgb2YgdGhlIHR3ZWFrcyBjYXJkIC0gdGhlIE9wdGltaXplL0Rpc2FibGUKICAgICAgICAvLyBwYWlyIGl0IHJlcGxhY2VzIGhhZCB0byBoaWRlIHJvd3MgZnJvbSBlYWNoIG90aGVyLCBhbmQgb25lIHBpY2tlcgogICAgICAgIC8vIG1ha2VzIHRoYXQgd2hvbGUgZGFuY2UgdW5uZWNlc3NhcnkuCiAgICAgICAgaXRlbSB7IFNlY3Rpb25IZWFkZXIoUi5zdHJpbmcudHdlYWtzX2lwdjYpIH0KICAgICAgICBpdGVtIHsKICAgICAgICAgICAgR3JvdXBlZENhcmQoCiAgICAgICAgICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyLnBhZGRpbmcoaG9yaXpvbnRhbCA9IFNjcmVlbk1hcmdpbiksCiAgICAgICAgICAgICAgICByb3dzID0gbGlzdE9mKAogICAgICAgICAgICAgICAgICAgIHsKICAgICAgICAgICAgICAgICAgICAgICAgT3B0aW9uUm93KAogICAgICAgICAgICAgICAgICAgICAgICAgICAgdGl0bGUgPSBSLnN0cmluZy5pcHY2X2NoZWNrLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVzY3JpcHRpb24gPSBSLnN0cmluZy5pcHY2X2NoZWNrX2Rlc2MsCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBpY29uID0gUi5kcmF3YWJsZS5pY19nbG9iZSwKICAgICAgICAgICAgICAgICAgICAgICAgICAgIG9uQ2xpY2sgPSBvbk9wZW5JcHY2Q2hlY2ssCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB0cmFpbGluZ0NvbnRlbnQgPSB7IENoZXZyb24oKSB9LAogICAgICAgICAgICAgICAgICAgICAgICApCiAgICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAgICAgICAgIFNoZWV0TGlzdFJvdygKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHRpdGxlID0gUi5zdHJpbmcudHdlYWtzX2lwdjZfb3B0aW9ucywKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGljb24gPSBSLmRyYXdhYmxlLmljX2dsb2JlLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgY3VycmVudCA9IGNvbmZpZy5pcHY2TW9kZSwKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGVudHJpZXMgPSBJcHY2TW9kZS5lbnRyaWVzLm1hcCB7IGl0IHRvIHN0cmluZ1Jlc291cmNlKGl0LmxhYmVsKCkpIH0sCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBvblBpY2sgPSB7IHZtLnNldElwdjZNb2RlKGl0KSB9LAogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVzY3JpcHRpb24gPSBSLnN0cmluZy50d2Vha3NfaXB2Nl9vcHRpb25zX2Rlc2MsCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBpbmZvID0gUi5zdHJpbmcudHdlYWtzX2lwdjZfaW5mbywKICAgICAgICAgICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICApLAogICAgICAgICAgICApCiAgICAgICAgfQoKICAgICAgICBpdGVtIHsgU2VjdGlvbkhlYWRlcihSLnN0cmluZy50d2Vha3NfdG9nZ2xlcykgfQogICAgICAgIGl0ZW0gewogICAgICAgICAgICBHcm91cGVkQ2FyZCgKICAgICAgICAgICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIucGFkZGluZyhob3Jpem9udGFsID0gU2NyZWVuTWFyZ2luKSwKICAgICAgICAgICAgICAgIHJvd3MgPSBUb2dnbGUuZW50cmllcy5tYXAgeyB0IC0+CiAgICAgICAgICAgICAgICAgICAgeyBTd2l0Y2hSb3codC50aXRsZSgpLCB0LmRlc2NyaXB0aW9uKCksIGNvbmZpZy5pc09uKHQpLCBpY29uID0gdC5pY29uKCksIGluZm8gPSB0LmluZm8oKSkgeyB2bS5zZXRUb2dnbGUodCwgaXQpIH0gfQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgKQogICAgICAgIH0KICAgIH0KCiAgICBkbnNUYXJnZXQ/LmxldCB7IHRhcmdldCAtPgogICAgICAgIHZhbCBjdXJyZW50SG9zdCA9IHdoZW4gKHRhcmdldCkgewogICAgICAgICAgICBEbnNUYXJnZXQuTUFOVUFMIC0+IGNvbmZpZy5kbnNNYW51YWwKICAgICAgICAgICAgRG5zVGFyZ2V0LldJRkkgLT4gY29uZmlnLmRuc1dpZmkKICAgICAgICAgICAgRG5zVGFyZ2V0Lk1PQklMRSAtPiBjb25maWcuZG5zTW9iaWxlCiAgICAgICAgfQogICAgICAgIERuc1NoZWV0KAogICAgICAgICAgICBjdXJyZW50ID0gY3VycmVudEhvc3QsCiAgICAgICAgICAgIG9uRGlzbWlzcyA9IHsgZG5zVGFyZ2V0ID0gbnVsbCB9LAogICAgICAgICAgICBvblBpY2sgPSB7IGhvc3QgLT4KICAgICAgICAgICAgICAgIHdoZW4gKHRhcmdldCkgewogICAgICAgICAgICAgICAgICAgIERuc1RhcmdldC5NQU5VQUwgLT4gdm0uc2V0RG5zKG1hbnVhbCA9IGhvc3QpCiAgICAgICAgICAgICAgICAgICAgRG5zVGFyZ2V0LldJRkkgLT4gdm0uc2V0RG5zKHdpZmkgPSBob3N0KQogICAgICAgICAgICAgICAgICAgIERuc1RhcmdldC5NT0JJTEUgLT4gdm0uc2V0RG5zKG1vYmlsZSA9IGhvc3QpCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBkbnNUYXJnZXQgPSBudWxsCiAgICAgICAgICAgIH0sCiAgICAgICAgKQogICAgfQp9Cgpwcml2YXRlIGVudW0gY2xhc3MgRG5zVGFyZ2V0IHsgTUFOVUFMLCBXSUZJLCBNT0JJTEUgfQoKLyogLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIEROUyBzaGVldCAqLwoKQENvbXBvc2FibGUKcHJpdmF0ZSBmdW4gRG5zUm93KEBTdHJpbmdSZXMgbGFiZWw6IEludCwgaG9zdDogU3RyaW5nLCBpY29uOiBJbnQsIG9uQ2xpY2s6ICgpIC0+IFVuaXQpIHsKICAgIEdyb3VwZWRSb3coCiAgICAgICAgbGVhZGluZ0NvbnRlbnQgPSB7IE9wdGlvbkljb24oaWNvbikgfSwKICAgICAgICBoZWFkbGluZUNvbnRlbnQgPSB7CiAgICAgICAgICAgIFJvdyh2ZXJ0aWNhbEFsaWdubWVudCA9IEFsaWdubWVudC5DZW50ZXJWZXJ0aWNhbGx5KSB7CiAgICAgICAgICAgICAgICBUZXh0KAogICAgICAgICAgICAgICAgICAgIHRleHQgPSBzdHJpbmdSZXNvdXJjZShsYWJlbCksCiAgICAgICAgICAgICAgICAgICAgbWF4TGluZXMgPSAxLAogICAgICAgICAgICAgICAgICAgIG92ZXJmbG93ID0gVGV4dE92ZXJmbG93LkVsbGlwc2lzLAogICAgICAgICAgICAgICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIud2VpZ2h0KDFmLCBmaWxsID0gZmFsc2UpLAogICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgSW5mb0hpbnRCdXR0b24oCiAgICAgICAgICAgICAgICAgICAgdGl0bGUgPSBzdHJpbmdSZXNvdXJjZShsYWJlbCksCiAgICAgICAgICAgICAgICAgICAgdGV4dCA9IHN0cmluZ1Jlc291cmNlKFIuc3RyaW5nLnR3ZWFrc19kbnNfaW5mbyksCiAgICAgICAgICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllci5wYWRkaW5nKHN0YXJ0ID0gNi5kcCksCiAgICAgICAgICAgICAgICApCiAgICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHN1cHBvcnRpbmdDb250ZW50ID0gewogICAgICAgICAgICBUZXh0KGlmIChob3N0ID09IFR3ZWFrQ29uZmlnLkROU19ERUZBVUxUKSBzdHJpbmdSZXNvdXJjZShSLnN0cmluZy5kbnNfZGVmYXVsdCkgZWxzZSBob3N0KQogICAgICAgIH0sCiAgICAgICAgdHJhaWxpbmdDb250ZW50ID0geyBDaGV2cm9uKCkgfSwKICAgICAgICBvbkNsaWNrID0gb25DbGljaywKICAgICkKfQoKQENvbXBvc2FibGUKcHJpdmF0ZSBmdW4gRG5zU2hlZXQoY3VycmVudDogU3RyaW5nLCBvbkRpc21pc3M6ICgpIC0+IFVuaXQsIG9uUGljazogKFN0cmluZykgLT4gVW5pdCkgewogICAgdmFyIHF1ZXJ5IGJ5IHJlbWVtYmVyIHsgbXV0YWJsZVN0YXRlT2YoIiIpIH0KICAgIHZhciBjdXN0b20gYnkgcmVtZW1iZXIgeyBtdXRhYmxlU3RhdGVPZigiIikgfQogICAgdmFsIHByb3ZpZGVycyA9IHJlbWVtYmVyKHF1ZXJ5KSB7CiAgICAgICAgLy8gQWxwaGFiZXRpY2FsIGJ5IHByb3ZpZGVyIG5hbWU7IHRoZSBTeXN0ZW0gZGVmYXVsdCByb3cgaXMgcmVuZGVyZWQKICAgICAgICAvLyBzZXBhcmF0ZWx5IGFib3ZlIHRoaXMgbGlzdCwgc28gaXQgYWx3YXlzIHN0YXlzIHBpbm5lZCBvbiB0b3AuCiAgICAgICAgRG5zUHJvdmlkZXJzLmFsbAogICAgICAgICAgICAuZmlsdGVyIHsgKGlkLCBob3N0KSAtPgogICAgICAgICAgICAgICAgaG9zdC5pc05vdEVtcHR5KCkgJiYgKHF1ZXJ5LmlzQmxhbmsoKSB8fCBpZC5jb250YWlucyhxdWVyeSwgdHJ1ZSkgfHwgaG9zdC5jb250YWlucyhxdWVyeSwgdHJ1ZSkpCiAgICAgICAgICAgIH0KICAgICAgICAgICAgLnNvcnRlZEJ5IHsgaXQuZmlyc3QgfQogICAgfQogICAgLy8gVmVuRm9yY2Utc3R5bGUgc2hlZXQ6IHRoZSBwaWNrZXIgc2xpZGVzIGF3YXkgYmVmb3JlIHRoZSBjaG9pY2UgbGFuZHMuCiAgICB2YWwgc2hlZXRTdGF0ZSA9IHJlbWVtYmVyTW9kYWxCb3R0b21TaGVldFN0YXRlKCkKICAgIHZhbCBzY29wZSA9IHJlbWVtYmVyQ29yb3V0aW5lU2NvcGUoKQogICAgdmFsIHBpY2s6IChTdHJpbmcpIC0+IFVuaXQgPSB7IGhvc3QgLT4KICAgICAgICBzY29wZS5sYXVuY2ggewogICAgICAgICAgICBzaGVldFN0YXRlLmhpZGUoKQogICAgICAgICAgICBvblBpY2soaG9zdCkKICAgICAgICB9CiAgICB9CiAgICAvLyBUaGUgc3RhZGl1bSAiZmlsbGVkICsgbm8gaW5kaWNhdG9yIiBmaWVsZCB0aGUgQXBwcyB0YWIgc2VhcmNoIHVzZXMsIHNvCiAgICAvLyB0aGUgc2hlZXQncyBzZWFyY2ggcmVhZHMgYXMgdGhlIHNhbWUgY29udHJvbC4KICAgIHZhbCByb3VuZEZpZWxkQ29sb3JzID0gVGV4dEZpZWxkRGVmYXVsdHMuY29sb3JzKAogICAgICAgIGZvY3VzZWRDb250YWluZXJDb2xvciA9IE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUuc3VyZmFjZUNvbnRhaW5lckhpZ2gsCiAgICAgICAgdW5mb2N1c2VkQ29udGFpbmVyQ29sb3IgPSBNYXRlcmlhbFRoZW1lLmNvbG9yU2NoZW1lLnN1cmZhY2VDb250YWluZXJIaWdoLAogICAgICAgIGZvY3VzZWRJbmRpY2F0b3JDb2xvciA9IENvbG9yLlRyYW5zcGFyZW50LAogICAgICAgIHVuZm9jdXNlZEluZGljYXRvckNvbG9yID0gQ29sb3IuVHJhbnNwYXJlbnQsCiAgICAgICAgZGlzYWJsZWRJbmRpY2F0b3JDb2xvciA9IENvbG9yLlRyYW5zcGFyZW50LAogICAgKQogICAgTW9kYWxCb3R0b21TaGVldChvbkRpc21pc3NSZXF1ZXN0ID0gb25EaXNtaXNzLCBzaGVldFN0YXRlID0gc2hlZXRTdGF0ZSkgewogICAgICAgIENvbHVtbigKICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllcgogICAgICAgICAgICAgICAgLmZpbGxNYXhXaWR0aCgpCiAgICAgICAgICAgICAgICAudmVydGljYWxTY3JvbGwocmVtZW1iZXJTY3JvbGxTdGF0ZSgpKQogICAgICAgICAgICAgICAgLnBhZGRpbmcoYm90dG9tID0gMjQuZHApLAogICAgICAgICkgewogICAgICAgICAgICBWZW5TaGVldEhlYWRlcih0aXRsZSA9IHN0cmluZ1Jlc291cmNlKFIuc3RyaW5nLnR3ZWFrc19kbnMpLCBvbkNsb3NlID0geyBzY29wZS5sYXVuY2ggeyBzaGVldFN0YXRlLmhpZGUoKTsgb25EaXNtaXNzKCkgfSB9KQogICAgICAgICAgICAvLyBTZWFyY2ggZmlyc3Qg4oCUIHNhbWUgc3RhZGl1bSBzdHlsZSBhcyB0aGUgQXBwcyB0YWIg4oCUIHNpdHRpbmcKICAgICAgICAgICAgLy8gYWJvdmUgdGhlIGN1c3RvbS1ETlMgZmllbGQuCiAgICAgICAgICAgIFRleHRGaWVsZCgKICAgICAgICAgICAgICAgIHZhbHVlID0gcXVlcnksCiAgICAgICAgICAgICAgICBvblZhbHVlQ2hhbmdlID0geyBxdWVyeSA9IGl0IH0sCiAgICAgICAgICAgICAgICBzaW5nbGVMaW5lID0gdHJ1ZSwKICAgICAgICAgICAgICAgIHNoYXBlID0gUm91bmRlZENvcm5lclNoYXBlKHBlcmNlbnQgPSA1MCksCiAgICAgICAgICAgICAgICBjb2xvcnMgPSByb3VuZEZpZWxkQ29sb3JzLAogICAgICAgICAgICAgICAgbGVhZGluZ0ljb24gPSB7IEljb24ocGFpbnRlclJlc291cmNlKFIuZHJhd2FibGUuaWNfc2VhcmNoKSwgY29udGVudERlc2NyaXB0aW9uID0gbnVsbCkgfSwKICAgICAgICAgICAgICAgIHBsYWNlaG9sZGVyID0geyBUZXh0KHN0cmluZ1Jlc291cmNlKFIuc3RyaW5nLmRuc19zZWFyY2gpKSB9LAogICAgICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllcgogICAgICAgICAgICAgICAgICAgIC5maWxsTWF4V2lkdGgoKQogICAgICAgICAgICAgICAgICAgIC5wYWRkaW5nKHN0YXJ0ID0gMTYuZHAsIGVuZCA9IDE2LmRwLCB0b3AgPSA0LmRwKSwKICAgICAgICAgICAgKQogICAgICAgICAgICAvLyBDdXN0b20gRE5TOiB0aGUgTTNFIHJvdW5kIGZpZWxkIHdpdGggYSBzdGFkaXVtIGFwcGx5IGJ1dHRvbi4KICAgICAgICAgICAgUm93KAogICAgICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllcgogICAgICAgICAgICAgICAgICAgIC5maWxsTWF4V2lkdGgoKQogICAgICAgICAgICAgICAgICAgIC5wYWRkaW5nKHN0YXJ0ID0gMTYuZHAsIGVuZCA9IDE2LmRwLCB0b3AgPSAxMC5kcCksCiAgICAgICAgICAgICAgICBob3Jpem9udGFsQXJyYW5nZW1lbnQgPSBBcnJhbmdlbWVudC5zcGFjZWRCeSgxMC5kcCksCiAgICAgICAgICAgICAgICB2ZXJ0aWNhbEFsaWdubWVudCA9IEFsaWdubWVudC5DZW50ZXJWZXJ0aWNhbGx5LAogICAgICAgICAgICApIHsKICAgICAgICAgICAgICAgIFRleHRGaWVsZCgKICAgICAgICAgICAgICAgICAgICB2YWx1ZSA9IGN1c3RvbSwKICAgICAgICAgICAgICAgICAgICBvblZhbHVlQ2hhbmdlID0geyBjdXN0b20gPSBpdC50cmltKCkgfSwKICAgICAgICAgICAgICAgICAgICBzaW5nbGVMaW5lID0gdHJ1ZSwKICAgICAgICAgICAgICAgICAgICBzaGFwZSA9IFJvdW5kZWRDb3JuZXJTaGFwZShwZXJjZW50ID0gNTApLAogICAgICAgICAgICAgICAgICAgIGNvbG9ycyA9IHJvdW5kRmllbGRDb2xvcnMsCiAgICAgICAgICAgICAgICAgICAgcGxhY2Vob2xkZXIgPSB7IFRleHQoc3RyaW5nUmVzb3VyY2UoUi5zdHJpbmcuZG5zX2N1c3RvbSkpIH0sCiAgICAgICAgICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllci53ZWlnaHQoMWYpLAogICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgQnV0dG9uKAogICAgICAgICAgICAgICAgICAgIG9uQ2xpY2sgPSB7IHBpY2soY3VzdG9tKSB9LAogICAgICAgICAgICAgICAgICAgIC8vIFN0cmljdCBob3N0bmFtZSB2YWxpZGF0aW9uIGluc3RlYWQgb2YgdGhlIG9sZCBjb250YWlucygnLicpOgogICAgICAgICAgICAgICAgICAgIC8vIHF1b3Rlcy9zZW1pY29sb25zL3NwYWNlcyBtdXN0IG5ldmVyIHJlYWNoIGEgcm9vdCBzaGVsbC4KICAgICAgICAgICAgICAgICAgICBlbmFibGVkID0gRG5zUHJvdmlkZXJzLmlzVmFsaWRIb3N0KGN1c3RvbSksCiAgICAgICAgICAgICAgICAgICAgc2hhcGUgPSBSb3VuZGVkQ29ybmVyU2hhcGUocGVyY2VudCA9IDUwKSwKICAgICAgICAgICAgICAgICAgICAvLyBTYW1lIGhlaWdodCBhcyB0aGUgTTMgdGV4dCBmaWVsZCBiZXNpZGUgaXQsIHNvIHRoZSBhcHBseQogICAgICAgICAgICAgICAgICAgIC8vIGJ1dHRvbiByZWFkcyBhcyBvbmUgY29udHJvbCB3aXRoIHRoZSBjdXN0b20gaG9zdCBjb2x1bW4uCiAgICAgICAgICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllci5oZWlnaHQoNTYuZHApLAogICAgICAgICAgICAgICAgKSB7CiAgICAgICAgICAgICAgICAgICAgVGV4dChzdHJpbmdSZXNvdXJjZShSLnN0cmluZy5vaykpCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgdmFsIG9wdGlvblJvd3MgPSBtdXRhYmxlTGlzdE9mPEBDb21wb3NhYmxlICgpIC0+IFVuaXQ+KCkKICAgICAgICAgICAgb3B0aW9uUm93cyArPSB7CiAgICAgICAgICAgICAgICBTaGVldE9wdGlvblJvdygKICAgICAgICAgICAgICAgICAgICBsYWJlbCA9IHN0cmluZ1Jlc291cmNlKFIuc3RyaW5nLmRuc19kZWZhdWx0KSwKICAgICAgICAgICAgICAgICAgICBzZWxlY3RlZCA9IGN1cnJlbnQgPT0gVHdlYWtDb25maWcuRE5TX0RFRkFVTFQsCiAgICAgICAgICAgICAgICAgICAgb25DbGljayA9IHsgcGljayhUd2Vha0NvbmZpZy5ETlNfREVGQVVMVCkgfSwKICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgfQogICAgICAgICAgICBwcm92aWRlcnMuZm9yRWFjaCB7IChpZCwgaG9zdCkgLT4KICAgICAgICAgICAgICAgIG9wdGlvblJvd3MgKz0gewogICAgICAgICAgICAgICAgICAgIFNoZWV0T3B0aW9uUm93KAogICAgICAgICAgICAgICAgICAgICAgICBsYWJlbCA9IGlkLAogICAgICAgICAgICAgICAgICAgICAgICBzdXBwb3J0aW5nID0gaG9zdCwKICAgICAgICAgICAgICAgICAgICAgICAgc2VsZWN0ZWQgPSBjdXJyZW50ID09IGhvc3QsCiAgICAgICAgICAgICAgICAgICAgICAgIG9uQ2xpY2sgPSB7IHBpY2soaG9zdCkgfSwKICAgICAgICAgICAgICAgICAgICApCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgLy8gVGhlIHNoZWV0J3Mgb3B0aW9uIGxpc3QgcmVhZHMgYXMgdGhlIHNhbWUgc3VyZmFjZS1jb250YWluZXIKICAgICAgICAgICAgLy8gY2FyZHMgdGhlIHBhZ2VzIHVzZSwgc2VwYXJhdGVkIGJ5IHRoZSBzYW1lIGhhaXJsaW5lIGdhcHMuCiAgICAgICAgICAgIEdyb3VwZWRDYXJkKAogICAgICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllci5wYWRkaW5nKHN0YXJ0ID0gMTYuZHAsIGVuZCA9IDE2LmRwLCB0b3AgPSAxMi5kcCksCiAgICAgICAgICAgICAgICBjb250YWluZXIgPSBNYXRlcmlhbFRoZW1lLmNvbG9yU2NoZW1lLnN1cmZhY2VDb250YWluZXIsCiAgICAgICAgICAgICAgICByb3dzID0gb3B0aW9uUm93cywKICAgICAgICAgICAgKQogICAgICAgIH0KICAgIH0KfQo=
+package org.pingpimp.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.pingpimp.MainViewModel
+import org.pingpimp.R
+import org.pingpimp.tweaks.DnsProviders
+import org.pingpimp.tweaks.Ipv6Mode
+import org.pingpimp.tweaks.Preset
+import org.pingpimp.tweaks.Toggle
+import org.pingpimp.tweaks.TweakConfig
+
+@Composable
+fun TweaksScreen(vm: MainViewModel, onOpenIpv6Check: () -> Unit, pad: PaddingValues) {
+    val config by vm.config.collectAsState()
+    val tcp by vm.availableTcp.collectAsState()
+    var dnsTarget by remember { mutableStateOf<DnsTarget?>(null) }
+
+    LaunchedEffect(Unit) { vm.ensureTcpLoaded() }
+
+    LazyColumn(contentPadding = contentPadding(pad)) {
+        // The tab reads top-down as four blocks: Smart Auto first (it governs
+        // everything below), then the network trio — preset, TCP, DNS — in one
+        // grouped card, then the IPv6 section (a check row that opens the
+        // IPv6 check sub-screen, plus the Optimize/Disable picker, its own
+        // block instead of tweak rows), then the manual kernel tweaks. While
+        // Smart Auto is on it drives the preset and TCP itself, so those two
+        // rows are hidden (not just locked) and the card becomes the
+        // per-network DNS picker.
+        item { SectionHeader(R.string.tweaks_auto) }
+        item {
+            GroupedCard(
+                modifier = Modifier.padding(horizontal = ScreenMargin),
+                rows = listOf {
+                    SwitchRow(
+                        R.string.tweaks_auto,
+                        R.string.tweaks_auto_desc,
+                        config.autoMode,
+                        icon = R.drawable.ic_star,
+                        info = R.string.tweaks_auto_info,
+                    ) {
+                        vm.setAutoMode(it)
+                    }
+                },
+            )
+        }
+
+        item { SectionHeader(if (config.autoMode) R.string.tweaks_dns else R.string.tweaks_preset) }
+        item {
+            val rows = mutableListOf<@Composable () -> Unit>()
+            if (!config.autoMode) {
+                // Manual mode: the preset and TCP congestion rows are visible
+                // and clickable; Smart Auto hides them and takes over.
+                rows += {
+                    SheetListRow(
+                        title = R.string.tweaks_preset,
+                        icon = R.drawable.ic_tune,
+                        current = config.preset,
+                        entries = Preset.entries.map { it to stringResource(it.label()) },
+                        onPick = { vm.setPreset(it) },
+                        description = R.string.tweaks_preset_desc,
+                        info = R.string.tweaks_preset_info,
+                    )
+                }
+                rows += {
+                    SheetListRow(
+                        title = R.string.tweaks_tcp,
+                        icon = R.drawable.ic_bolt,
+                        current = config.tcpAlgo,
+                        entries = buildList {
+                            add("" to stringResource(R.string.tcp_kernel_default))
+                            tcp.forEach { algo -> add(algo to algo) }
+                        },
+                        onPick = { vm.setTcp(it) },
+                        description = R.string.tweaks_tcp_desc,
+                        info = R.string.tweaks_tcp_info,
+                    )
+                }
+                rows += { DnsRow(R.string.dns_manual, config.dnsManual, R.drawable.ic_globe) { dnsTarget = DnsTarget.MANUAL } }
+            } else {
+                rows += { DnsRow(R.string.dns_wifi, config.dnsWifi, R.drawable.ic_wifi) { dnsTarget = DnsTarget.WIFI } }
+                rows += { DnsRow(R.string.dns_mobile, config.dnsMobile, R.drawable.ic_cell) { dnsTarget = DnsTarget.MOBILE } }
+            }
+            GroupedCard(modifier = Modifier.padding(horizontal = ScreenMargin), rows = rows)
+        }
+
+        // The IPv6 block, between the network trio and the kernel tweaks: the
+        // check row first (it opens the IPv6 check sub-screen, the same push
+        // Settings uses for About and Home for Support), then the mode picker.
+        // It is deliberately NOT part of the tweaks card - the Optimize/Disable
+        // pair it replaces had to hide rows from each other, and one picker
+        // makes that whole dance unnecessary.
+        item { SectionHeader(R.string.tweaks_ipv6) }
+        item {
+            GroupedCard(
+                modifier = Modifier.padding(horizontal = ScreenMargin),
+                rows = listOf(
+                    {
+                        OptionRow(
+                            title = R.string.ipv6_check,
+                            description = R.string.ipv6_check_desc,
+                            icon = R.drawable.ic_globe,
+                            onClick = onOpenIpv6Check,
+                            trailingContent = { Chevron() },
+                        )
+                    },
+                    {
+                        SheetListRow(
+                            title = R.string.tweaks_ipv6_options,
+                            icon = R.drawable.ic_globe,
+                            current = config.ipv6Mode,
+                            entries = Ipv6Mode.entries.map { it to stringResource(it.label()) },
+                            onPick = { vm.setIpv6Mode(it) },
+                            description = R.string.tweaks_ipv6_options_desc,
+                            info = R.string.tweaks_ipv6_info,
+                        )
+                    },
+                ),
+            )
+        }
+
+        item { SectionHeader(R.string.tweaks_toggles) }
+        item {
+            GroupedCard(
+                modifier = Modifier.padding(horizontal = ScreenMargin),
+                rows = Toggle.entries.map { t ->
+                    { SwitchRow(t.title(), t.description(), config.isOn(t), icon = t.icon(), info = t.info()) { vm.setToggle(t, it) } }
+                },
+            )
+        }
+    }
+
+    dnsTarget?.let { target ->
+        val currentHost = when (target) {
+            DnsTarget.MANUAL -> config.dnsManual
+            DnsTarget.WIFI -> config.dnsWifi
+            DnsTarget.MOBILE -> config.dnsMobile
+        }
+        DnsSheet(
+            current = currentHost,
+            onDismiss = { dnsTarget = null },
+            onPick = { host ->
+                when (target) {
+                    DnsTarget.MANUAL -> vm.setDns(manual = host)
+                    DnsTarget.WIFI -> vm.setDns(wifi = host)
+                    DnsTarget.MOBILE -> vm.setDns(mobile = host)
+                }
+                dnsTarget = null
+            },
+        )
+    }
+}
+
+private enum class DnsTarget { MANUAL, WIFI, MOBILE }
+
+/* ------------------------------------------------------------ DNS sheet */
+
+@Composable
+private fun DnsRow(@StringRes label: Int, host: String, icon: Int, onClick: () -> Unit) {
+    GroupedRow(
+        leadingContent = { OptionIcon(icon) },
+        headlineContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(label),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                InfoHintButton(
+                    title = stringResource(label),
+                    text = stringResource(R.string.tweaks_dns_info),
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+        },
+        supportingContent = {
+            Text(if (host == TweakConfig.DNS_DEFAULT) stringResource(R.string.dns_default) else host)
+        },
+        trailingContent = { Chevron() },
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun DnsSheet(current: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var custom by remember { mutableStateOf("") }
+    val providers = remember(query) {
+        // Alphabetical by provider name; the System default row is rendered
+        // separately above this list, so it always stays pinned on top.
+        DnsProviders.all
+            .filter { (id, host) ->
+                host.isNotEmpty() && (query.isBlank() || id.contains(query, true) || host.contains(query, true))
+            }
+            .sortedBy { it.first }
+    }
+    // VenForce-style sheet: the picker slides away before the choice lands.
+    val sheetState = rememberModalBottomSheetState()
+    val scope = rememberCoroutineScope()
+    val pick: (String) -> Unit = { host ->
+        scope.launch {
+            sheetState.hide()
+            onPick(host)
+        }
+    }
+    // The stadium "filled + no indicator" field the Apps tab search uses, so
+    // the sheet's search reads as the same control.
+    val roundFieldColors = TextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+    )
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+        ) {
+            VenSheetHeader(title = stringResource(R.string.tweaks_dns), onClose = { scope.launch { sheetState.hide(); onDismiss() } })
+            // Search first — same stadium style as the Apps tab — sitting
+            // above the custom-DNS field.
+            TextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                shape = RoundedCornerShape(percent = 50),
+                colors = roundFieldColors,
+                leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+                placeholder = { Text(stringResource(R.string.dns_search)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+            )
+            // Custom DNS: the M3E round field with a stadium apply button.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextField(
+                    value = custom,
+                    onValueChange = { custom = it.trim() },
+                    singleLine = true,
+                    shape = RoundedCornerShape(percent = 50),
+                    colors = roundFieldColors,
+                    placeholder = { Text(stringResource(R.string.dns_custom)) },
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    onClick = { pick(custom) },
+                    // Strict hostname validation instead of the old contains('.'):
+                    // quotes/semicolons/spaces must never reach a root shell.
+                    enabled = DnsProviders.isValidHost(custom),
+                    shape = RoundedCornerShape(percent = 50),
+                    // Same height as the M3 text field beside it, so the apply
+                    // button reads as one control with the custom host column.
+                    modifier = Modifier.height(56.dp),
+                ) {
+                    Text(stringResource(R.string.ok))
+                }
+            }
+            val optionRows = mutableListOf<@Composable () -> Unit>()
+            optionRows += {
+                SheetOptionRow(
+                    label = stringResource(R.string.dns_default),
+                    selected = current == TweakConfig.DNS_DEFAULT,
+                    onClick = { pick(TweakConfig.DNS_DEFAULT) },
+                )
+            }
+            providers.forEach { (id, host) ->
+                optionRows += {
+                    SheetOptionRow(
+                        label = id,
+                        supporting = host,
+                        selected = current == host,
+                        onClick = { pick(host) },
+                    )
+                }
+            }
+            // The sheet's option list reads as the same surface-container
+            // cards the pages use, separated by the same hairline gaps.
+            GroupedCard(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                container = MaterialTheme.colorScheme.surfaceContainer,
+                rows = optionRows,
+            )
+        }
+    }
+}
