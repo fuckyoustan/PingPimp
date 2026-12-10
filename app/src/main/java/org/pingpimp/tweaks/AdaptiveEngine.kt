@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.SystemClock
 import org.pingpimp.root.NativeTweak
-import org.pingpimp.root.Shell
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,13 +30,12 @@ data class EngineStatus(
 /** Measures the link, picks a queue profile, and (in Smart Auto) maps the foreground app to a tweak set. */
 class AdaptiveEngine(
     private val context: Context,
-    private val shell: Shell,
     private val probe: NetworkProbe,
     private val kernel: KernelTuner,
     private val firewall: AppFirewall,
     private val log: TweakLog,
     private val store: SettingsStore,
-    private val native: NativeTweak? = null,
+    private val native: NativeTweak,
 ) {
     private val _status = MutableStateFlow(EngineStatus())
     val status: StateFlow<EngineStatus> = _status.asStateFlow()
@@ -243,13 +241,9 @@ class AdaptiveEngine(
         return found
     }
 
-    /** `ip link set`, natively: a sysfs write instead of a spawned tool. */
+    /** `ip link set`, natively: a sysfs write inside the Rust binary instead of a spawned tool. */
     private suspend fun setLink(iface: String, what: String, value: Int) {
-        val r = native?.run("setlink", iface, what, value.toString())
-        if (r == null) {
-            val shellWhat = if (what == "txqlen") "txqueuelen" else what
-            shell.run("ip link set dev '$iface' $shellWhat $value")
-        }
+        native.run("setlink", iface, what, value.toString())
     }
 
     fun reset() {

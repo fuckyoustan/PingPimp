@@ -62,6 +62,8 @@
     <string name="d_saver">Restricts background data; on Android 13+ also caps all ingress at ~8 Mbit/s.</string>
     <string name="t_ipv6">Disable IPv6</string>
     <string name="d_ipv6">Forces IPv4 only; IMS/emergency APNs and IPv6-only carriers are protected.</string>
+    <string name="t_ipv6opt">Optimize IPv6</string>
+    <string name="d_ipv6opt">Keeps IPv6 on and tunes the neighbor cache and router discovery.</string>
     <string name="t_nic">Disable NIC offload</string>
     <string name="d_nic">Turns off GRO/GSO on network interfaces.</string>
     <string name="t_irq">Pin network IRQs</string>
@@ -230,13 +232,14 @@
 
     <!-- v12.8.0: option info popups + dynamic color description -->
     <string name="settings_dynamic_desc">Tint the app from your wallpaper, Material You style.</string>
-    <string name="tweaks_auto_info">Smart Auto watches the app in the foreground and picks the tweak set that fits it — low latency for games, throughput for downloads. While it is on, the network preset follows it and Wi-Fi and mobile get separate DNS hosts.</string>
+    <string name="tweaks_auto_info">Smart Auto watches the app in the foreground and picks the tweak set that fits it — low latency for games, throughput for downloads. While it is on, it drives the network preset and TCP congestion control itself, the preset and TCP rows step aside, and Wi-Fi and mobile get separate DNS hosts.</string>
     <string name="tweaks_preset_info">A preset is a ready-made bundle of kernel and network tweaks for one use case: Game keeps latency down, Download favours throughput, Streaming and Social balance both, Browsing and Default stay close to the kernel, Outdoor is tuned for weak signal areas.</string>
     <string name="tweaks_tcp_info">Congestion control decides how fast TCP may send and how it reacts to loss. Some algorithms chase throughput (BBR), others fairness (Cubic). Pick the one that matches your network, or keep the kernel default.</string>
     <string name="tweaks_dns_info">Private DNS encrypts every lookup with DNS-over-TLS. Set one host to use the same resolver everywhere, or different hosts for Wi-Fi and mobile. System default keeps whatever the OS already uses.</string>
     <string name="info_net_state">Turns off netstats accounting, the always-running Wi-Fi scan and verbose kernel network logging. Saves a little CPU and battery; data counters in other apps may stop updating.</string>
     <string name="info_saver">Restricts background data; on Android 13+ it also caps every inbound flow at about 8 Mbit/s - game and app downloads included. Handy on metered or weak connections, but expect slower downloads while it is on.</string>
     <string name="info_ipv6">Disables IPv6 so every connection falls back to IPv4. Fixes apps that stutter on networks with broken IPv6. At boot only sysctl is touched, nothing else.</string>
+    <string name="info_ipv6opt">Keeps IPv6 enabled and makes it faster and steadier: the Neighbor Discovery cache grows to 512/1024/2048 entries so resolved neighbors are kept instead of re-resolved, and the kernel sends three router solicitations so a fresh address arrives quickly after a network change. Turning it off restores the exact values found before it was enabled. The row hides itself while Disable IPv6 is on.</string>
     <string name="info_nic">Turns off GRO/GSO, the kernel\'s packet merging on the network interfaces. Packets are then handled one by one: slightly more CPU, but lower latency and fairer pacing.</string>
     <string name="info_irq">Moves the network interrupts onto the big cores, where the performance lives, instead of letting the little cores take them. Helps most on multi-core chipsets under load.</string>
     <string name="info_ksoft">Raises the priority of the ksoftirqd threads that drain the network softirq queue, so queued packets are handled sooner when the CPU is busy.</string>

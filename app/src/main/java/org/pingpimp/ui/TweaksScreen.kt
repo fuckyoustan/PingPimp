@@ -54,7 +54,9 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
     LazyColumn(contentPadding = contentPadding(pad)) {
         // The tab reads top-down as three blocks: Smart Auto first (it governs
         // everything below), then the network trio — preset, TCP, DNS — in one
-        // grouped card, then the manual kernel tweaks.
+        // grouped card, then the manual kernel tweaks. While Smart Auto is on
+        // it drives the preset and TCP itself, so those two rows are hidden
+        // (not just locked) and the card becomes the per-network DNS picker.
         item { SectionHeader(R.string.tweaks_auto) }
         item {
             GroupedCard(
@@ -73,52 +75,57 @@ fun TweaksScreen(vm: MainViewModel, pad: PaddingValues) {
             )
         }
 
-        item { SectionHeader(R.string.tweaks_preset) }
+        item { SectionHeader(if (config.autoMode) R.string.tweaks_dns else R.string.tweaks_preset) }
         item {
             val rows = mutableListOf<@Composable () -> Unit>()
-            rows += {
-                SheetListRow(
-                    title = R.string.tweaks_preset,
-                    icon = R.drawable.ic_tune,
-                    enabled = !config.autoMode,
-                    current = config.preset,
-                    entries = Preset.entries.map { it to stringResource(it.label()) },
-                    onPick = { vm.setPreset(it) },
-                    description = R.string.tweaks_preset_desc,
-                    info = R.string.tweaks_preset_info,
-                )
-            }
-            rows += {
-                SheetListRow(
-                    title = R.string.tweaks_tcp,
-                    icon = R.drawable.ic_bolt,
-                    // Smart Auto drives TCP alongside the preset, so the row
-                    // reads back the live value and locks while it is on.
-                    enabled = !config.autoMode,
-                    current = config.tcpAlgo,
-                    entries = buildList {
-                        add("" to stringResource(R.string.tcp_kernel_default))
-                        tcp.forEach { algo -> add(algo to algo) }
-                    },
-                    onPick = { vm.setTcp(it) },
-                    description = R.string.tweaks_tcp_desc,
-                    info = R.string.tweaks_tcp_info,
-                )
-            }
-            if (config.autoMode) {
+            if (!config.autoMode) {
+                // Manual mode: the preset and TCP congestion rows are visible
+                // and clickable; Smart Auto hides them and takes over.
+                rows += {
+                    SheetListRow(
+                        title = R.string.tweaks_preset,
+                        icon = R.drawable.ic_tune,
+                        current = config.preset,
+                        entries = Preset.entries.map { it to stringResource(it.label()) },
+                        onPick = { vm.setPreset(it) },
+                        description = R.string.tweaks_preset_desc,
+                        info = R.string.tweaks_preset_info,
+                    )
+                }
+                rows += {
+                    SheetListRow(
+                        title = R.string.tweaks_tcp,
+                        icon = R.drawable.ic_bolt,
+                        current = config.tcpAlgo,
+                        entries = buildList {
+                            add("" to stringResource(R.string.tcp_kernel_default))
+                            tcp.forEach { algo -> add(algo to algo) }
+                        },
+                        onPick = { vm.setTcp(it) },
+                        description = R.string.tweaks_tcp_desc,
+                        info = R.string.tweaks_tcp_info,
+                    )
+                }
+                rows += { DnsRow(R.string.dns_manual, config.dnsManual, R.drawable.ic_globe) { dnsTarget = DnsTarget.MANUAL } }
+            } else {
                 rows += { DnsRow(R.string.dns_wifi, config.dnsWifi, R.drawable.ic_wifi) { dnsTarget = DnsTarget.WIFI } }
                 rows += { DnsRow(R.string.dns_mobile, config.dnsMobile, R.drawable.ic_cell) { dnsTarget = DnsTarget.MOBILE } }
-            } else {
-                rows += { DnsRow(R.string.dns_manual, config.dnsManual, R.drawable.ic_globe) { dnsTarget = DnsTarget.MANUAL } }
             }
             GroupedCard(modifier = Modifier.padding(horizontal = ScreenMargin), rows = rows)
         }
 
         item { SectionHeader(R.string.tweaks_toggles) }
         item {
+            // IPv6 Optimize only makes sense while IPv6 runs: when Disable
+            // IPv6 is on, its row is hidden instead of shown as a dead switch.
+            val visibleToggles = if (config.isOn(Toggle.IPV6_OFF)) {
+                Toggle.entries.filter { it != Toggle.IPV6_OPTIMIZE }
+            } else {
+                Toggle.entries
+            }
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = Toggle.entries.map { t ->
+                rows = visibleToggles.map { t ->
                     { SwitchRow(t.title(), t.description(), config.isOn(t), icon = t.icon(), info = t.info()) { vm.setToggle(t, it) } }
                 },
             )

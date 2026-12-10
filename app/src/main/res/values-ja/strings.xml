@@ -61,6 +61,8 @@
     <string name="d_saver">バックグラウンドデータを制限。Android 13+では受信全体を約8 Mbit/sに制限します。</string>
     <string name="t_ipv6">IPv6を無効化</string>
     <string name="d_ipv6">IPv4のみに強制します。起動時はsysctlのみ変更します。</string>
+    <string name="t_ipv6opt">IPv6を最適化</string>
+    <string name="d_ipv6opt">IPv6を有効のまま近傍キャッシュとルーター探索を調整します。</string>
     <string name="t_nic">NICオフロードを無効化</string>
     <string name="d_nic">ネットワークインターフェースのGRO/GSOをオフにします。</string>
     <string name="t_irq">ネットワークIRQを固定</string>
@@ -206,13 +208,14 @@
 
     <!-- v12.8.0: option info popups + dynamic color description -->
     <string name="settings_dynamic_desc">壁紙からアプリ全体を着色するMaterial Youスタイル。</string>
-    <string name="tweaks_auto_info">Smart Autoは前面アプリを監視し、それに合う調整セットを自動で選びます——ゲームなら低遅延、ダウンロードならスループット優先。有効中はネットワークプリセットがそれに従い、Wi-FiとモバイルのDNSは別々に設定されます。</string>
+    <string name="tweaks_auto_info">Smart Autoは前面アプリを監視し、それに合う調整セットを自動で選びます——ゲームなら低遅延、ダウンロードならスループット優先。有効中はネットワークプリセットとTCPを自動で制御し（行は非表示）、Wi-FiとモバイルのDNSは別々に設定されます。</string>
     <string name="tweaks_preset_info">プリセットは、目的別にまとめたカーネルとネットワークの調整の束です。ゲームは遅延重視、ダウンロードはスループット重視、動画とSNSはそのバランス、標準とブラウジングはカーネル準拠、屋外は電波の弱い環境向け。</string>
     <string name="tweaks_tcp_info">輻輳制御はTCPがどれだけ速く送れるか、パケットロスにどう反応するかを決めます。スループットを追うアルゴリズム（BBR）もあれば公平性重視（Cubic）もあります。回線に合うものを選ぶか、カーネル標準のままに。</string>
     <string name="tweaks_dns_info">プライベートDNSはすべての名前解決をDNS-over-TLSで暗号化します。ホストを1つ設定すればどこでも同じリゾルバ、Wi-Fiとモバイルで別々にも設定可能。システム標準はOSの設定をそのまま使います。</string>
     <string name="info_net_state">netstatsの集計、常時動作するWi-Fiスキャン、冗長なネットワークログを無効化します。CPUとバッテリーを少し節約できますが、他アプリのデータカウンターは更新されなくなることがあります。</string>
     <string name="info_saver">バックグラウンドデータを制限し受信レートに上限を設けて、どのアプリも回線を埋め尽くせないようにします。従量制や弱い回線で有効。ストリーミングやダウンロードは遅くなるかもしれません。</string>
     <string name="info_ipv6">IPv6を無効化してすべての接続をIPv4へ戻します。壊れたIPv6環境で引っかかるアプリを直します。起動時に触るのはsysctlだけです。</string>
+    <string name="info_ipv6opt">IPv6を有効にしたまま、より速く安定させます：近傍探索キャッシュを512/1024/2048エントリに拡大して解決済みの近傍を保持し、カーネルが3回のルーター要請を送るためネットワーク切替後にすぐアドレスが得られます。オフにすると有効化前の値へ正確に戻します。「IPv6を無効化」がオンの間はこの行は表示されません。</string>
     <string name="info_nic">ネットワークインターフェースのGRO/GSO（パケット統合）を無効化します。パケットは1つずつ処理され、CPU負荷はわずかに増えますが、遅延は下がり分配も公平になります。</string>
     <string name="info_irq">ネットワーク割り込みを小核ではなく性能のある大核へ移します。マルチコアSoCが高負荷のときに最も効きます。</string>
     <string name="info_ksoft">ネットワークのsoftirqキューを処理するksoftirqdスレッドの優先度を上げ、CPUが忙しいときも滞留パケットが早く捌かれるようにします。</string>

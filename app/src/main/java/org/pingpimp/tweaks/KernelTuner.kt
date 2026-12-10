@@ -5,13 +5,17 @@ import org.pingpimp.root.NativeTweak
 import org.pingpimp.root.Scripts
 import org.pingpimp.root.Shell
 
-/** Kernel-facing tweaks: sysctl presets, TCP, qdisc, offload, IRQ, conntrack, RPS/XPS and traffic control. */
+/** Kernel-facing tweaks: sysctl presets, TCP, qdisc, offload, IRQ, conntrack, RPS/XPS and traffic control.
+ *
+ * Every kernel write and every probe runs inside the Rust binary; the root
+ * shell session is only used for framework tool calls (cmd wifi, settings,
+ * cmd netpolicy), which are Android service CLIs, not tweak logic. */
 class KernelTuner(
     private val shell: Shell,
     private val scripts: Scripts,
     private val store: SettingsStore,
     private val log: TweakLog,
-    private val native: NativeTweak? = null,
+    private val native: NativeTweak,
 ) {
     /**
      * Vendor sysctl values snapshotted before this app wrote anything, persisted in the
@@ -77,22 +81,14 @@ class KernelTuner(
         val missed = if (toWrite.isEmpty()) 0 else {
             // One native process writes every key; MISS lines mark failures
             // (the generated echo-loop was one shell round-trip per write).
-            val nativeMissed = native?.run(
-                "sysctl-write",
-                *toWrite.map { key -> "$key=${values[keys.indexOf(key)]}" }.toTypedArray(),
-            )?.output?.lineSequence()?.count { it.startsWith("MISS ") }
-            if (nativeMissed != null) {
-                nativeMissed
-            } else {
-                val script = buildString {
-                    toWrite.forEach { key ->
-                        val i = keys.indexOf(key)
-                        append("echo '").append(values[i]).append("' > ").append(key)
-                        append(" 2>/dev/null || echo \"MISS ").append(key).append("\"\n")
-                    }
-                }
-                shell.run(script).output.lineSequence().count { it.startsWith("MISS ") }
-            }
+            // Binary unavailable: every write counts as failed - there is no
+            // script fallback to rescue the preset.
+            val args = toWrite.map { key -> "$key=${values[keys.indexOf(key)]}" }.toTypedArray()
+            native.run("sysctl-write", *args)
+                ?.output
+                ?.lineSequence()
+                ?.count { it.startsWith("MISS ") }
+                ?: toWrite.size
         }
         val total = toWrite.size
         val name = "Network Preset: ${preset.id}"
@@ -110,18 +106,10 @@ class KernelTuner(
         return allApplied
     }
 
-    /** Every requested key in one round-trip: `V <key> <value>` lines, missing keys absent. */
+    /** Every requested key in one native round-trip: `V <key> <value>` lines, missing keys absent. */
     private suspend fun readSysctls(keys: List<String>): Map<String, String> {
-        native?.run("sysctl-read", *keys.toTypedArray())?.let { r ->
-            if (r.output.lineSequence().any { it.startsWith("V ") || it.startsWith("MISS ") }) {
-                return parseSysctlOutput(r.output)
-            }
-        }
-        val script = keys.joinToString("\n") { key ->
-            "v=\$(cat '$key' 2>/dev/null) && echo \"V $key \$v\" || echo \"MISS $key\""
-        }
-        val out = shell.run(script).output
-        return parseSysctlOutput(out)
+        val r = native.run("sysctl-read", *keys.toTypedArray()) ?: return emptyMap()
+        return parseSysctlOutput(r.output)
     }
 
     private fun parseSysctlOutput(out: String): Map<String, String> {
@@ -138,7 +126,7 @@ class KernelTuner(
     }
 
     private suspend fun setDefaultQdisc() {
-        val out = scripts.run("qdisc.sh").output
+        val out = scripts.run("qdisc").output
         val line = out.lineSequence().firstOrNull { it.startsWith("QDISC") } ?: return
         when {
             line.contains("none") -> Unit
@@ -200,14 +188,12 @@ class KernelTuner(
         return null
     }
 
-    /** One key write: native in-process, `echo` through the shell otherwise. */
-    private suspend fun writeSysctl(path: String, value: String): Boolean {
-        native?.run("sysctl-write", "$path=$value")?.let { return it.ok }
-        return shell.run("echo '$value' > $path").ok
-    }
+    /** One key write: in-process inside the Rust binary. */
+    private suspend fun writeSysctl(path: String, value: String): Boolean =
+        native.run("sysctl-write", "$path=$value")?.ok == true
 
     suspend fun setNicOffloadOff(off: Boolean) {
-        val out = scripts.run("nic.sh", if (off) "off" else "on").output
+        val out = scripts.run("nic", if (off) "off" else "on").output
         val verb = if (off) "disabled" else "restored"
         if (out.contains("UNSUPPORTED")) {
             log.add("NIC Offloading: ethtool not available on this ROM", LogStatus.SKIP)
@@ -221,7 +207,7 @@ class KernelTuner(
     }
 
     suspend fun setIrqAffinity(pinned: Boolean) {
-        val out = scripts.run("irq.sh", if (pinned) "pin" else "restore").output
+        val out = scripts.run("irq", if (pinned) "pin" else "restore").output
         if (out.contains("IRQBALANCE")) {
             log.add("IRQ affinity left to the vendor irqbalance daemon (our pins would be undone anyway)", LogStatus.INFO)
             return
@@ -245,15 +231,15 @@ class KernelTuner(
     }
 
     suspend fun setKsoftBoost(boosted: Boolean) {
-        val out = scripts.run("ksoft.sh", if (boosted) "boost" else "restore").output
+        val out = scripts.run("ksoft", if (boosted) "boost" else "restore").output
         val failed = out.substringAfter("RESULT ", "1").trim() != "0"
         val label = if (boosted) "Boosted ksoftirqd priority" else "Restored ksoftirqd priority"
         log.add(label, if (failed) LogStatus.FAILED else LogStatus.SUCCESS)
     }
 
-    /** [lowJitter] = Wi-Fi power save off. Only client-mode interfaces are touched (see wifips.sh). */
+    /** [lowJitter] = Wi-Fi power save off. Only client-mode interfaces are touched (see the native wifips command). */
     suspend fun setWifiLowJitter(lowJitter: Boolean) {
-        val out = scripts.run("wifips.sh", if (lowJitter) "off" else "on").output
+        val out = scripts.run("wifips", if (lowJitter) "off" else "on").output
         val name = "Wi-Fi Low-Jitter"
         when {
             out.contains("UNSUPPORTED") -> log.add("$name: iw not available", LogStatus.SKIP)
@@ -301,15 +287,11 @@ class KernelTuner(
             }
             var failed = 0
             if (pairs.isNotEmpty()) {
-                val restored = native?.run("sysctl-write", *pairs.toTypedArray())
-                if (restored != null) {
-                    failed = restored.output.lineSequence().count { it.startsWith("MISS ") }
-                } else {
-                    for (p in pairs) {
-                        val (path, value) = p.substringBefore('=') to p.substringAfter('=')
-                        if (!shell.run("echo '$value' > $path 2>/dev/null").ok) failed++
-                    }
-                }
+                failed = native.run("sysctl-write", *pairs.toTypedArray())
+                    ?.output
+                    ?.lineSequence()
+                    ?.count { it.startsWith("MISS ") }
+                    ?: pairs.size
             }
             if (failed == 0) log.add("ConnTrack: kernel defaults restored")
             else log.add("ConnTrack: $failed/${files.size} restores failed", LogStatus.FAILED)
@@ -387,7 +369,7 @@ class KernelTuner(
 
     /** [boot] skips the APN rewrite and airplane-mode cycle, which break Wi-Fi/RIL right after startup. A live SoftAP forces the same sysctl-only path. */
     suspend fun setIpv6Disabled(disabled: Boolean, boot: Boolean) {
-        val out = scripts.run("ipv6.sh", if (disabled) "off" else "on", if (boot) "boot" else "live", timeoutMs = 40_000L).output
+        val out = scripts.run("ipv6", if (disabled) "off" else "on", if (boot) "boot" else "live", timeoutMs = 40_000L).output
         when {
             out.contains("IPV6ONLY") -> log.add(
                 "IPv6 toggle refused: this carrier's data APNs are IPv6-only (forcing IPv4 would switch mobile data off)",
@@ -407,9 +389,36 @@ class KernelTuner(
         }
     }
 
+    /** IPv6 Optimize: keeps IPv6 on and applies the user's ipv6.sh table natively -
+     * NDP/neighbor cache thresholds (512/1024/2048) and 3 router solicitations.
+     * The Rust side backs up the original values once; "off" restores them. */
+    suspend fun setIpv6Optimize(optimized: Boolean) {
+        val out = scripts.run("ipv6opt", if (optimized) "on" else "off").output
+        when {
+            out.contains("UNSUPPORTED") -> log.add("IPv6 Optimize: this kernel has no IPv6", LogStatus.SKIP)
+            out.contains("NOBACKUP") -> log.add("IPv6 Optimize: no backup to restore", LogStatus.SKIP)
+            else -> {
+                val parts = out.substringAfter("RESULT ", "1 0").trim().split(" ")
+                val failed = parts.getOrNull(0)?.toIntOrNull() ?: 1
+                val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                when {
+                    total == 0 -> log.add("IPv6 Optimize: nothing to ${if (optimized) "apply" else "restore"}", LogStatus.SKIP)
+                    failed == 0 -> log.add(
+                        if (optimized) "IPv6 Optimize: NDP cache raised to 512/1024/2048, 3 router solicitations, IPv6 kept on"
+                        else "IPv6 Optimize: original values restored",
+                    )
+                    else -> log.add(
+                        "IPv6 Optimize: ${total - failed}/$total ${if (optimized) "applied" else "restored"}",
+                        LogStatus.FAILED,
+                    )
+                }
+            }
+        }
+    }
+
     /** RPS/XPS masks on every queue, then DSCP/MARK rules for the boosted apps. */
     suspend fun applyHwTweak(firewall: AppFirewall, boosted: Set<String>) {
-        val out = scripts.run("hwtweak.sh").output
+        val out = scripts.run("hwtweak").output
         val mask = out.lineSequence().firstOrNull { it.startsWith("MASK ") }?.removePrefix("MASK ").orEmpty()
         if (out.contains("NOIW")) {
             log.add("RPS/XPS set to CPU mask $mask (iw missing: possible hotspot interfaces were left alone)", LogStatus.INFO)
@@ -424,7 +433,7 @@ class KernelTuner(
 
     /** CAKE, then root fq_codel, then a three-band prio tree; surface kernel refusals on failure. */
     suspend fun initTrafficControl(activity: String, fqLimit: Int = 1000, fqFlows: Int = 1024) {
-        val out = scripts.run("tc.sh", activity, fqLimit.toString(), fqFlows.toString(), timeoutMs = 30_000L).output
+        val out = scripts.run("tc", activity, fqLimit.toString(), fqFlows.toString(), timeoutMs = 30_000L).output
         val line = out.lineSequence().firstOrNull { it.startsWith("CAKE") || it.startsWith("FQCODEL") || it.startsWith("NOIFACE") || it.startsWith("QDISCFAIL") }
         when {
             line == null -> log.add("Traffic control failed", LogStatus.FAILED)
@@ -437,19 +446,19 @@ class KernelTuner(
     }
 
     suspend fun clearTrafficControl() {
-        // tclear.sh skips live SoftAP interfaces on purpose.
-        val out = scripts.run("tclear.sh").output
+        // The native tclear command skips live SoftAP interfaces on purpose.
+        val out = scripts.run("tclear").output
         val n = out.substringAfter("CLEARED ", "0").trim().toIntOrNull() ?: 0
         log.add("Traffic control cleared on $n interfaces")
     }
 
     suspend fun bootMisc() {
-        val out = scripts.run("boot_misc.sh").output
+        val out = scripts.run("bootmisc").output
         if (out.contains("WLANLOGS")) log.add("Stopped WLAN diag services and cleared logs")
     }
 
     suspend fun prioritizeRadioDaemons(boost: Boolean = true) {
-        val out = scripts.run("rt_priority.sh", if (boost) "boost" else "restore").output
+        val out = scripts.run("rtboost", if (boost) "boost" else "restore").output
         val parts = out.substringAfter("RESULT ", "1 0").trim().split(" ")
         val failed = parts.getOrNull(0)?.toIntOrNull() ?: 1
         val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
@@ -457,21 +466,17 @@ class KernelTuner(
         log.add(label, if (failed == 0 || total == 0) LogStatus.SUCCESS else LogStatus.FAILED)
     }
 
-    /** One boot-time report of which root binaries this ROM actually ships. */
+    /** One boot-time report of the tweak engine itself and which root binaries this ROM ships. */
     suspend fun reportBinaryAvailability() {
-        val missing: List<String> =
-            native?.run("bincheck")?.output?.lineSequence()
-                ?.filter { it.startsWith("MISSING ") }
-                ?.map { it.removePrefix("MISSING ") }
-                ?.toList()
-                ?: run {
-                    val script = "for b in iw ethtool tc sysctl awk iptables ip; do " +
-                        "if command -v \$b >/dev/null 2>&1; then echo \"OK \$b\"; else echo \"MISSING \$b\"; fi; done"
-                    shell.run(script).output.lineSequence()
-                        .filter { it.startsWith("MISSING ") }
-                        .map { it.removePrefix("MISSING ") }
-                        .toList()
-                }
+        if (!native.isAvailable()) {
+            log.add("Rust tweak engine unavailable on this device; no tweak can run (there is no script fallback)", LogStatus.FAILED)
+            return
+        }
+        val r = native.run("bincheck") ?: return
+        val missing = r.output.lineSequence()
+            .filter { it.startsWith("MISSING ") }
+            .map { it.removePrefix("MISSING ") }
+            .toList()
         if (missing.isNotEmpty()) {
             log.add("Missing binaries, related tweaks will be skipped: ${missing.joinToString()}", LogStatus.INFO)
         }

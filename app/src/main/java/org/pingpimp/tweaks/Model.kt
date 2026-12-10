@@ -27,6 +27,8 @@ enum class Toggle(val key: String) {
     NET_STATE("net_state"),
     DATA_SAVER("saver"),
     IPV6_OFF("ipv6_state"),
+    /** IPv6 Optimize: kept right below Disable IPv6; the UI hides it while the disable is on. */
+    IPV6_OPTIMIZE("ipv6_opt"),
     NIC_OFFLOAD_OFF("nic"),
     IRQ_AFFINITY("irq"),
     KSOFT_BOOST("ksoft"),

@@ -19,16 +19,16 @@ import org.pingpimp.root.Shell
 class TweakEngine(
     private val context: Context,
     private val shell: Shell,
-    private val native: NativeTweak? = null,
+    private val native: NativeTweak,
     private val scripts: Scripts,
     val store: SettingsStore,
     val log: TweakLog,
 ) {
-    private val probe = NetworkProbe(shell, scripts, store, native)
+    private val probe = NetworkProbe(scripts, store, native)
     private val kernel = KernelTuner(shell, scripts, store, log, native)
     private val firewall = AppFirewall(context, shell, log)
     private val dns = DnsController(shell, probe, log, store)
-    private val adaptive = AdaptiveEngine(context, shell, probe, kernel, firewall, log, store, native)
+    private val adaptive = AdaptiveEngine(context, probe, kernel, firewall, log, store, native)
     private val lock = Mutex()
 
     /** Set by the activity: the heavy adaptive probes only run while its UI is visible. */
@@ -101,6 +101,9 @@ class TweakEngine(
         val c = config
         kernel.applyPreset(c.preset)
         if (c.isOn(Toggle.IPV6_OFF)) kernel.setIpv6Disabled(true, boot)
+        // IPv6 Optimize is the opposite direction of the disable toggle: it
+        // only ever applies while IPv6 is allowed to run.
+        if (c.isOn(Toggle.IPV6_OPTIMIZE) && !c.isOn(Toggle.IPV6_OFF)) kernel.setIpv6Optimize(true)
         if (c.isOn(Toggle.NET_STATE)) kernel.setNetworkStateDisabled(true)
         if (c.isOn(Toggle.DATA_SAVER)) kernel.setDataSaver(true)
         if (c.isOn(Toggle.NIC_OFFLOAD_OFF)) kernel.setNicOffloadOff(true)
@@ -118,7 +121,7 @@ class TweakEngine(
         val deadline = (if (first) 45 else 60) * 1000L
         var waited = 0L
         while (waited < deadline) {
-            val line = scripts.run("settle.sh").output.lineSequence().firstOrNull { it.startsWith("netd=") }.orEmpty()
+            val line = scripts.run("settle").output.lineSequence().firstOrNull { it.startsWith("netd=") }.orEmpty()
             val netd = line.contains("netd=running")
             val iface = line.contains("iface=1")
             val route = line.contains("route=1")
@@ -152,7 +155,27 @@ class TweakEngine(
             when (toggle) {
                 Toggle.NET_STATE -> kernel.setNetworkStateDisabled(on)
                 Toggle.DATA_SAVER -> kernel.setDataSaver(on)
-                Toggle.IPV6_OFF -> kernel.setIpv6Disabled(on, boot = false)
+                Toggle.IPV6_OFF -> {
+                    // IPv6 Optimize is the opposite direction: when the user
+                    // disables IPv6, restore it first and clear its toggle,
+                    // so the hidden row never claims to be active while the
+                    // kernel values say otherwise.
+                    if (on && config.isOn(Toggle.IPV6_OPTIMIZE)) {
+                        kernel.setIpv6Optimize(false)
+                        store.update { it.copy(toggles = it.toggles + (Toggle.IPV6_OPTIMIZE to false)) }
+                    }
+                    kernel.setIpv6Disabled(on, boot = false)
+                }
+                // The UI hides this row while Disable IPv6 is on; the guard
+                // keeps the engine honest if a call still arrives, and rolls
+                // the store back so the hidden row never claims to be on.
+                Toggle.IPV6_OPTIMIZE ->
+                    if (on && config.isOn(Toggle.IPV6_OFF)) {
+                        store.update { it.copy(toggles = it.toggles + (Toggle.IPV6_OPTIMIZE to false)) }
+                        log.add("IPv6 Optimize skipped: IPv6 is disabled on this device", LogStatus.INFO)
+                    } else {
+                        kernel.setIpv6Optimize(on)
+                    }
                 Toggle.NIC_OFFLOAD_OFF -> kernel.setNicOffloadOff(on)
                 Toggle.IRQ_AFFINITY -> kernel.setIrqAffinity(on)
                 Toggle.KSOFT_BOOST -> kernel.setKsoftBoost(on)

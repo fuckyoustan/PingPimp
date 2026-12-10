@@ -61,6 +61,8 @@
     <string name="d_saver">Mengehadkan data latar belakang; di Android 13+ turut mengehadkan semua ingress ~8 Mbit/s.</string>
     <string name="t_ipv6">Matikan IPv6</string>
     <string name="d_ipv6">Paksa IPv4 sahaja. Semasa but hanya sysctl diubah.</string>
+    <string name="t_ipv6opt">Optimumkan IPv6</string>
+    <string name="d_ipv6opt">Kekalkan IPv6 aktif sambil menala cache jiran dan penemuan penghala.</string>
     <string name="t_nic">Matikan ofload NIC</string>
     <string name="d_nic">Mematikan GRO/GSO pada antara muka rangkaian.</string>
     <string name="t_irq">Semat IRQ rangkaian</string>
@@ -206,13 +208,14 @@
 
     <!-- v12.8.0: option info popups + dynamic color description -->
     <string name="settings_dynamic_desc">Warnakan aplikasi daripada kertas dinding anda, gaya Material You.</string>
-    <string name="tweaks_auto_info">Smart Auto memerhati aplikasi di hadapan dan memilih set penalaan yang sesuai — latensi rendah untuk permainan, daya pemprosesan untuk muat turun. Semasa aktif, pratetap rangkaian mengikutinya dan DNS Wi-Fi/selular dipisahkan.</string>
+    <string name="tweaks_auto_info">Smart Auto memerhati aplikasi di hadapan dan memilih set penalaan yang sesuai — latensi rendah untuk permainan, daya pemprosesan untuk muat turun. Semasa aktif, pratetap rangkaian dan TCP dikawalnya sendiri (baris disembunyikan) dan DNS Wi-Fi/selular dipisahkan.</string>
     <string name="tweaks_preset_info">Pratetap ialah himpunan penalaan kernel dan rangkaian yang sedia untuk satu kegunaan: Permainan kekalkan latensi rendah, Muat Turun utamakan daya pemprosesan, Penstriman dan Sosial imbangkan kedua-duanya, Pelayaran dan Lalai kekal dekat dengan kernel, Luar Rumah ditala untuk isyarat lemah.</string>
     <string name="tweaks_tcp_info">Kawalan kesesakan menentukan seberapa pantas TCP boleh menghantar dan bagaimana ia bertindak balas terhadap kehilangan. Sesetengah algoritma mengejar daya pemprosesan (BBR), yang lain keadilan (Cubic). Pilih yang sesuai dengan rangkaian anda, atau kekalkan lalai kernel.</string>
     <string name="tweaks_dns_info">DNS peribadi menyulitkan semua pertanyaan melalui DNS-over-TLS. Tetapkan satu hos agar penyelesai sama di semua tempat, atau hos berbeza untuk Wi-Fi dan selular. Lalai sistem kekal menggunakan apa yang OS gunakan.</string>
     <string name="info_net_state">Mematikan perakaunan netstats, imbasan Wi-Fi yang sentiasa berjalan dan log kernel rangkaian yang terperinci. Jimat sedikit CPU dan bateri; pengira data dalam aplikasi lain mungkin berhenti dikemas kini.</string>
     <string name="info_saver">Mengehadkan data latar belakang dan kadar masuk supaya tiada aplikasi boleh memenuhi talian anda. Berguna pada sambungan berkuota atau lemah; penstriman dan muat turun mungkin perlahan.</string>
     <string name="info_ipv6">Mematikan IPv6 supaya semua sambungan kembali ke IPv4. Memperbaiki aplikasi yang tersekat pada rangkaian IPv6 rosak. Semasa boot hanya sysctl disentuh.</string>
+    <string name="info_ipv6opt">Kekalkan IPv6 aktif dan menjadikannya lebih laju dan stabil: cache Neighbor Discovery membesar ke 512/1024/2048 entri supaya hasil resolusi jiran disimpan, bukan dileraikan semula, dan kernel menghantar tiga router solicitation supaya alamat baharu cepat diperoleh selepas bertukar rangkaian. Mematikannya memulihkan nilai tepat sebelum ia diaktifkan. Baris ini tersembunyi semasa Matikan IPv6 aktif.</string>
     <string name="info_nic">Mematikan GRO/GSO, cantuman paket kernel pada antara muka rangkaian. Paket diproses satu demi satu: CPU sedikit lebih sibuk tetapi latensi lebih rendah dan agihan lebih adil.</string>
     <string name="info_irq">Memindahkan gangguan rangkaian ke teras besar tempat prestasi berada, bukan dibiarkan pada teras kecil. Paling ketara pada cip berbilang teras di bawah bebanan.</string>
     <string name="info_ksoft">Menaikkan keutamaan bebenang ksoftirqd yang mengosongkan baris gilir softirq rangkaian, supaya paket yang menunggu segera dikendalikan apabila CPU sibuk.</string>

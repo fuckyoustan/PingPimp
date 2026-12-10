@@ -6,13 +6,14 @@ import java.io.File
 /**
  * Runs the Rust tweak binary shipped inside the APK
  * (`jniLibs/<abi>/libpingtweak.so`, extracted by the installer into
- * nativeLibraryDir, which is executable). One native process replaces each
- * `.sh` script: no shell forks, no awk/grep pipelines, parsing in Rust.
+ * nativeLibraryDir, which is executable). One native process runs each
+ * tweak command: no shell forks, no awk/grep pipelines, parsing in Rust.
  *
  * A one-time `selftest` through the root shell guards devices where the
  * extracted binary cannot be executed (blocked exec, broken installer):
- * after a failure every call returns null and the callers transparently
- * fall back to the bundled shell scripts.
+ * after a failure every call returns null, and the caller reports the failed
+ * command in the log. There is no script fallback anymore - the shell
+ * scripts that used to cover this case are gone from the APK.
  */
 class NativeTweak(private val context: Context, private val shell: Shell) {
     private enum class State { UNKNOWN, READY, UNAVAILABLE }
@@ -20,7 +21,10 @@ class NativeTweak(private val context: Context, private val shell: Shell) {
     @Volatile private var state = State.UNKNOWN
     @Volatile private var binPath: String? = null
 
-    /** Resolves (and one-time self-tests) the binary; null = use scripts. */
+    /** True when the binary passed its one-time selftest (and is cached ready). */
+    suspend fun isAvailable(): Boolean = binary() != null
+
+    /** Resolves (and one-time self-tests) the binary; null = unusable on this device. */
     private suspend fun binary(): String? {
         when (state) {
             State.READY -> return binPath
@@ -45,9 +49,10 @@ class NativeTweak(private val context: Context, private val shell: Shell) {
     }
 
     /**
-     * Executes one native subcommand. Output contracts match the script each
-     * command replaced, so existing parsers keep working. Returns null when
-     * the binary is unavailable (caller falls back to the shell script).
+     * Executes one native subcommand. Output contracts match what the Kotlin
+     * parsers expect ("RESULT <failed> <total>", "IF .../ROUTE ...", ...).
+     * Returns null when the binary is unavailable; the caller logs the
+     * failure - nothing falls back to a shell script.
      */
     suspend fun run(vararg args: String, timeoutMs: Long = Shell.DEFAULT_TIMEOUT_MS): ShellResult? {
         if (args.isEmpty()) return null

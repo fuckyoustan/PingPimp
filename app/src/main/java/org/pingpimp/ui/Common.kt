@@ -1397,6 +1397,7 @@ fun Toggle.title(): Int = when (this) {
     Toggle.NET_STATE -> R.string.t_net_state
     Toggle.DATA_SAVER -> R.string.t_saver
     Toggle.IPV6_OFF -> R.string.t_ipv6
+    Toggle.IPV6_OPTIMIZE -> R.string.t_ipv6opt
     Toggle.NIC_OFFLOAD_OFF -> R.string.t_nic
     Toggle.IRQ_AFFINITY -> R.string.t_irq
     Toggle.KSOFT_BOOST -> R.string.t_ksoft
@@ -1410,6 +1411,7 @@ fun Toggle.description(): Int = when (this) {
     Toggle.NET_STATE -> R.string.d_net_state
     Toggle.DATA_SAVER -> R.string.d_saver
     Toggle.IPV6_OFF -> R.string.d_ipv6
+    Toggle.IPV6_OPTIMIZE -> R.string.d_ipv6opt
     Toggle.NIC_OFFLOAD_OFF -> R.string.d_nic
     Toggle.IRQ_AFFINITY -> R.string.d_irq
     Toggle.KSOFT_BOOST -> R.string.d_ksoft
@@ -1424,6 +1426,7 @@ fun Toggle.info(): Int = when (this) {
     Toggle.NET_STATE -> R.string.info_net_state
     Toggle.DATA_SAVER -> R.string.info_saver
     Toggle.IPV6_OFF -> R.string.info_ipv6
+    Toggle.IPV6_OPTIMIZE -> R.string.info_ipv6opt
     Toggle.NIC_OFFLOAD_OFF -> R.string.info_nic
     Toggle.IRQ_AFFINITY -> R.string.info_irq
     Toggle.KSOFT_BOOST -> R.string.info_ksoft
@@ -1437,7 +1440,9 @@ fun Toggle.info(): Int = when (this) {
 fun Toggle.icon(): Int = when (this) {
     Toggle.NET_STATE -> R.drawable.ic_ethernet
     Toggle.DATA_SAVER -> R.drawable.ic_cell
+    // The two IPv6 rows share the globe: they read as one pair in the list.
     Toggle.IPV6_OFF -> R.drawable.ic_globe
+    Toggle.IPV6_OPTIMIZE -> R.drawable.ic_globe
     Toggle.NIC_OFFLOAD_OFF -> R.drawable.ic_chip
     Toggle.IRQ_AFFINITY -> R.drawable.ic_core
     Toggle.KSOFT_BOOST -> R.drawable.ic_bolt

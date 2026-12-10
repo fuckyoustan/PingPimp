@@ -1,15 +1,18 @@
-//! pingtweak: the native tweak engine of PingPimp. One binary replaces every
-//! shell script in app/src/main/assets/sh plus the inline root-shell probes
-//! of the daemon loop. It runs through the app's persistent `su` session:
+//! pingtweak: the native tweak engine of PingPimp. One binary runs every
+//! tweak in the app - it replaced the shell scripts that used to live in
+//! assets/sh (those are gone; there is no script fallback anymore) plus the
+//! inline root-shell probes of the daemon loop. It runs through the app's
+//! persistent `su` session:
 //!
 //!   su$ /path/to/libpingtweak.so <command> [args...]
 //!
-//! Every command prints exactly what its shell predecessor printed, so the
-//! Kotlin layer keeps its parsers and falls back to the scripts when this
-//! binary is unavailable (selftest failed, no exec permission, ...).
+//! When the binary cannot execute on some device, the Kotlin layer sees a
+//! failed command and logs it; nothing silently falls back to shell scripts.
+
 mod fg;
 mod icmp;
 mod ipv6;
+mod ipv6opt;
 mod procs;
 mod route;
 mod sched;
@@ -50,6 +53,7 @@ fn run() -> i32 {
         "rtboost" => sched::cmd_rtboost(&rest),
         "irq" => sched::cmd_irq(&rest),
         "ipv6" => ipv6::cmd_ipv6(&rest),
+        "ipv6opt" => ipv6opt::cmd_ipv6opt(&rest),
         "sysctl-read" => sys::cmd_sysctl_read(&rest),
         "sysctl-write" => sys::cmd_sysctl_write(&rest),
         "retrans" => sys::cmd_retrans(),
@@ -63,11 +67,28 @@ fn run() -> i32 {
             println!("dev={} gw={}", route::default_iface(), route::default_gw());
             0
         }
+        // One system property, read through __system_property_get in-process
+        // (see util::prop) instead of a getprop spawn per daemon probe.
+        "getprop" => {
+            println!("{}", util::prop(rest.first().copied().unwrap_or("")));
+            0
+        }
+        // Live SoftAP interfaces, from the same `iw dev` pass the tweak
+        // commands share: `NOIW`, or `AP <iface...>` (empty = none).
+        "softap" => {
+            let iw = tweaks::iw_interfaces();
+            if !iw.has_iw {
+                println!("NOIW");
+            } else {
+                println!("AP {}", iw.aps.join(" "));
+            }
+            0
+        }
         "health" => cmd_health(&rest),
         "mtu-search" => cmd_mtu_search(&rest),
         _ => {
             eprintln!(
-                "usage: pingtweak <selftest|fg|snapshot|settle|qdisc|nic|wifips|hwtweak|tc|tclear|ifstat|wifilink|setlink|ksoft|rtboost|irq|ipv6|sysctl-read|sysctl-write|retrans|bincheck|bootmisc|route|routedetails|health|mtu-search> [args]"
+                "usage: pingtweak <selftest|fg|snapshot|settle|qdisc|nic|wifips|hwtweak|tc|tclear|ifstat|wifilink|setlink|ksoft|rtboost|irq|ipv6|ipv6opt|sysctl-read|sysctl-write|retrans|bincheck|bootmisc|route|routedetails|getprop|softap|health|mtu-search> [args]"
             );
             64
         }
@@ -157,7 +178,7 @@ fn cmd_mtu_search(_args: &[&str]) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    // Pure integer-math pins; nothing from the crate root is referenced.
 
     #[test]
     fn health_math_shape() {

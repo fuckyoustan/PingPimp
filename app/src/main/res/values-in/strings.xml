@@ -53,6 +53,8 @@
     <string name="d_saver">Membatasi data latar belakang; di Android 13+ juga membatasi semua ingress ~8 Mbit/s.</string>
     <string name="t_ipv6">Matikan IPv6</string>
     <string name="d_ipv6">Paksa IPv4 saja; APN IMS/emergency dan operator IPv6-only dilindungi.</string>
+    <string name="t_ipv6opt">Optimalkan IPv6</string>
+    <string name="d_ipv6opt">Menyalakan IPv6 sambil menyetel cache neighbor dan router discovery.</string>
     <string name="t_nic">Matikan offload NIC</string>
     <string name="d_nic">Mematikan GRO/GSO pada antarmuka jaringan.</string>
     <string name="t_irq">Kunci IRQ jaringan</string>
@@ -212,13 +214,14 @@
 
     <!-- v12.8.0: option info popups + dynamic color description -->
     <string name="settings_dynamic_desc">Warnai aplikasi dari wallpaper-mu, ala Material You.</string>
-    <string name="tweaks_auto_info">Smart Auto memantau aplikasi di depan layar dan memilih set tweak yang pas — latensi rendah untuk game, throughput untuk unduhan. Saat aktif, preset jaringan mengikutinya dan DNS Wi-Fi/seluler dipisah.</string>
+    <string name="tweaks_auto_info">Smart Auto memantau aplikasi di depan layar dan memilih set tweak yang pas — latensi rendah untuk game, throughput untuk unduhan. Saat aktif, preset jaringan dan TCP dikelolanya sendiri (barisnya disembunyikan) dan DNS Wi-Fi/seluler dipisah.</string>
     <string name="tweaks_preset_info">Preset adalah bundel siap pakai dari tweak kernel dan jaringan untuk satu kebutuhan: Game menjaga latensi tetap rendah, Unduh mengutamakan throughput, Streaming dan Sosial menyeimbangkan keduanya, Browsing dan Bawaan dekat dengan kernel, Luar Ruangan untuk sinyal lemah.</string>
     <string name="tweaks_tcp_info">Kontrol kemacetan menentukan seberapa cepat TCP boleh mengirim dan bagaimana ia bereaksi terhadap kehilangan paket. Sebagian algoritma mengejar throughput (BBR), yang lain keadilan (Cubic). Pilih yang cocok dengan jaringanmu, atau pakai bawaan kernel.</string>
     <string name="tweaks_dns_info">DNS privat mengenkripsi semua permintaan lewat DNS-over-TLS. Atur satu host agar resolvernya sama di mana saja, atau host berbeda untuk Wi-Fi dan seluler. Bawaan sistem memakai apa pun yang sudah dipakai OS.</string>
     <string name="info_net_state">Mematikan akuntansi netstats, pemindaian Wi-Fi yang selalu jalan, dan log kernel jaringan yang verbose. Menghemat sedikit CPU dan baterai; penghitung data di aplikasi lain bisa berhenti diperbarui.</string>
     <string name="info_saver">Membatasi data latar belakang; di Android 13+ juga membatasi semua trafik masuk pada sekitar 8 Mbit/s - termasuk unduhan game dan aplikasi. Berguna di koneksi berkuota atau lemah, tetapi unduhan akan melambat selama aktif.</string>
     <string name="info_ipv6">Mematikan IPv6 agar semua koneksi jatuh ke IPv4. Memperbaiki aplikasi yang tersendat di jaringan dengan IPv6 rusak. Saat boot hanya sysctl yang diubah, tidak ada yang lain.</string>
+    <string name="info_ipv6opt">Menyalakan IPv6 dan membuatnya lebih cepat dan stabil: cache Neighbor Discovery diperbesar ke 512/1024/2048 entri sehingga hasil resolusi tetangga disimpan, bukan diresolusi ulang, dan kernel mengirim tiga router solicitation agar alamat baru cepat didapat setelah ganti jaringan. Mematikannya mengembalikan nilai persis sebelum diaktifkan. Barisnya disembunyikan selama Matikan IPv6 aktif.</string>
     <string name="info_nic">Mematikan GRO/GSO, penggabungan paket kernel pada antarmuka jaringan. Paket diproses satu per satu: CPU sedikit lebih sibuk, tetapi latensi lebih rendah dan pacing lebih adil.</string>
     <string name="info_irq">Memindahkan interupsi jaringan ke core besar tempat performa berada, alih-alih dibiarkan di core kecil. Paling terasa di chipset multi-core saat beban tinggi.</string>
     <string name="info_ksoft">Menaikkan prioritas thread ksoftirqd yang menguras antrean softirq jaringan, sehingga paket yang menunggu lebih cepat ditangani saat CPU sibuk.</string>

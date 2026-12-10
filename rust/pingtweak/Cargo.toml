@@ -4,16 +4,14 @@ version = "1.0.0"
 edition = "2021"
 publish = false
 
-# One native binary that replaces every tweak shell script in
-# app/src/main/assets/sh. It is shipped inside the APK as
-# jniLibs/<abi>/libpingtweak.so (Android extracts jniLibs entries into
-# nativeLibraryDir, which is executable), and runs through the app's
+# One native binary that runs every tweak in PingPimp. It is shipped inside
+# the APK as jniLibs/<abi>/libpingtweak.so (Android extracts jniLibs entries
+# into nativeLibraryDir, which is executable), and runs through the app's
 # persistent root shell session.
 #
-# Output contracts of each subcommand deliberately match the shell script it
-# replaces ("RESULT <failed> <total>", "CAKE <iface>", "IF .../ROUTE ..."),
-# so the Kotlin side keeps its parsers and can fall back to the scripts when
-# the binary is unavailable on some device.
+# There is no shell-script fallback: the .sh files that used to live in
+# app/src/main/assets/sh are gone, and output contracts of the subcommands
+# are kept exactly as the Kotlin parsers expect them.
 [[bin]]
 name = "pingtweak"
 path = "src/main.rs"
@@ -26,6 +24,6 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 # A CLI process, not a JNI library: abort on panic is fine (the calling
-# shell still reports the exit code, the app falls back to the scripts).
+# shell still reports the exit code, the app logs the failed command).
 panic = "abort"
 strip = true

@@ -1,52 +1,24 @@
 package org.pingpimp.root
 
-import android.content.Context
-
 /**
- * Runs the tweak scripts bundled in `assets/sh`, passing arguments as
- * positional parameters.
+ * The tweak command bridge: every tweak runs inside the Rust binary
+ * (`jniLibs/<abi>/libpingtweak.so`, extracted by the installer into
+ * nativeLibraryDir, which is executable) through the persistent root shell
+ * session. One native process per command: no script forks, no awk/grep
+ * pipelines, parsing in Rust.
  *
- * When the Rust binary ([NativeTweak]) is available, the command executes
- * natively instead - one process, zero shell forks, same output contract -
- * and the script only serves as the fallback path for devices where the
- * binary cannot run.
+ * There is no shell-script fallback anymore: the .sh files that used to be
+ * bundled in assets/sh are gone, and a device where the binary cannot run
+ * simply gets a failed command (exit 127) that the log surfaces like any
+ * other refusal.
  */
-class Scripts(
-    private val context: Context,
-    private val shell: Shell,
-    private val native: NativeTweak? = null,
-) {
-    private val cache = HashMap<String, String>()
+class Scripts(private val native: NativeTweak) {
 
-    suspend fun run(name: String, vararg args: String, timeoutMs: Long = Shell.DEFAULT_TIMEOUT_MS): ShellResult {
-        nativeCommandOf(name)?.let { cmd ->
-            native?.run(cmd, *args, timeoutMs = timeoutMs)?.let { return it }
-        }
-        val body = synchronized(cache) {
-            cache.getOrPut(name) {
-                context.assets.open("sh/$name").bufferedReader().use { it.readText() }
-            }
-        }
-        val quoted = args.joinToString(" ") { "'" + it.replace("'", "'\\''") + "'" }
-        return shell.run("set -- $quoted\n$body", timeoutMs)
-    }
+    suspend fun run(command: String, vararg args: String, timeoutMs: Long = Shell.DEFAULT_TIMEOUT_MS): ShellResult =
+        native.run(command, *args, timeoutMs = timeoutMs) ?: ShellResult(EXIT_NATIVE_UNAVAILABLE, "")
 
-    /** `nic.sh` -> `nic`; commands whose Rust name differs from the file. */
-    private fun nativeCommandOf(name: String): String? = when (name) {
-        "qdisc.sh" -> "qdisc"
-        "ipv6.sh" -> "ipv6"
-        "fg.sh" -> "fg"
-        "nic.sh" -> "nic"
-        "ksoft.sh" -> "ksoft"
-        "rt_priority.sh" -> "rtboost"
-        "tc.sh" -> "tc"
-        "settle.sh" -> "settle"
-        "irq.sh" -> "irq"
-        "snapshot.sh" -> "snapshot"
-        "wifips.sh" -> "wifips"
-        "tclear.sh" -> "tclear"
-        "hwtweak.sh" -> "hwtweak"
-        "boot_misc.sh" -> "bootmisc"
-        else -> null
+    private companion object {
+        /** Command not found, in shell exit-code language: the binary is unusable. */
+        const val EXIT_NATIVE_UNAVAILABLE = 127
     }
 }

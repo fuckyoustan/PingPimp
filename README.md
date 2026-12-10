@@ -39,11 +39,13 @@
 
 - Ready-to-use tweak presets and TCP tuning
 - DNS control with selectable providers
+- IPv6 disable and IPv6 optimize (NDP cache + router discovery)
 - NIC / IRQ / ksoftirqd tuning
 - Conntrack and traffic control (`tc`)
 - Per-app firewall (block/boost)
 - Adaptive engine and Smart Auto
 - Combines Wi-Fi and mobile data bandwidth into a single connection
+- Full Rust tweak engine - no shell-script fallback, one native binary
 
 ## Project Structure
 
@@ -51,11 +53,12 @@
 ├── app/                        # Android app (Kotlin + Compose)
 │   └── src/main/java/org/pingpimp/
 │       ├── merge/              # VPN service, engine, tracker, stats
-│       ├── root/               # Persistent su shell & tweak scripts
+│       ├── root/               # Persistent su shell + Rust tweak binary bridge
 │       ├── tweaks/             # Presets, DNS, kernel tuner, firewall, etc.
 │       ├── ui/                 # Compose screens (Home, Tweaks, Merge, Apps, ...)
 │       └── theme/              # Material 3 Expressive theme
 ├── rust/netmerge/              # Rust merge engine (JNI, smoltcp netstack)
+├── rust/pingtweak/             # Rust tweak engine (every tweak runs here, no scripts)
 ├── scripts/build-rust.sh       # Builds the .so files for every ABI
 ├── screenshot/                 # App screenshots
 ├── site/                       # Marketing site (Astro, deploys to Pages)
