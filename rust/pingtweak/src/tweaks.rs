@@ -12,7 +12,7 @@
 use crate::route;
 use crate::util::{
     cpu_max_freqs, list_dir_names, mask_hex, parse_cpu_list, read_trim, run_capture, run_quiet,
-    tool_exists, write_sys,
+    tool_exists, tool_path, write_sys,
 };
 
 // ---------------------------------------------------------------------------
@@ -27,14 +27,21 @@ pub struct IwIfaces {
 }
 
 pub fn iw_interfaces() -> IwIfaces {
-    if !tool_exists("iw") {
-        return IwIfaces {
-            has_iw: false,
-            pairs: Vec::new(),
-            aps: Vec::new(),
-        };
-    }
-    let out = run_quiet("iw", &["dev"]).map(|(_, s)| s).unwrap_or_default();
+    // Spawn the absolute path, not the bare name: tool_path also scans
+    // /vendor/bin and /system_ext/bin, but the process PATH (inherited from
+    // the root shell) usually does not, so a bare "iw" could resolve as
+    // "present" in the existence check and then fail to spawn.
+    let bin = match tool_path("iw") {
+        Some(b) => b,
+        None => {
+            return IwIfaces {
+                has_iw: false,
+                pairs: Vec::new(),
+                aps: Vec::new(),
+            }
+        }
+    };
+    let out = run_quiet(&bin, &["dev"]).map(|(_, s)| s).unwrap_or_default();
     let pairs = parse_iw_pairs(&out);
     let aps = pairs
         .iter()
@@ -199,7 +206,10 @@ pub fn cmd_wifips(args: &[&str]) -> i32 {
         None => println!("SKIP"),
         Some(iface) => {
             let v = if off { "off" } else { "on" };
-            let accepted = run_quiet("iw", &["dev", &iface, "set", "power_save", v])
+            // Same absolute-path resolution as iw_interfaces: has_iw was
+            // checked, so this always resolves on the reachable code path.
+            let bin = tool_path("iw").unwrap_or_else(|| "iw".to_string());
+            let accepted = run_quiet(&bin, &["dev", &iface, "set", "power_save", v])
                 .map(|(c, _)| c == 0)
                 .unwrap_or(false);
             if accepted {
@@ -447,6 +457,17 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         return 0;
     }
 
+    // Some vendor kernels ship sch_fq (flow-fair, TCP pacing) without
+    // fq_codel or cake: the CI #118 device refused the whole cake/
+    // fq_codel/prio chain with ENOENT. fq has no bands and no filters, but
+    // fair per-flow queuing beats an untouched pfifo_fast root. No mark
+    // filters here: fq is classless, so flowid targets do not exist.
+    let fqs = ["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "fq", "limit", limit_s.as_str()];
+    if tc_cap(&fqs, "fq", &mut diags) {
+        println!("FQ {iface} {limit_s}");
+        return 0;
+    }
+
     // The priomap must reach tc as 16 separate argv tokens: tc reads one
     // number per argument, so a single "1 2 2 ..." argument fails get_u8()
     // with `Illegal "priomap" element` and the prio tree never even reaches
@@ -484,7 +505,7 @@ pub fn cmd_tclear() -> i32 {
         let out = run_quiet("tc", &["qdisc", "show", "dev", &n, "root"])
             .map(|(_, s)| s)
             .unwrap_or_default();
-        if !(out.contains("qdisc cake 1:") || out.contains("qdisc prio 1:") || out.contains("qdisc fq_codel 1:")) {
+        if !(out.contains("qdisc cake 1:") || out.contains("qdisc prio 1:") || out.contains("qdisc fq_codel 1:") || out.contains("qdisc fq 1:")) {
             continue;
         }
         if tc(&["qdisc", "del", "dev", &n, "root"]) {
