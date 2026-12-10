@@ -224,6 +224,7 @@
     <string name="language_ru" translatable="false">Русский</string>
     <string name="language_ms" translatable="false">Bahasa Melayu</string>
     <string name="language_th" translatable="false">ไทย</string>
+    <string name="language_zh" translatable="false">中文（简体）</string>
 
     <!-- Reference-style stat cards -->
     <string name="home_root_value_ok">OK</string>
