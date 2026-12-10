@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PingPimp</string>
+    <string name="channel_name">网络合并</string>
+    <string name="notif_title">正在合并网络</string>
+    <string name="notif_waiting">正在等待网络…</string>
+    <string name="notif_paused_title">合并已暂停</string>
+    <string name="notif_paused">当前只需一个网络就够用了。当第二个网络就绪后，合并会自动恢复。</string>
+    <string name="stop">停止</string>
+    <string name="tweak_channel">网络调优</string>
+    <string name="tweak_title">PingPimp 正在优化你的网络</string>
+    <string name="notif_auto_preset">智能自动：%1$s</string>
+    <string name="nav_home">首页</string>
+    <string name="nav_tweaks">调优</string>
+    <string name="nav_merge">合并</string>
+    <string name="nav_apps">应用</string>
+    <string name="nav_settings">设置</string>
+    <string name="home_status">状态</string>
+    <string name="home_stat_score">评分</string>
+    <string name="home_stat_rtt">RTT</string>
+    <string name="home_stat_loss">丢包</string>
+    <string name="home_stat_unit_ms">%1$d ms</string>
+    <string name="home_stat_loss_value">%1$d%%</string>
+    <string name="home_root_checking">正在检查 Root 权限…</string>
+    <string name="home_merge">Wi-Fi + 移动数据</string>
+    <string name="home_offline">离线</string>
+    <string name="home_link">链路</string>
+    <string name="home_score">评分 %1$d · RTT %2$d ms · 丢包 %3$d%%</string>
+    <string name="home_profile">队列配置</string>
+    <string name="home_auto">智能自动活动</string>
+    <string name="profile_weak">弱网</string>
+    <string name="profile_low">低延迟</string>
+    <string name="merge_off">关</string>
+    <string name="merge_starting">启动中</string>
+    <string name="merge_on">开</string>
+    <string name="merge_paused">已暂停</string>
+    <string name="tweaks_preset">网络预设</string>
+    <string name="tweaks_preset_desc">为游戏、流媒体或下载选择一套调优方案。</string>
+    <string name="tweaks_auto">智能自动</string>
+    <string name="tweaks_auto_desc">检测前台应用，并自动匹配对应的调优方案。</string>
+    <string name="tweaks_toggles">调优项</string>
+    <string name="tweaks_tcp">TCP 拥塞控制</string>
+    <string name="tweaks_tcp_desc">活动连接所使用的拥塞控制算法。</string>
+    <string name="tcp_kernel_default">内核默认</string>
+    <string name="tweaks_dns">私人 DNS</string>
+    <string name="dns_default">系统默认</string>
+    <string name="dns_manual">DNS 主机</string>
+    <string name="dns_wifi">Wi-Fi DNS</string>
+    <string name="dns_mobile">移动网络 DNS</string>
+    <string name="dns_search">搜索服务商</string>
+    <string name="dns_custom">自定义主机</string>
+    <string name="preset_default">默认</string>
+    <string name="preset_game">游戏</string>
+    <string name="preset_download">下载</string>
+    <string name="preset_streaming">流媒体</string>
+    <string name="preset_social">社交</string>
+    <string name="preset_browsing">浏览</string>
+    <string name="preset_outdoor">户外</string>
+    <string name="t_net_state">停用网络状态</string>
+    <string name="d_net_state">关闭 Wi-Fi 常驻扫描与详细日志记录。</string>
+    <string name="t_saver">流量节省</string>
+    <string name="d_saver">限制后台流量；在 Android 13+ 上还会把所有入站流量限制在约 8 Mbit/s。</string>
+    <string name="t_ipv6">停用 IPv6</string>
+    <string name="d_ipv6">强制仅使用 IPv4；IMS 与紧急 APN 以及纯 IPv6 运营商会受到保护。</string>
+    <string name="t_ipv6opt">优化 IPv6</string>
+    <string name="d_ipv6opt">保持 IPv6 开启，并调优邻居缓存与路由器发现。</string>
+    <string name="t_nic">停用网卡卸载</string>
+    <string name="d_nic">关闭网络接口上的 GRO/GSO。</string>
+    <string name="t_irq">绑定网络中断</string>
+    <string name="d_irq">把网络中断移到大核处理。</string>
+    <string name="t_ksoft">提升 ksoftirqd</string>
+    <string name="d_ksoft">提高网络 softirq 线程的优先级。</string>
+    <string name="t_wifips">Wi-Fi 低抖动</string>
+    <string name="d_wifips">关闭 Wi-Fi 省电模式。</string>
+    <string name="t_conntrack">优化连接跟踪</string>
+    <string name="d_conntrack">增大连接跟踪表容量；超时时间保持内核默认值。</string>
+    <string name="t_tc">流量整形</string>
+    <string name="d_tc">在活动接口上使用 CAKE，或带优先级分级的 fq_codel。</string>
+    <string name="merge_networks">网络</string>
+    <string name="merge_none">未检测到网络</string>
+    <string name="merge_no_limit">无限制</string>
+    <string name="merge_options">选项</string>
+    <string name="merge_limit">限速：%1$s</string>
+    <string name="merge_limit_unit">Mbit/s（0 = 不限速）</string>
+    <string name="merge_even_split">均分连接</string>
+    <string name="merge_even_split_desc">按相同数量而非速度在两条线路间分配连接。</string>
+    <string name="merge_auto_pause">自动暂停</string>
+    <string name="merge_auto_pause_desc">只剩一个可用网络时暂停合并。</string>
+    <string name="merge_boot">开机自启</string>
+    <string name="merge_boot_desc">需要一次性授予 VPN 权限。</string>
+    <string name="merge_about_title">关于合并</string>
+    <string name="merge_about_body">合并会把 Wi-Fi 和移动数据汇成一条连接，让单个下载也能同时跑满两条线路。流量经由本地 VPN 转发，并分散到每一个可用网络上。只剩一个网络时它会自动暂停；它无法与其他 VPN 同时运行，热点开启期间也无法使用。</string>
+    <string name="merge_vpn_note">合并以 VPN 方式运行，因此无法与其他 VPN 同时使用。</string>
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+    <string name="apps_search">搜索应用</string>
+    <string name="apps_user">用户</string>
+    <string name="apps_system">系统</string>
+    <string name="apps_block">屏蔽</string>
+    <string name="apps_boost">加速</string>
+    <string name="apps_block_desc">切断该应用的联网。</string>
+    <string name="apps_boost_desc">为该应用的流量开辟快速通道。</string>
+    <string name="settings_theme">主题</string>
+    <string name="settings_theme_desc">选择浅色、深色或跟随系统。</string>
+    <string name="settings_personalization">个性化</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="settings_dynamic">动态取色</string>
+    <string name="settings_background">后台运行</string>
+    <string name="settings_background_desc">让调优守护进程持续运行并显示通知。</string>
+    <string name="settings_hide_notif">隐藏静音通知</string>
+    <string name="settings_hide_notif_desc">调优守护进程运行时不显示状态通知。隐藏后 Android 可能会更早停止它。</string>
+    <string name="settings_log">活动日志</string>
+    <string name="log_export">导出</string>
+    <string name="log_empty">暂无活动记录</string>
+
+    <!-- Home (WebUI v11 style) -->
+    <string name="home_card_connection">连接</string>
+    <string name="home_card_connection_online">在线</string>
+    <string name="home_card_connection_offline">离线</string>
+    <string name="home_card_root">Root 权限</string>
+    <string name="home_card_root_ok">已授权</string>
+    <string name="home_card_root_missing">不可用</string>
+    <string name="home_device_model">设备型号</string>
+    <string name="home_device_version">PingPimp 版本</string>
+    <string name="home_device_android">Android 版本</string>
+    <string name="home_device_kernel">内核</string>
+    <string name="home_device_chipset">芯片组</string>
+    <string name="home_score_summary">评分 %1$d · %2$d ms · 丢包 %3$d%%</string>
+    <string name="dev_username">\@fuckyoustan</string>
+    <string name="dev_desc">脚本小子</string>
+    <string name="support_title">支持</string>
+    <string name="support_row_desc">通过 QRIS、PayPal 或 Sociabuzz 捐赠。</string>
+    <string name="support_intro">喜欢 PingPimp？支持一下它的开发吧。</string>
+    <string name="support_qris_hint">使用任意支持 QRIS 的应用扫码。</string>
+    <string name="cd_qris">QRIS 付款码</string>
+    <string name="home_footer">由 \@fuckyoustan 用 ♥ 打造</string>
+    <string-array name="banner_messages">
+        <item>怪延迟？说白了就是技术太菜。</item>
+        <item>延迟低到我简直能预知未来。</item>
+        <item>我的网速比我的心态稳多了。</item>
+        <item>他们以为我开挂了。不，只是 PingPimp 在发力。</item>
+        <item>都 2026 年了还卡？不可能是我。</item>
+        <item>想劝你出去走走，可惜你的 ping 高得连草地都渲染不出来。</item>
+        <item>PingPimp 开着，脑子关着，照样带飞全队。</item>
+        <item>要是 PingPimp 也能优化我的人生选择就好了……</item>
+        <item>我的 ping 比绩点还低。这波稳赚。</item>
+        <item>PingPimp 加持，你的借口正式作废。</item>
+        <item>延迟？抱歉，我听不懂“麦当劳 Wi-Fi”这种语言。</item>
+        <item>纯咖啡因加 0% 丢包运行中。</item>
+        <item>敌方在全体频道里哭嚎，是我最爱的背景音乐。</item>
+        <item>网速稳如老狗，操作乱如麻花，完美平衡。</item>
+        <item>PingPimp：从第一天起就把脚本小子变成全场大神。</item>
+    </string-array>
+
+    <!-- Log options (WebUI logic: save/share, no realtime view) -->
+    <string name="log_save">保存日志</string>
+    <string name="log_save_desc">把日志文件保存到内部存储或下载文件夹。</string>
+    <string name="log_share">分享日志</string>
+    <string name="log_share_desc">通过其他应用发送日志文件。</string>
+    <string name="log_saved_to">日志已保存到 %1$s</string>
+    <string name="log_save_failed">保存日志文件失败。</string>
+
+    <!-- Apps (AZenith style) -->
+    <string name="apps_no_apps">未找到应用</string>
+    <string name="apps_label_system">系统</string>
+    <string name="apps_label_blocked">已屏蔽</string>
+    <string name="apps_label_boosted">已加速</string>
+    <string name="apps_loading">正在加载应用…</string>
+    <string name="apps_filter">筛选</string>
+
+    <!-- Appearance, banner, navigation and language (WebUI-style settings) -->
+    <string name="settings_appearance">外观</string>
+    <string name="settings_banner">自定义横幅</string>
+    <string name="settings_banner_desc">把你自己的图片设为首页横幅。</string>
+    <string name="banner_upload">上传</string>
+    <string name="banner_reset">重置</string>
+    <string name="banner_updated">横幅已更新。</string>
+    <string name="banner_reset_done">横幅已恢复为默认。</string>
+    <string name="banner_too_large">文件过大，最大 5 MB。</string>
+    <string name="banner_bad_format">格式不支持，请使用 JPG、PNG、WebP 或 GIF。</string>
+    <string name="banner_failed">设置横幅失败。</string>
+    <string name="settings_floating_nav">悬浮导航栏</string>
+    <string name="settings_floating_nav_desc">底部导航栏悬浮显示，滚动时停留在原位。</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_language_desc">默认跟随设备语言。</string>
+    <string name="settings_uninstall">卸载</string>
+    <string name="settings_uninstall_desc">先恢复原始网络设置，再卸载 PingPimp。</string>
+    <string name="uninstall_confirm_title">恢复设置并卸载？</string>
+    <string name="uninstall_confirm_message">需要 Root 权限。后台服务和 VPN 将停止，原始网络设置将被恢复，随后 PingPimp 会自行卸载。</string>
+    <string name="uninstall_working">正在恢复并卸载…</string>
+    <string name="uninstall_root_required">需要 Root 权限。未做任何更改，也未卸载。</string>
+    <string name="uninstall_stop_failed">无法停止后台服务或 VPN。未做任何更改。</string>
+    <string name="uninstall_restore_failed">卸载失败，应用仍保留在设备上。</string>
+    <string name="settings_about">关于</string>
+    <string name="about_version_format">版本 %1$s</string>
+    <string name="about_telegram_group">Telegram 群组</string>
+    <string name="about_telegram_channel">Telegram 频道</string>
+    <string name="about_sources">源码</string>
+    <string name="about_license">许可证</string>
+    <string name="about_license_desc">MIT 许可证</string>
+    <string name="about_source">源代码</string>
+    <string name="about_source_desc">在 GitHub 上查看源代码</string>
+    <string name="about_maintainer">维护者</string>
+    <string name="about_maintainer_role">创建者兼维护者</string>
+    <string name="cd_app_icon">应用图标</string>
+    <string name="cd_maintainer_photo">维护者头像</string>
+    <string name="cd_github">GitHub</string>
+    <string name="cd_telegram">Telegram</string>
+    <string name="about_pingpimp">关于 PingPimp</string>
+    <string name="cd_back">返回</string>
+    <string name="language_title">选择语言</string>
+    <string name="language_system">系统默认</string>
+    <string name="language_en">英语</string>
+    <string name="language_id">印尼语</string>
+
+    <!-- Reference-style stat cards -->
+    <string name="home_root_value_ok">正常</string>
+    <string name="home_root_value_missing">无</string>
+    <string name="home_root_value_checking">…</string>
+
+    <!-- v12.8.0: option info popups + dynamic color description -->
+    <string name="settings_dynamic_desc">根据你的壁纸为应用着色，Material You 风格。</string>
+    <string name="tweaks_auto_info">智能自动会观察前台应用并挑选适合它的调优方案——游戏用低延迟，下载用高吞吐。开启期间，网络预设与 TCP 拥塞控制由它接管，对应的两行会自动隐藏，同时 Wi-Fi 和移动网络可分别设置 DNS 主机。</string>
+    <string name="tweaks_preset_info">预设是为一类使用场景打包好的一组内核与网络调优：游戏压低延迟，下载偏向吞吐，流媒体和社交两者兼顾，浏览与默认贴近内核原样，户外则针对弱信号环境调校。</string>
+    <string name="tweaks_tcp_info">拥塞控制决定 TCP 能发多快、以及丢包时如何反应。有的算法追求吞吐（BBR），有的追求公平（Cubic）。选一个匹配你网络的，或者保持内核默认。</string>
+    <string name="tweaks_dns_info">私人 DNS 用 DNS-over-TLS 加密每一次解析。设置一个主机即可处处使用同一个解析器，也可以给 Wi-Fi 和移动网络分别指定。系统默认则保持操作系统现有的设置。</string>
+    <string name="info_net_state">关闭流量统计、常驻的 Wi-Fi 扫描和内核的详细网络日志。能省一点 CPU 和电量；其他应用里的流量计数器可能不再更新。</string>
+    <string name="info_saver">限制后台流量；在 Android 13+ 上还会把每一条入站流量限制在约 8 Mbit/s——包括游戏和应用商店的下载。适合计费或弱网环境，但开启期间下载会变慢。</string>
+    <string name="info_ipv6">停用 IPv6，让所有连接回落到 IPv4。适合 IPv6 有问题、应用频繁卡顿的网络。开机时只改 sysctl，不做其他操作。</string>
+    <string name="info_ipv6opt">保持 IPv6 开启并让它更快更稳：邻居发现缓存扩容到 512/1024/2048 条，已解析的邻居得以保留而不用反复解析；内核会发送三次路由器请求，网络切换后新地址来得更快。关闭时会精确恢复开启前的原始值。停用 IPv6 开启期间，这一行会自动隐藏。</string>
+    <string name="info_nic">关闭 GRO/GSO——内核在网络接口上的封包合并。之后每个封包都会被逐个处理：CPU 稍多花一点，但延迟更低、节奏更公平。</string>
+    <string name="info_irq">把网络中断移到性能所在的大核，而不是任由小核接手。在多核芯片高负载时帮助最大。</string>
+    <string name="info_ksoft">提升处理网络 softirq 队列的 ksoftirqd 线程优先级，CPU 繁忙时排队的封包能更快被处理。</string>
+    <string name="info_wifips">关闭 Wi-Fi 省电模式，让无线电在封包之间不再休眠。稍微多耗一点电，但省电带来的延迟尖峰会消失。</string>
+    <string name="info_conntrack">翻新连接跟踪表：死连接的超时更短、表更大，高负载下新连接也能正常建立。关闭时恢复内核默认。</string>
+    <string name="info_tc">用 CAKE 或带优先级分级的 fq_codel 对活动接口的出站流量整形。负载高时队列保持简短，下载时 ping 也稳得住。</string>
+    <string name="info_even_split">默认按速度把连接分散到合并的网络。均分连接则改为给每个接口分配相同数量的连接，谁都不闲着。</string>
+    <string name="info_auto_pause">只剩一个网络时没有可合并的东西，VPN 空跑还耗电。自动暂停会在第二条网络回来前收起合并。</string>
+    <string name="info_boot">开机后自动开始合并。Android 要求一次性授予 VPN 权限——如果你撤销过，打开应用手动开一次合并即可重新授权。</string>
+</resources>
