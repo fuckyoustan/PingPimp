@@ -364,6 +364,7 @@ private fun languageLabel(tag: String): Int = when (tag) {
     "ru" -> R.string.language_ru
     "ms" -> R.string.language_ms
     "th" -> R.string.language_th
+    "zh-CN" -> R.string.language_zh
     else -> R.string.language_system
 }
 
