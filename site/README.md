@@ -21,9 +21,9 @@ site/
 └── src/
     ├── data/site.js        # single source of truth for all copy and links
     ├── styles/global.css   # design tokens (light/dark) + shared utilities
-    ├── scripts/main.js     # theme, parallax, carousel, viewer interactions
+    ├── scripts/main.js     # theme, parallax, carousel, viewer, hero popup
     ├── layouts/Layout.astro
-    ├── components/         # Header, Hero, Specs, Ticker, Features, Screens,
+    ├── components/         # Header, Hero, Specs, Features, Screens,
     │                       # Viewer, Install, Faq, Cta, Footer
     └── pages/              # index.astro, 404.astro
 ```
@@ -98,3 +98,9 @@ primary with one warm tertiary for the Merge moment, Outfit display + Lato
 body, shape-morphing pill buttons, 48px section radii, and the morphing blob
 motif. Light/dark tokens mirror `tokens.json` / `tokens-dark.json` (kept in
 `public/` history of the v2 drop) and all 14 contrast pairs pass AA.
+
+The background is deliberately quiet: no particle canvas, no running-text
+ticker. The hero screenshot fan pops each phone out in 3D on click (tap
+again, tap elsewhere or press Escape to settle it back) and never opens the
+fullscreen viewer - full-size screenshots open only from the Screens
+carousel.

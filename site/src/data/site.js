@@ -29,14 +29,13 @@ export const hero = {
   lead: 'PingPimp is an open source Android app for gamers and power users. Tune TCP, DNS and kernel networking, block or boost apps one by one, and merge Wi-Fi with mobile data. Every tweak backs up what it changes.',
   cta: { primary: 'Download latest release', secondary: 'View source' },
   // order: left, right, center (center is the hero image, z-index on top).
-  // shot = index into `shots`, so tapping a phone opens the fullscreen
-  // viewer on that screenshot.
+  // Tapping a phone pops it out in 3D as a popup; the full-size viewer
+  // lives in the Screens section.
   phones: [
     {
       file: 'img/s2.webp',
       cls: 'ph l',
       speed: 0.07,
-      shot: 1,
       label: 'Tweaks',
       alt: 'PingPimp Tweaks screen with Smart Auto, network preset, TCP congestion control and DNS rows',
     },
@@ -44,7 +43,6 @@ export const hero = {
       file: 'img/s3.webp',
       cls: 'ph r',
       speed: 0.12,
-      shot: 3,
       label: 'Merge',
       alt: 'PingPimp Merge screen with a power button and merge options',
     },
@@ -52,7 +50,6 @@ export const hero = {
       file: 'img/s1.webp',
       cls: 'ph c',
       speed: 0.03,
-      shot: 0,
       label: 'Home',
       alt: 'PingPimp Home screen with connection score, root access and device details',
       fetch: 'high',
@@ -65,19 +62,6 @@ export const specs = [
   { small: 'Target SDK', strong: 'Android 17', span: 'API 37' },
   { small: 'Built with', strong: 'Kotlin, Rust', span: 'Compose UI, Rust merge engine' },
   { small: 'License', strong: 'MIT', span: 'Free and open source' },
-];
-
-export const tickerItems = [
-  'iptables',
-  'tc',
-  'TCP congestion control',
-  'conntrack',
-  'ksoftirqd',
-  'IRQ tuning',
-  'Private DNS',
-  'Per-app firewall',
-  'Smart Auto',
-  'Merge',
 ];
 
 export const features = {
