@@ -24,7 +24,7 @@ class TweakEngine(
     val store: SettingsStore,
     val log: TweakLog,
 ) {
-    private val probe = NetworkProbe(scripts, store, native)
+    private val probe = NetworkProbe(scripts, store, native, context.packageName)
     private val kernel = KernelTuner(shell, scripts, store, log, native)
     private val firewall = AppFirewall(context, shell, log)
     private val dns = DnsController(shell, probe, log, store)
@@ -276,6 +276,19 @@ class TweakEngine(
         var nextIdleProbe = 0L
         var adaptNow = false
         log.add("Daemon started", LogStatus.INFO)
+        // Root Doze/standby exemption, best-effort, re-applied on every daemon
+        // start because the runtime whitelist does not survive a reboot:
+        // without it an idle phone freezes this daemon, OEM battery savers
+        // kill it outright, and Android 12+ refuses the watchdog's background
+        // foreground-service restart. One shell round-trip, same seam every
+        // other framework tool call uses; a device where the command is
+        // unsupported simply logs nothing and keeps running.
+        runCatching {
+            val r = shell.run("dumpsys deviceidle whitelist +${context.packageName}", timeoutMs = 8_000L)
+            if (r.ok && !r.output.contains("error", ignoreCase = true)) {
+                log.add("Doze exemption active", LogStatus.INFO)
+            }
+        }
         try {
             while (true) {
                 val screenOn = power?.isInteractive != false

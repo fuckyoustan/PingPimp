@@ -35,7 +35,10 @@ fn run() -> i32 {
             0
         }
         "fg" => {
-            println!("{}", fg::foreground_package());
+            // `fg [controller-pkg]`: the Kotlin layer passes PingPimp's own
+            // package so the /proc scan never reports the tuner's foreground
+            // service as "the app the user is looking at".
+            println!("{}", fg::foreground_package(rest.first().copied()));
             0
         }
         "snapshot" => snap::cmd_snapshot(),

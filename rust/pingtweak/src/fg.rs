@@ -5,6 +5,13 @@
 //! hundred small files instead of a dumpsys that builds megabytes of
 //! ActivityRecord dumps.
 //!
+//! The controller's own package is never a candidate: the tuning app's
+//! process keeps oom_score_adj == 0 through its foreground service long
+//! after the user swiped it from recents, so without the exclusion the
+//! scan pins Smart Auto on PingPimp itself while the user is actually in
+//! Telegram or YouTube. `fg <controller-pkg>` receives that package from
+//! the Kotlin layer.
+//!
 //! When the /proc scan is ambiguous (several distinct top packages - e.g. a
 //! visible IME alongside the app) or empty, the dumpsys parser takes over:
 //! topResumedActivity/mResumedActivity works from Android 9 up and is the
@@ -14,12 +21,50 @@ use crate::procs::top_app_packages;
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
 
-pub fn foreground_package() -> String {
-    let tops = top_app_packages();
-    if tops.len() == 1 {
-        return tops[0].clone();
+/// What the /proc scan concluded, before any dumpsys fallback. Split out so
+/// the exclusion rules stay unit-testable.
+#[derive(Debug, PartialEq, Eq)]
+pub enum TopDecision {
+    /// Exactly one non-controller package is "top".
+    Single(String),
+    /// Only the controller itself is "top" (user is inside PingPimp): report
+    /// it without paying for a dumpsys pass - the caller maps the controller
+    /// to the default set anyway.
+    Controller,
+    /// No adj==0 app at all, or several: dumpsys decides.
+    Ambiguous,
+}
+
+/// Chooses from the adj==0 package list, ignoring [exclude].
+pub fn decide(tops: &[String], exclude: Option<&str>) -> TopDecision {
+    let others: Vec<&String> = match exclude {
+        Some(x) => tops.iter().filter(|p| p.as_str() != x).collect(),
+        None => tops.iter().collect(),
+    };
+    if others.len() == 1 {
+        return TopDecision::Single(others[0].clone());
     }
-    dumpsys_top_package().unwrap_or_default()
+    if others.is_empty() {
+        // With an exclusion and a non-empty scan, the only "top" process was
+        // the controller itself. Without an exclusion (or without any top
+        // process at all) the scan is simply inconclusive -> dumpsys.
+        if exclude.is_some() && !tops.is_empty() {
+            return TopDecision::Controller;
+        }
+        return TopDecision::Ambiguous;
+    }
+    TopDecision::Ambiguous
+}
+
+/// Foreground package for Smart Auto, or "" when nothing could be determined.
+/// [exclude] is the controller's own package (see the module doc).
+pub fn foreground_package(exclude: Option<&str>) -> String {
+    let tops = top_app_packages();
+    match decide(&tops, exclude) {
+        TopDecision::Single(pkg) => pkg,
+        TopDecision::Controller => exclude.unwrap_or_default().to_string(),
+        TopDecision::Ambiguous => dumpsys_top_package().unwrap_or_default(),
+    }
 }
 
 fn in_class(c: u8) -> bool {
@@ -124,5 +169,56 @@ mod tests {
         assert!(marker_line("  topResumedActivity=..."));
         assert!(marker_line("mResumedActivity: ..."));
         assert!(!marker_line("mFocusedApp=..."));
+    }
+
+    #[test]
+    fn decide_single_without_exclusion() {
+        let tops = vec!["com.foo".to_string()];
+        assert_eq!(decide(&tops, None), TopDecision::Single("com.foo".to_string()));
+    }
+
+    #[test]
+    fn decide_ambiguous_without_exclusion() {
+        // Several adj==0 apps (e.g. visible IME) or none: dumpsys decides.
+        assert_eq!(decide(&[], None), TopDecision::Ambiguous);
+        let tops = vec!["com.foo".to_string(), "com.bar".to_string()];
+        assert_eq!(decide(&tops, None), TopDecision::Ambiguous);
+    }
+
+    #[test]
+    fn decide_controller_shadowed_by_real_app() {
+        // The controller's foreground service holds adj==0 alongside the app
+        // the user actually opened: the real app wins without dumpsys.
+        let tops = vec!["org.pingpimp".to_string(), "org.telegram.messenger".to_string()];
+        assert_eq!(
+            decide(&tops, Some("org.pingpimp")),
+            TopDecision::Single("org.telegram.messenger".to_string()),
+        );
+    }
+
+    #[test]
+    fn decide_controller_only_top() {
+        // Only PingPimp itself is adj==0 (the user is inside the app): report
+        // the controller, skip the dumpsys pass.
+        let tops = vec!["org.pingpimp".to_string()];
+        assert_eq!(decide(&tops, Some("org.pingpimp")), TopDecision::Controller);
+    }
+
+    #[test]
+    fn decide_controller_plus_ime() {
+        // The controller and a visible IME: after the exclusion the IME is
+        // the only "top" app left, so it wins - classify() maps an unknown
+        // IME package to the default set, which is the safe answer.
+        let tops = vec!["com.android.ime".to_string(), "org.pingpimp".to_string()];
+        assert_eq!(
+            decide(&tops, Some("org.pingpimp")),
+            TopDecision::Single("com.android.ime".to_string()),
+        );
+    }
+
+    #[test]
+    fn decide_excluded_and_empty_scan() {
+        // Nothing at all is adj==0: dumpsys, even with an exclusion.
+        assert_eq!(decide(&[], Some("org.pingpimp")), TopDecision::Ambiguous);
     }
 }

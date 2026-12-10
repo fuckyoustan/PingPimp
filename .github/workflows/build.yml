@@ -45,11 +45,16 @@ jobs:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust/netmerge
+          workspaces: rust/netmerge,rust/pingtweak
       - name: Make scripts executable
         run: chmod +x gradlew scripts/*.sh release/telegram/*.sh
       - name: Test Rust engine
         run: cargo test --locked --manifest-path rust/netmerge/Cargo.toml
+      - name: Test native tweak engine
+        # The tweak binary's unit tests (foreground detection rules, sysctl
+        # math, /proc parsing) never ran in CI before: they stay green on the
+        # host because the crate only links libc.
+        run: cargo test --locked --manifest-path rust/pingtweak/Cargo.toml
       - name: Build Rust engine (JNI)
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"

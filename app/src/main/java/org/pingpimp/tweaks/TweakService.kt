@@ -25,13 +25,16 @@ import kotlinx.coroutines.launch
 import org.pingpimp.MainActivity
 import org.pingpimp.PingPimpApp
 import org.pingpimp.R
+import org.pingpimp.WatchdogReceiver
 
 /**
  * Keeps the tweak daemon alive. At boot it also runs the boot sequence before
  * the daemon loop. While it runs it shows a silent status notification that
  * names the preset Smart Auto is on; the Settings tab can hide that
- * notification, in which case the service steps out of the foreground and
- * keeps tuning without a status icon.
+ * notification, in which case it moves to a min-importance channel (no
+ * status bar icon) instead of leaving the foreground, so swiping the app
+ * from recents cannot kill the tuning. A watchdog alarm restarts the
+ * service if the process or the engine loop dies anyway.
  */
 class TweakService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -48,6 +51,7 @@ class TweakService : Service() {
         if (intent?.action == ACTION_STOP_AND_WAIT) {
             scope.launch {
                 TweakService.stopRequested = true
+                WatchdogReceiver.cancel(this@TweakService)
                 job?.cancelAndJoin()
                 job = null
                 notifyJob?.cancelAndJoin()
@@ -60,22 +64,19 @@ class TweakService : Service() {
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_STOP) {
+            // Deliberate stop (user turned "run in background" off): the
+            // watchdog must not fight the user and bring the daemon back.
+            WatchdogReceiver.cancel(this)
             stopSelf()
             return START_NOT_STICKY
         }
         val engine = (application as PingPimpApp).engine
         // Always enter the foreground first: a startForegroundService() start
-        // demands it. When the user hides the status notification we step
-        // right back out, so the contract is honoured without an icon.
+        // demands it. The "hidden" mode no longer steps back out - see
+        // hideNotification() below.
         startForeground(NOTIF_ID, notification(null), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         if (engine.store.config.value.hideNotification) hideNotification()
-        if (job?.isActive != true) {
-            val boot = intent?.action == ACTION_BOOT
-            job = scope.launch {
-                if (boot) engine.boot()
-                engine.runDaemon()
-            }
-        }
+        if (job?.isActive != true) launchDaemon(intent?.action == ACTION_BOOT)
         if (TweakService.stopWaiter?.isCompleted == true) TweakService.stopWaiter = null
         if (notifyJob?.isActive != true) {
             notifyJob = scope.launch {
@@ -99,7 +100,36 @@ class TweakService : Service() {
                 }
             }
         }
+        // Restart-on-death safety net: if the process or the engine loop is
+        // gone 15 minutes from now, the watchdog brings the service back.
+        WatchdogReceiver.schedule(this)
         return START_STICKY
+    }
+
+    /** Starts (or restarts) the engine loop and tracks liveness for the watchdog. */
+    private fun launchDaemon(boot: Boolean) {
+        val engine = (application as PingPimpApp).engine
+        job = scope.launch {
+            daemonRunning = true
+            try {
+                if (boot) engine.boot()
+                engine.runDaemon()
+            } finally {
+                daemonRunning = false
+            }
+        }
+    }
+
+    /**
+     * Swiping PingPimp from recents removes the task, not this service: a
+     * foreground service keeps the process - and the tuning daemon - alive
+     * through the swipe. The engine job still gets a health check here so a
+     * dead loop (not only a dead process) cannot leave the tweaks frozen
+     * after the task is gone.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!TweakService.stopRequested && job?.isActive != true) launchDaemon(boot = false)
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
@@ -107,20 +137,33 @@ class TweakService : Service() {
         super.onDestroy()
     }
 
-    /** Leaves the foreground and drops the status notification entirely. */
+    /**
+     * Hides the status notification without leaving the foreground: the old
+     * stopForeground() made the process killable the moment the task was
+     * swiped from recents, which silently ended tuning on hidden-notification
+     * setups. A min-importance channel shows no status bar icon and keeps the
+     * daemon running through the swipe (Android 13+ still lists it under
+     * "active apps", which is the honest price of an immortal tuner).
+     */
     private fun hideNotification() {
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
+        runCatching {
+            startForeground(NOTIF_ID, notification(null, silent = true), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        }
     }
 
     /** [autoPreset] names the preset Smart Auto currently runs, or null outside Smart Auto. */
-    private fun notification(autoPreset: Preset?): Notification {
+    private fun notification(autoPreset: Preset?, silent: Boolean = false): Notification {
         val nm = getSystemService(NotificationManager::class.java)
+        val channel = if (silent) CHANNEL_SILENT else CHANNEL
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.tweak_channel), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(
+                channel,
+                getString(R.string.tweak_channel),
+                if (silent) NotificationManager.IMPORTANCE_MIN else NotificationManager.IMPORTANCE_LOW,
+            ),
         )
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, CHANNEL)
+        return Notification.Builder(this, channel)
             .setSmallIcon(R.drawable.ic_power)
             .setContentTitle(getString(R.string.tweak_title))
             .apply { autoPreset?.let { setContentText(getString(R.string.notif_auto_preset, getString(it.label()))) } }
@@ -146,7 +189,13 @@ class TweakService : Service() {
         private val stopMutex = Mutex()
         @Volatile private var stopWaiter: CompletableDeferred<Boolean>? = null
         @Volatile private var stopRequested = false
+
+        /** True while the engine loop runs; the watchdog restarts the service when it sees false. */
+        @Volatile var daemonRunning = false
+            private set
+
         private const val CHANNEL = "tweaks"
+        private const val CHANNEL_SILENT = "tweaks_silent"
         private const val NOTIF_ID = 2
 
         fun start(ctx: Context, boot: Boolean = false) {

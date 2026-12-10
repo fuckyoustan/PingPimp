@@ -40,6 +40,7 @@ class NetworkProbe(
     private val scripts: Scripts,
     private val store: SettingsStore,
     private val native: NativeTweak,
+    private val selfPkg: String = "",
 ) {
     private var prevOutSegs = 0L
     private var prevRetransSegs = 0L
@@ -125,8 +126,15 @@ class NetworkProbe(
         return out.startsWith("AP") && out.removePrefix("AP").trim().isNotEmpty()
     }
 
-    /** /proc oom_score_adj scan first (cheap), dumpsys only when ambiguous. */
-    suspend fun foregroundPackage(): String = scripts.run("fg").output.trim().lineSequence().firstOrNull().orEmpty()
+    /**
+     * /proc oom_score_adj scan first (cheap), dumpsys only when ambiguous.
+     * [selfPkg] rides along so the native `fg` command ignores the tuner's
+     * own process: its foreground service keeps oom_score_adj == 0 long
+     * after the app was swiped from recents, which used to pin Smart Auto
+     * on the controller itself while the user was in another app.
+     */
+    suspend fun foregroundPackage(): String =
+        scripts.run("fg", selfPkg).output.trim().lineSequence().firstOrNull().orEmpty()
 
     suspend fun rxBytes(iface: String): Long = nativeStat(iface, "rx=")?.toLong() ?: 0L
 

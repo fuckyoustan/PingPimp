@@ -215,7 +215,17 @@ class AdaptiveEngine(
         // receive still beats the foreground class - including a game that is
         // patching or streaming assets: it needs throughput tuning then, not
         // the latency-tuned GAME set.
-        val bulk = if (activity == Preset.DOWNLOAD) rate >= EXIT_BPS else rate >= ENTER_BPS
+        //
+        // But bulk only overrides a foreground class that exists: when the
+        // user is inside PingPimp itself (or no app could be resolved),
+        // background traffic - sync, store updates, media auto-download -
+        // must not flip the preset to download. That is exactly what used to
+        // happen: the controller's foreground service pinned the foreground
+        // probe at org.pingpimp while ~129 KB/s of background traffic
+        // switched Smart Auto to the download set.
+        val realAppInFront = fg.isNotEmpty() && fg != context.packageName
+        val bulk = realAppInFront &&
+            (if (activity == Preset.DOWNLOAD) rate >= EXIT_BPS else rate >= ENTER_BPS)
         val found = if (bulk) Preset.DOWNLOAD else classify(fg)
 
         if (found != candidate) {
