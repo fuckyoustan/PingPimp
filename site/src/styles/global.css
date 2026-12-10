@@ -68,11 +68,6 @@ code{font:14px var(--mono);background:var(--bg);padding:2px 8px;border-radius:8p
   .lead{font-size:16px;line-height:24px}
 }
 
-/* particle field layer: one fixed canvas behind all content, above the
-   page background; main.js runs the dot cloud (noise flow, scroll
-   morphs, cursor blur) in the PingPimp palette. */
-#fx{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-
 /* reveal on scroll (class .js is set on <html> by the inline head script) */
 .js .rv{opacity:0;transform:translateY(32px);transition:opacity .5s var(--effects),transform .7s var(--spatial);transition-delay:calc(var(--i,0)*70ms)}
 .js .rv.in{opacity:1;transform:none}

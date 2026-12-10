@@ -19,9 +19,9 @@ import { hero, urls } from '../data/site.js';
           class={ph.cls}
           type="button"
           data-speed={ph.speed}
-          data-shot={ph.shot}
           style={`--i:${n}`}
-          aria-label={`${ph.label} screenshot, open full size`}
+          aria-pressed="false"
+          aria-label={`${ph.label} screenshot, pop out`}
         >
           <img
             src={ph.file}
@@ -49,7 +49,10 @@ import { hero, urls } from '../data/site.js';
 
 /* --- hero stage: the floating screenshot fan -----------------------------
    Three framed screenshots - tap any of them and it pops out in 3D
-   toward the camera, then opens full size in the viewer. Scroll parallax
+   toward the camera and stays popped as a popup: lifted above the fan,
+   thrown deep and blooming a shadow. A second tap, a tap anywhere else
+   or Escape settles it back. It never opens the fullscreen viewer - the
+   full-size screenshots live in the Screens section. Scroll parallax
    and pointer tilt run through a lerp-smoothed rAF engine in main.js
    (no CSS transition on the transform, so the motion stays
    frame-continuous and buttery). The one-time rise entrance steps in
@@ -91,6 +94,12 @@ import { hero, urls } from '../data/site.js';
 .ph.c{--w:min(254px,50vw);--w:min(254px,50vw,34svh);--x:0px;--r:0deg;z-index:3}
 .ph.l{--w:min(224px,44vw);--w:min(224px,44vw,30svh);--x:calc(-1*min(176px,13.5vw));--r:-12deg;z-index:2;top:8%}
 .ph.r{--w:min(224px,44vw);--w:min(224px,44vw,30svh);--x:min(176px,13.5vw);--r:12deg;z-index:2;bottom:6%}
+
+/* popped: the phone floats above the whole fan (beats the .c/.l/.r
+   z-index by source order) and blooms a deep shadow with a quiet
+   accent rim, so the popup reads clearly against the page. The
+   box-shadow transition already on .ph eases it in. */
+.ph.pop{z-index:9;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 52%,transparent),0 16px 36px color-mix(in srgb,var(--text) 15%,transparent),0 64px 150px -32px color-mix(in srgb,var(--text) 45%,transparent),0 0 96px -12px color-mix(in srgb,var(--accent) 38%,transparent)}
 
 /* tablets: hero stacks, the fan keeps a wide spread - both back
    screenshots still visible beside the hero shot */
