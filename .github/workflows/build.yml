@@ -61,6 +61,7 @@ jobs:
           bash scripts/build-rust.sh
       - name: Release signing key
         env:
+          IS_RELEASE: ${{ (github.ref_type == 'tag' || github.event.inputs.run_mode == 'Release') && 'true' || 'false' }}
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -70,6 +71,11 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "Release APK will be signed with the release key."
+          elif [ "$IS_RELEASE" = "true" ]; then
+            # A published release must never fall back to the throwaway debug
+            # key: users could not update from it and its cert is not yours.
+            echo "::error::Release build without the full release signing key; refusing to publish."
+            exit 1
           else
             echo "::warning::Signing secrets incomplete (need ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Release APK falls back to the ephemeral CI debug key."
           fi
@@ -126,10 +132,14 @@ jobs:
           if-no-files-found: error
       - name: Stage release APK
         if: steps.meta.outputs.release_tag != ''
+        env:
+          # Through env, never interpolated into the script: a git tag name may
+          # contain shell metacharacters.
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
         run: |
           mkdir -p release-out
           cp app/build/outputs/apk/release/app-release.apk \
-            "release-out/PingPimp-${{ steps.meta.outputs.release_tag }}.apk"
+            "release-out/PingPimp-${RELEASE_TAG}.apk"
       - name: Publish GitHub Release
         if: steps.meta.outputs.release_tag != ''
         uses: softprops/action-gh-release@v2

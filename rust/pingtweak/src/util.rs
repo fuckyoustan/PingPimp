@@ -2,7 +2,9 @@
 //! command spawns and Android properties. Everything here is panic-free:
 //! a tweak must never take the root shell session down.
 
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::{Read, Write};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -10,10 +12,99 @@ pub fn read_trim(path: &str) -> Option<String> {
     fs::read_to_string(path).ok().map(|s| s.trim().to_string())
 }
 
+/// True for the kernel control files the tweaks may touch: absolute, under
+/// /proc or /sys, no `..` component, no NUL. This binary runs as root, so a
+/// path that arrives from an argument or a backup file must never be able to
+/// reach /data, /system or any other regular file.
+pub fn is_ctl_path(path: &str) -> bool {
+    (path.starts_with("/proc/") || path.starts_with("/sys/"))
+        && !path.contains('\0')
+        && !path.split('/').any(|c| c == "..")
+}
+
+/// A network interface name the kernel could have handed out: at most
+/// IFNAMSIZ-1 characters, no '/', so it can never climb out of
+/// /sys/class/net/<name>/.
+pub fn valid_iface(name: &str) -> bool {
+    (1..=15).contains(&name.len())
+        && name != "."
+        && name != ".."
+        && !name.starts_with('-') // never an option for iw/tc
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':'))
+}
+
 /// Writes `value` plus a newline, the way `echo` and `sysctl -w` do; kernel
-/// parsers accept both with and without it.
+/// parsers accept both with and without it. Only existing control files under
+/// /proc and /sys are written: a missing file is a failed write, never a new
+/// file owned by root, and a symlink in the last position is not followed.
 pub fn write_sys(path: &str, value: &str) -> bool {
-    fs::write(path, format!("{value}\n")).is_ok()
+    if !is_ctl_path(path) {
+        return false;
+    }
+    match OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+    {
+        Ok(mut f) => f.write_all(format!("{value}\n").as_bytes()).is_ok(),
+        Err(_) => false,
+    }
+}
+
+/// Reads a backup this binary wrote earlier. The backups live in
+/// /data/local/tmp, a directory the `shell` user can write to, so the file is
+/// only trusted when it is a regular file owned by the effective user and not
+/// writable by group or others. A symlink or a planted file reads as "no
+/// backup".
+pub fn read_backup(path: &str) -> Option<String> {
+    // SAFETY: geteuid(2) has no preconditions.
+    let euid = unsafe { libc::geteuid() };
+    let meta = fs::symlink_metadata(path).ok()?;
+    if !meta.file_type().is_file() || meta.uid() != euid || meta.mode() & 0o022 != 0 {
+        return None;
+    }
+    let mut f = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+        .ok()?;
+    let opened = f.metadata().ok()?;
+    if opened.ino() != meta.ino() || opened.dev() != meta.dev() {
+        return None; // swapped between the check and the open
+    }
+    let mut body = String::new();
+    f.read_to_string(&mut body).ok()?;
+    Some(body)
+}
+
+/// Writes a backup file as the effective user (mode 0600). A symlink or a
+/// file owned by someone else at that path is removed first, and the file is
+/// opened with O_NOFOLLOW, so the write can never be redirected to another
+/// file.
+pub fn write_backup(path: &str, body: &str) -> bool {
+    // SAFETY: geteuid(2) has no preconditions.
+    let euid = unsafe { libc::geteuid() };
+    if let Ok(meta) = fs::symlink_metadata(path) {
+        if (meta.file_type().is_symlink() || meta.uid() != euid || !meta.file_type().is_file())
+            && fs::remove_file(path).is_err()
+        {
+            return false;
+        }
+    }
+    match OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+    {
+        Ok(mut f) => f.write_all(body.as_bytes()).is_ok(),
+        Err(_) => false,
+    }
 }
 
 /// Directory entry names of `dir`, sorted for deterministic output.
@@ -199,14 +290,20 @@ pub fn tool_exists(tool: &str) -> bool {
 pub fn prop(key: &str) -> String {
     #[cfg(target_os = "android")]
     {
-        // SAFETY: name/value are a NUL-terminated key and a >=92-byte buffer,
+        // A Rust &str is not NUL-terminated: passing key.as_ptr() made the
+        // C side read past the end of the key until it happened to meet a 0
+        // byte. CString adds the terminator (and refuses an interior NUL).
+        let Ok(ckey) = std::ffi::CString::new(key) else {
+            return String::new();
+        };
+        // SAFETY: name is a NUL-terminated key and value a >=92-byte buffer,
         // exactly the contract the property service documents.
         unsafe {
             extern "C" {
                 fn __system_property_get(name: *const u8, value: *mut u8) -> i32;
             }
             let mut buf = [0u8; 96];
-            let n = __system_property_get(key.as_ptr(), buf.as_mut_ptr());
+            let n = __system_property_get(ckey.as_ptr() as *const u8, buf.as_mut_ptr());
             if n > 0 {
                 if let Ok(s) = std::str::from_utf8(&buf[..n as usize]) {
                     return s.to_string();
@@ -220,7 +317,7 @@ pub fn prop(key: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -265,5 +362,95 @@ mod tests {
         assert_eq!(mask_hex(0xf0), "f0");
         assert_eq!(mask_hex(1), "1");
         assert_eq!(mask_hex(0), "0");
+    }
+
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    /// A fresh directory under the system temp dir, unique per call.
+    pub(crate) fn scratch(tag: &str) -> PathBuf {
+        static N: AtomicU32 = AtomicU32::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "pingtweak-test-{}-{}-{}",
+            std::process::id(),
+            tag,
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn ctl_path_allows_proc_and_sys_only() {
+        assert!(is_ctl_path("/proc/sys/net/ipv4/tcp_congestion_control"));
+        assert!(is_ctl_path("/sys/class/net/wlan0/mtu"));
+        assert!(is_ctl_path("/proc/irq/12/smp_affinity"));
+        assert!(!is_ctl_path("/data/local/tmp/x"));
+        assert!(!is_ctl_path("/system/etc/hosts"));
+        assert!(!is_ctl_path("relative/path"));
+        assert!(!is_ctl_path("/proc/../data/x"));
+        assert!(!is_ctl_path("/sys/class/net/../../../data/x/mtu"));
+        assert!(!is_ctl_path("/proc/sys/\0/x"));
+        assert!(!is_ctl_path("/proc"));
+    }
+
+    #[test]
+    fn iface_names_cannot_climb_out_of_sysfs() {
+        for ok in ["wlan0", "rmnet_data0", "v4-rmnet_data1", "ccmni1", "p2p0", "eth0.100"] {
+            assert!(valid_iface(ok), "{ok}");
+        }
+        for bad in ["", ".", "..", "../x", "a/b", "wlan0/..", "a b", "x;y", "-h", "0123456789abcdef"] {
+            assert!(!valid_iface(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn write_sys_never_creates_or_leaves_proc_and_sys() {
+        let dir = scratch("writesys");
+        let target = dir.join("created_by_root");
+        // Outside /proc and /sys: refused, nothing is created.
+        assert!(!write_sys(target.to_str().unwrap(), "pwned"));
+        assert!(!target.exists());
+        // Traversal out of /sys is refused before the kernel sees it.
+        let escape = format!("/sys/class/net/../../..{}/mtu", dir.display());
+        assert!(!write_sys(&escape, "1337"));
+        assert!(!dir.join("mtu").exists());
+        // A control file that does not exist is a failed write, not a new file.
+        assert!(!write_sys("/proc/sys/net/definitely/missing/key", "1"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn backup_roundtrip_and_permissions() {
+        let dir = scratch("backup");
+        let p = dir.join("b");
+        let path = p.to_str().unwrap();
+        assert!(write_backup(path, "a=1\n"));
+        assert_eq!(read_backup(path).as_deref(), Some("a=1\n"));
+        assert_eq!(fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        // Group/other writable: not trusted.
+        fs::set_permissions(&p, fs::Permissions::from_mode(0o666)).unwrap();
+        assert_eq!(read_backup(path), None);
+        fs::set_permissions(&p, fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(read_backup(path).as_deref(), Some("a=1\n"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn backup_read_refuses_symlinks_and_write_does_not_follow_them() {
+        let dir = scratch("symlink");
+        let victim = dir.join("victim");
+        fs::write(&victim, "keep me").unwrap();
+        let link = dir.join("backup");
+        std::os::unix::fs::symlink(&victim, &link).unwrap();
+        let path = link.to_str().unwrap();
+        assert_eq!(read_backup(path), None);
+        // The write replaces the link instead of writing through it.
+        assert!(write_backup(path, "new"));
+        assert_eq!(fs::read_to_string(&victim).unwrap(), "keep me");
+        assert!(!fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert_eq!(read_backup(path).as_deref(), Some("new"));
+        fs::remove_dir_all(&dir).unwrap();
     }
 }

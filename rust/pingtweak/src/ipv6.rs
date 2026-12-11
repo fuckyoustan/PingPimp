@@ -11,8 +11,7 @@
 //!    and cycling airplane mode under an active hotspot tears it down.
 
 use crate::tweaks::iw_interfaces;
-use crate::util::{run_quiet, write_sys};
-use std::fs;
+use crate::util::{read_backup, run_quiet, write_backup, write_sys};
 use std::thread::sleep;
 use std::time::Duration;
 
@@ -52,7 +51,7 @@ pub fn cmd_ipv6(args: &[&str]) -> i32 {
 
     if disable {
         // Snapshot the original protocols once, before the first rewrite.
-        let existing = fs::read_to_string(BACKUP).unwrap_or_default();
+        let existing = read_backup(BACKUP).unwrap_or_default();
         if existing.trim().is_empty() {
             let rows = run_quiet(
                 "content",
@@ -72,7 +71,7 @@ pub fn cmd_ipv6(args: &[&str]) -> i32 {
                     .join("\n")
             })
             .unwrap_or_default();
-            let _ = fs::write(BACKUP, rows);
+            let _ = write_backup(BACKUP, &rows);
         }
         // Only data APNs: IMS (VoLTE) and emergency rows keep their protocol.
         let _ = run_quiet(
@@ -90,25 +89,15 @@ pub fn cmd_ipv6(args: &[&str]) -> i32 {
             ],
         );
     } else {
-        let backup = fs::read_to_string(BACKUP).unwrap_or_default();
+        let backup = read_backup(BACKUP).unwrap_or_default();
         if !backup.trim().is_empty() {
             for line in backup.lines() {
                 let Some(row) = parse_apn_row(line) else { continue };
-                let uri = format!("content://telephony/carriers/{}", row.id);
-                let mut binds: Vec<String> = Vec::new();
-                if let Some(proto) = &row.proto {
-                    binds.push(format!("--bind protocol:s:{proto}"));
+                let argv = restore_argv(&row);
+                if argv.is_empty() {
+                    continue; // nothing (valid) to restore for this row
                 }
-                if let Some(roam) = &row.roam {
-                    binds.push(format!("--bind roaming_protocol:s:{roam}"));
-                }
-                if binds.is_empty() {
-                    continue; // nothing to restore for this row
-                }
-                let argv: Vec<&str> = ["update", "--uri", &uri]
-                    .into_iter()
-                    .chain(binds.iter().map(|s| s.as_str()))
-                    .collect();
+                let argv: Vec<&str> = argv.iter().map(|s| s.as_str()).collect();
                 let _ = run_quiet("content", &argv);
             }
         }
@@ -168,6 +157,43 @@ pub fn apn_lines_say_v6_only(text: &str) -> bool {
         }
     }
     v6 && !mixed
+}
+
+/// Protocols Android knows for an APN. The backup file sits in a
+/// shell-writable directory, so nothing else is ever sent to the provider.
+const PROTOCOLS: &[&str] = &["IP", "IPV6", "IPV4V6", "PPP"];
+
+fn valid_proto(v: &str) -> bool {
+    PROTOCOLS.contains(&v)
+}
+
+/// argv for `content update` that restores one row, or empty when the row has
+/// no valid id or nothing valid to restore. Each `--bind` and its value are
+/// separate arguments: the old code passed "--bind protocol:s:IP" as ONE
+/// argument, which `content` rejects, so the restore never took effect.
+pub fn restore_argv(row: &ApnRow) -> Vec<String> {
+    if row.id.is_empty() || row.id.len() > 9 || !row.id.bytes().all(|b| b.is_ascii_digit()) {
+        return Vec::new();
+    }
+    let mut argv: Vec<String> = Vec::new();
+    if let Some(p) = row.proto.as_deref().filter(|p| valid_proto(p)) {
+        argv.push("--bind".into());
+        argv.push(format!("protocol:s:{p}"));
+    }
+    if let Some(r) = row.roam.as_deref().filter(|r| valid_proto(r)) {
+        argv.push("--bind".into());
+        argv.push(format!("roaming_protocol:s:{r}"));
+    }
+    if argv.is_empty() {
+        return argv;
+    }
+    let mut full: Vec<String> = vec![
+        "update".into(),
+        "--uri".into(),
+        format!("content://telephony/carriers/{}", row.id),
+    ];
+    full.extend(argv);
+    full
 }
 
 pub struct ApnRow {
@@ -258,6 +284,38 @@ mod tests {
         let row2 = parse_apn_row("Row: 8 _id=8, protocol=IP").unwrap();
         assert_eq!(row2.roam, None);
         assert_eq!(row2.proto.as_deref(), Some("IP"));
+    }
+
+    #[test]
+    fn restore_argv_is_separate_args() {
+        let row = parse_apn_row("Row: 12 _id=12, protocol=IPV4V6, roaming_protocol=IP").unwrap();
+        assert_eq!(
+            restore_argv(&row),
+            vec![
+                "update",
+                "--uri",
+                "content://telephony/carriers/12",
+                "--bind",
+                "protocol:s:IPV4V6",
+                "--bind",
+                "roaming_protocol:s:IP"
+            ]
+        );
+    }
+
+    #[test]
+    fn forged_rows_yield_nothing() {
+        for line in [
+            "Row: 1 _id=../../x, protocol=IP",
+            "Row: 1 _id=1/../2, protocol=IP",
+            "Row: 1 _id=1, protocol=IP;reboot",
+            "Row: 1 _id=1, protocol=evil, roaming_protocol=also",
+            "Row: 1 _id=, protocol=IP",
+            "Row: 1 _id=12345678901, protocol=IP",
+        ] {
+            let row = parse_apn_row(line).unwrap();
+            assert!(restore_argv(&row).is_empty(), "{line}");
+        }
     }
 
     #[test]
