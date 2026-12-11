@@ -354,7 +354,14 @@ class KernelTuner(
         } else {
             when (val original = store.runtime("saver_original_ingress")) {
                 null, "null", "" -> "cmd settings delete global ingress_rate_limit_bytes_per_second"
-                else -> "cmd settings put global ingress_rate_limit_bytes_per_second '$original'"
+                // The value was read back from system settings and goes into a
+                // root shell: only a plain number may be replayed, anything else
+                // (a quote breaks out of '...') falls back to deleting the key.
+                else -> if (original.length <= 18 && original.all { it in '0'..'9' }) {
+                    "cmd settings put global ingress_rate_limit_bytes_per_second $original"
+                } else {
+                    "cmd settings delete global ingress_rate_limit_bytes_per_second"
+                }
             }
         }
         val script = "cmd netpolicy set restrict-background $policy" + if (ingress.isNotEmpty()) "\n$ingress" else ""

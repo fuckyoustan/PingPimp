@@ -2,15 +2,19 @@
 //! availability and boot misc cleanups - the inline shell snippets that
 //! used to cost one (or five) root-shell round-trips each.
 
-use crate::util::{list_dir_names, path_exists, read_trim, run_quiet, tool_path, write_sys};
+use crate::util::{
+    is_ctl_path, list_dir_names, path_exists, read_trim, run_quiet, tool_path, write_sys,
+};
 use std::fs;
 
 /// `sysctl-read <key>...`: one round-trip for every key.
 /// Output contract of the old generated script: `V <key> <value>` lines,
 /// missing keys absent (well: `MISS <key>` lines, which the callers count).
+/// Only /proc and /sys files are read: this runs as root, and the output goes
+/// back to the app.
 pub fn cmd_sysctl_read(args: &[&str]) -> i32 {
     for key in args {
-        if key.is_empty() || !key.starts_with('/') {
+        if key.is_empty() || !is_ctl_path(key) {
             println!("MISS {key}");
             continue;
         }

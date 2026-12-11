@@ -31,6 +31,35 @@ use crate::scheduler::{FlowActivity, Scheduler, Slot, FAM4, FAM6};
 
 const UDP_IDLE: Duration = Duration::from_secs(30);
 
+/// Ceilings per process. Every flow holds an upstream socket (fd) plus
+/// buffers, and the traffic comes from every app on the device: without a cap
+/// one app opening connections or spraying UDP source ports could exhaust the
+/// fd limit and take the whole tunnel down for all apps. Over the cap, new
+/// flows are refused and the app sees an ordinary failed connection.
+const MAX_UDP_SESSIONS: usize = 2048;
+const MAX_TCP_FLOWS: usize = 4096;
+static TCP_FLOWS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Holds one TCP flow slot; released on drop whatever way the flow ends.
+struct TcpSlot;
+
+impl TcpSlot {
+    fn acquire() -> Option<TcpSlot> {
+        let prev = TCP_FLOWS.fetch_add(1, Ordering::AcqRel);
+        if prev >= MAX_TCP_FLOWS {
+            TCP_FLOWS.fetch_sub(1, Ordering::AcqRel);
+            return None;
+        }
+        Some(TcpSlot)
+    }
+}
+
+impl Drop for TcpSlot {
+    fn drop(&mut self) {
+        TCP_FLOWS.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
 /// Builds the netstack and spawns the data-path tasks. The descriptor is owned
 /// from here on (the task closes it when the token is cancelled).
 pub fn spawn(
@@ -318,6 +347,12 @@ async fn handle_tcp(
     bal: Arc<Balancer>,
     cancel: CancellationToken,
 ) -> io::Result<()> {
+    let Some(_tcp_slot) = TcpSlot::acquire() else {
+        return Err(io::Error::new(
+            io::ErrorKind::ConnectionRefused,
+            "too many concurrent TCP flows",
+        ));
+    };
     let fam = if remote.is_ipv6() { FAM6 } else { FAM4 };
     let host = remote.ip().to_string();
     let uid = owner::owner_uid(6, local, remote);
@@ -443,6 +478,10 @@ async fn udp_loop(udp: UdpSocket, bal: Arc<Balancer>, cancel: CancellationToken)
         let session = match existing {
             Some(session) => session,
             None => {
+                if sessions.lock().await.len() >= MAX_UDP_SESSIONS {
+                    debug!("udp session table full; dropping new flow");
+                    continue;
+                }
                 let fam = if remote.is_ipv6() { FAM6 } else { FAM4 };
                 // UDP to 443 is QUIC: one socket can carry a whole download, so
                 // it counts in the balancing like a TCP flow. Everything else

@@ -12,7 +12,7 @@
 use crate::route;
 use crate::util::{
     cpu_max_freqs, list_dir_names, mask_hex, parse_cpu_list, read_trim, run_capture, run_quiet,
-    tool_exists, tool_path, write_sys,
+    tool_exists, tool_path, valid_iface, write_sys,
 };
 
 // ---------------------------------------------------------------------------
@@ -522,6 +522,11 @@ pub fn cmd_tclear() -> i32 {
 
 pub fn cmd_ifstat(args: &[&str]) -> i32 {
     let iface = args.first().copied().unwrap_or("");
+    if !valid_iface(iface) {
+        // Same shape the callers already get for an interface that vanished.
+        println!("rx=0 mtu=1500 txq=0");
+        return 0;
+    }
     let base = format!("/sys/class/net/{iface}");
     let rx = read_trim(&format!("{base}/statistics/rx_bytes"))
         .and_then(|v| v.parse::<u64>().ok())
@@ -538,6 +543,10 @@ pub fn cmd_ifstat(args: &[&str]) -> i32 {
 
 pub fn cmd_wifilink(args: &[&str]) -> i32 {
     let iface = args.first().copied().unwrap_or("");
+    if !valid_iface(iface) {
+        println!("rssi=0 freq=0");
+        return 0;
+    }
     let out = run_quiet("iw", &["dev", iface, "link"])
         .map(|(_, s)| s)
         .unwrap_or_default();
@@ -574,6 +583,17 @@ pub fn cmd_setlink(args: &[&str]) -> i32 {
     let iface = args[0];
     let what = args[1];
     let value = args[2];
+    // iface lands in a /sys path written as root: only a real interface name
+    // may pass, and the value must be a plain number.
+    if !valid_iface(iface)
+        || value.is_empty()
+        || value.len() > 9
+        || !value.bytes().all(|b| b.is_ascii_digit())
+    {
+        eprintln!("setlink: rejected arguments");
+        println!("FAIL");
+        return 64;
+    }
     let path = match what {
         "mtu" => format!("/sys/class/net/{iface}/mtu"),
         "txqlen" => format!("/sys/class/net/{iface}/tx_queue_len"),

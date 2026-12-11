@@ -20,9 +20,12 @@
 //! the disable toggle is on (and restores this tweak first when the user
 //! enables the disable), so the two never fight over disable_ipv6.
 
-use crate::util::{path_exists, read_trim, write_sys};
+use crate::util::{path_exists, read_backup, read_trim, write_backup, write_sys};
 use std::fs;
 
+/// /data/local/tmp is writable by the `shell` user, so the file is only ever
+/// opened through util::read_backup / write_backup (owner, mode and symlink
+/// checks), and restore writes only the TABLE keys back (see restore_from).
 const BACKUP: &str = "/data/local/tmp/pingpimp_ipv6opt_backup";
 
 /// (path, value) pairs exactly as ipv6.sh writes them, in script order.
@@ -50,17 +53,17 @@ pub fn cmd_ipv6opt(args: &[&str]) -> i32 {
         return 0;
     }
     if mode == "off" {
-        restore()
+        restore_from(BACKUP)
     } else {
-        optimize()
+        optimize_with(BACKUP)
     }
 }
 
-fn optimize() -> i32 {
+fn optimize_with(backup: &str) -> i32 {
     // Snapshot the device's own values once, before the first rewrite.
     // Keys this ROM does not export are simply absent from the backup and
     // are then never touched by restore either.
-    if read_trim(BACKUP).unwrap_or_default().is_empty() {
+    if read_backup(backup).unwrap_or_default().trim().is_empty() {
         let mut body = String::new();
         for (path, _) in TABLE {
             if let Some(v) = read_trim(path) {
@@ -70,7 +73,7 @@ fn optimize() -> i32 {
                 body.push('\n');
             }
         }
-        let _ = fs::write(BACKUP, body);
+        let _ = write_backup(backup, &body);
     }
     let mut failed = 0;
     for (path, value) in TABLE {
@@ -83,9 +86,23 @@ fn optimize() -> i32 {
     exit_of(failed)
 }
 
-fn restore() -> i32 {
-    let body = fs::read_to_string(BACKUP).unwrap_or_default();
-    let pairs = parse_backup(&body);
+/// A backup line is only honoured for a key this tweak itself changes, with a
+/// plain decimal value. The file sits in a shell-writable directory: without
+/// this filter a forged line turned `ipv6opt off` into "write anything to any
+/// path as root".
+fn restorable(path: &str, value: &str) -> bool {
+    TABLE.iter().any(|(p, _)| *p == path)
+        && !value.is_empty()
+        && value.len() <= 10
+        && value.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn restore_from(backup: &str) -> i32 {
+    let body = read_backup(backup).unwrap_or_default();
+    let pairs: Vec<(String, String)> = parse_backup(&body)
+        .into_iter()
+        .filter(|(p, v)| restorable(p, v))
+        .collect();
     if pairs.is_empty() {
         println!("NOBACKUP");
         return 0;
@@ -100,7 +117,7 @@ fn restore() -> i32 {
     // Drop the backup only after a clean restore: a half-applied restore
     // stays re-restorable on the next call.
     if failed == 0 {
-        let _ = fs::remove_file(BACKUP);
+        let _ = fs::remove_file(backup);
     }
     println!("RESULT {failed} {}", pairs.len());
     exit_of(failed)
@@ -170,5 +187,40 @@ mod tests {
     fn exit_code_shape() {
         assert_eq!(exit_of(0), 0);
         assert_eq!(exit_of(3), 1);
+    }
+
+    #[test]
+    fn restore_only_honours_table_keys_with_numeric_values() {
+        assert!(restorable("/proc/sys/net/ipv6/conf/all/disable_ipv6", "0"));
+        assert!(restorable("/proc/sys/net/ipv6/neigh/default/gc_thresh1", "128"));
+        // A key outside the table: refused even though it is under /proc.
+        assert!(!restorable("/proc/sys/net/ipv4/ip_forward", "1"));
+        // The classic forgery: arbitrary root write through the backup file.
+        assert!(!restorable("/data/local/tmp/evil", "x"));
+        assert!(!restorable("/proc/sys/net/ipv6/conf/all/disable_ipv6", "0; reboot"));
+        assert!(!restorable("/proc/sys/net/ipv6/conf/all/disable_ipv6", ""));
+        assert!(!restorable("/proc/sys/net/ipv6/conf/all/disable_ipv6", "-1"));
+    }
+
+    #[test]
+    fn forged_backup_is_ignored_and_survives_untouched() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = crate::util::tests::scratch("ipv6opt");
+        let evil = dir.join("evil_target");
+        let backup = dir.join("backup");
+        fs::write(
+            &backup,
+            format!("{}=pwned\n/proc/sys/net/ipv4/ip_forward=1\n", evil.display()),
+        )
+        .unwrap();
+        fs::set_permissions(&backup, fs::Permissions::from_mode(0o666)).unwrap();
+        // World-writable backup is not trusted at all -> NOBACKUP, nothing written.
+        assert_eq!(restore_from(backup.to_str().unwrap()), 0);
+        assert!(!evil.exists());
+        // Even a trusted-looking file cannot carry a foreign key.
+        fs::set_permissions(&backup, fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(restore_from(backup.to_str().unwrap()), 0);
+        assert!(!evil.exists());
+        fs::remove_dir_all(&dir).unwrap();
     }
 }
