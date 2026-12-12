@@ -1,7 +1,6 @@
 package org.pingpimp.tweaks
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.os.SystemClock
 import org.pingpimp.root.NativeTweak
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +36,7 @@ class AdaptiveEngine(
     private val store: SettingsStore,
     private val native: NativeTweak,
 ) {
+    private val classifier = AppClassifier(context)
     private val _status = MutableStateFlow(EngineStatus())
     val status: StateFlow<EngineStatus> = _status.asStateFlow()
 
@@ -210,7 +210,7 @@ class AdaptiveEngine(
         val fg = probe.foregroundPackage()
         val rate = sustainedRateBps()
         // The foreground app's own class wins before any rate math runs.
-        val fgClass = classify(fg)
+        val fgClass = classifier.classify(fg)
         // Hysteresis: entering bulk mode needs ENTER_BPS sustained across the
         // window, staying in it only EXIT_BPS, so a bursty download does not
         // flap the label on and off around a single threshold. Sustained bulk
@@ -324,48 +324,22 @@ class AdaptiveEngine(
         kernel.prioritizeRadioDaemons(false)
     }
 
-    private fun classify(pkg: String): Preset {
-        if (pkg.isEmpty() || pkg == context.packageName) return Preset.DEFAULT
-        val lower = pkg.lowercase()
-        if (isGame(pkg)) return Preset.GAME
-        return when {
-            STREAMING.any { lower.contains(it) } -> Preset.STREAMING
-            SOCIAL.any { lower.contains(it) } -> Preset.SOCIAL
-            BROWSING.any { lower.contains(it) } -> Preset.BROWSING
-            else -> Preset.DEFAULT
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun isGame(pkg: String): Boolean {
-        if (GAME_PREFIXES.any { pkg.startsWith(it) }) return true
-        val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
-        return info.category == ApplicationInfo.CATEGORY_GAME || (info.flags and ApplicationInfo.FLAG_IS_GAME) != 0
-    }
-
     private companion object {
-        // Bulk-transfer detection. The old one-shot check needed a single
-        // ~30 s sample to clear 512 KB/s (4 Mbit/s): on a weak link a real
-        // download never reaches that, and a bursty one oscillates around the
-        // line and flaps the candidate reset forever. The windowed rate with
-        // hysteresis catches ~0.5 Mbit/s sustained (weak-link downloads) while
-        // music streaming and feed scrolling stay below the entry bar - and
-        // video streaming apps are exempt in detect() precisely because their
-        // normal rate lives around this line.
-        const val ENTER_BPS = 64_000L
-        const val EXIT_BPS = 16_000L
+        // Bulk-transfer detection. Entering bulk mode needs 10 Mbit/s sustained
+        // across the 90 s window, staying in it only 5 Mbit/s. Streaming, feed
+        // scrolling and short video bursts live well below the entry bar, so
+        // they no longer read as a download; a real file or app download on a
+        // normal link clears it. The trade-off: a download on a link that tops
+        // out under 10 Mbit/s keeps its foreground class instead. Video
+        // streaming apps stay exempt in detect() because 4K streams sit near
+        // the line.
+        const val ENTER_BPS = 1_250_000L
+        const val EXIT_BPS = 625_000L
         const val RATE_WINDOW_MS = 90_000L
         const val RATE_GAP_RESET_MS = 90_000L
         const val CONFIRM_MS = 5_000L
         const val HEALTH_INTERVAL_MS = 60_000L
         const val HW_INTERVAL_MS = 300_000L
-        val STREAMING = listOf("youtube", "netflix", "spotify", "twitch", "hotstar", "primevideo", "disney", "mxtech", "vlc", "music")
-        val SOCIAL = listOf("whatsapp", "telegram", "instagram", "facebook", "twitter", "tiktok", "discord", "snapchat", "messenger")
-        val BROWSING = listOf("chrome", "firefox", "browser", "opera", "brave", "edge")
-        val GAME_PREFIXES = listOf(
-            "com.tencent.ig", "com.pubg", "com.activision", "com.mobile.legends", "com.moonton",
-            "com.garena", "com.supercell", "com.miHoYo", "com.HoYoverse", "com.epicgames", "com.riotgames",
-        )
     }
 
     /** One per-tick rx delta with the span it accumulated over. */
