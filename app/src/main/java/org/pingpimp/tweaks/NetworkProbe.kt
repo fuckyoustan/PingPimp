@@ -1,5 +1,6 @@
 package org.pingpimp.tweaks
 
+import java.io.File
 import kotlin.math.abs
 import org.pingpimp.root.NativeTweak
 import org.pingpimp.root.Scripts
@@ -136,7 +137,24 @@ class NetworkProbe(
     suspend fun foregroundPackage(): String =
         scripts.run("fg", selfPkg).output.trim().lineSequence().firstOrNull().orEmpty()
 
-    suspend fun rxBytes(iface: String): Long = nativeStat(iface, "rx=")?.toLong() ?: 0L
+    /**
+     * Received bytes of [iface]. The kernel counter is a plain sysfs file, so the
+     * app process reads it directly: no process spawn, no root shell. Some ROMs
+     * block that read for app domains (SELinux); the first failure switches this
+     * probe to the native `ifstat` for good instead of retrying every tick.
+     */
+    suspend fun rxBytes(iface: String): Long {
+        if (directRx && IFACE_NAME.matches(iface)) {
+            val v = runCatching {
+                File("/sys/class/net/$iface/statistics/rx_bytes").readText().trim().toLong()
+            }.getOrNull()
+            if (v != null) return v
+            directRx = false
+        }
+        return nativeStat(iface, "rx=")?.toLong() ?: 0L
+    }
+
+    @Volatile private var directRx = true
 
     suspend fun mtuOf(iface: String): Int = nativeStat(iface, "mtu=")?.toInt() ?: 1500
 
@@ -208,6 +226,7 @@ class NetworkProbe(
     }
 
     private companion object {
+        val IFACE_NAME = Regex("[A-Za-z0-9_.:-]{1,15}")
         const val MTU_CACHE_MS = 7 * 24 * 60 * 60 * 1000L
         const val MTU_MIN = 1280
     }

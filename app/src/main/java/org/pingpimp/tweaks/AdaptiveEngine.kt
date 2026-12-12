@@ -45,6 +45,9 @@ class AdaptiveEngine(
     private var profile: Profile? = null
 
     private var candidate: Preset? = null
+    private var lastSampleBps = 0L
+    private var sampledIface: String? = null
+    private var sampledIfaceAt = 0L
     private var candidateSince = 0L
     var activity: Preset? = null
         private set
@@ -176,8 +179,8 @@ class AdaptiveEngine(
      * restarts and the window is dropped instead of recording garbage.
      */
     suspend fun sampleThroughput() {
-        val iface = probe.defaultInterface() ?: return
         val now = SystemClock.elapsedRealtime()
+        val iface = sampleInterface(now) ?: return
         val rx = probe.rxBytes(iface)
         val span = now - rxBaseAt
         if (iface != rxIface || rx < rxBase || span <= 0 || span > RATE_GAP_RESET_MS) {
@@ -187,12 +190,40 @@ class AdaptiveEngine(
             rateSamples.clear()
             return
         }
+        lastSampleBps = (rx - rxBase) * 1000 / span
         rateSamples.addLast(RateSample(span, rx - rxBase))
         rxBase = rx
         rxBaseAt = now
         while (rateSamples.size > 1 && rateSamples.sumOf { it.spanMs } > RATE_WINDOW_MS) {
             rateSamples.removeFirst()
         }
+    }
+
+    /**
+     * The default-route lookup is a native call. Throughput sampling runs on
+     * every tick, so it reuses the answer for [IFACE_TTL_MS]. A network change
+     * is caught by the daemon's own snapshot check and by [adapt], which looks
+     * the route up fresh; a stale name here only means one idle counter read
+     * (rate 0), never a false download. A miss is not cached.
+     */
+    private suspend fun sampleInterface(now: Long): String? {
+        val cached = sampledIface
+        if (cached != null && now - sampledIfaceAt < IFACE_TTL_MS) return cached
+        val fresh = probe.defaultInterface()
+        sampledIface = fresh
+        sampledIfaceAt = now
+        return fresh
+    }
+
+    /**
+     * True while Smart Auto may be about to change its mind: a preset switch is
+     * waiting for confirmation, or the latest rate sits on the wrong side of the
+     * bulk line for the current state. The daemon uses this to keep its fast
+     * tick instead of backing off.
+     */
+    fun inTransition(): Boolean {
+        if (candidate != activity) return true
+        return if (activity == Preset.DOWNLOAD) lastSampleBps < EXIT_BPS else lastSampleBps >= EXIT_BPS
     }
 
     /** Sustained receive rate over the window, in bytes per second. */
@@ -205,8 +236,8 @@ class AdaptiveEngine(
 
     /** One Smart Auto step. Returns the new activity when it changed, otherwise null. */
     suspend fun detect(): Preset? {
-        if (probe.defaultInterface() == null) return null
         val now = SystemClock.elapsedRealtime()
+        if (sampleInterface(now) == null) return null
         val fg = probe.foregroundPackage()
         val rate = sustainedRateBps()
         // The foreground app's own class wins before any rate math runs.
@@ -273,6 +304,8 @@ class AdaptiveEngine(
         rxBase = 0L
         rxBaseAt = 0L
         rateSamples.clear()
+        lastSampleBps = 0L
+        sampledIface = null
         // Same reason as in detect(): without this the notification keeps
         // naming the last Smart Auto activity until the next adapt() pass.
         _status.value = _status.value.copy(autoActivity = null)
@@ -338,6 +371,7 @@ class AdaptiveEngine(
         const val RATE_WINDOW_MS = 90_000L
         const val RATE_GAP_RESET_MS = 90_000L
         const val CONFIRM_MS = 5_000L
+        const val IFACE_TTL_MS = 60_000L
         const val HEALTH_INTERVAL_MS = 60_000L
         const val HW_INTERVAL_MS = 300_000L
     }

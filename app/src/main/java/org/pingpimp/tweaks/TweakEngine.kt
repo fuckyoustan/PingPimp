@@ -259,6 +259,8 @@ class TweakEngine(
      * - Screen on, UI in background (the common "using another app" case):
      *   30 s tick, adapt/health every 2 minutes. Smart Auto still samples the
      *   foreground app every 30 s, so presets keep switching.
+     * - Calm backoff: after 4 ticks with no network change and no pending
+     *   preset switch, the tick stretches to 30 s, then 60 s; any change resets it.
      * - Screen off: no periodic probes at all. The loop drops the root shell
      *   and sleeps until a network callback arrives, with a 5 minute safety
      *   snapshot in case a callback was missed.
@@ -276,18 +278,28 @@ class TweakEngine(
         // costs one probe.
         val signals = Channel<Unit>(Channel.CONFLATED)
         val callback = object : ConnectivityManager.NetworkCallback() {
+            // Also wakes the screen-on sleep, so a network change is still
+            // noticed at once while the calm backoff has stretched the tick.
             override fun onAvailable(network: Network) {
                 signals.trySend(Unit)
+                wake.trySend(Unit)
             }
 
             override fun onLost(network: Network) {
                 signals.trySend(Unit)
+                wake.trySend(Unit)
             }
         }
         runCatching { cm?.registerDefaultNetworkCallback(callback) }
 
         var last = NetSnapshot.EMPTY
-        var tick = 0
+        // Probe schedules are wall-clock, not tick counts, so stretching the
+        // sleep below (calm backoff) never silently stretches a probe period.
+        val startedAt = SystemClock.elapsedRealtime()
+        var lastAdaptAt = startedAt
+        var lastDetectAt = startedAt
+        var lastIsolationAt = startedAt
+        var calmTicks = 0
         var changePending = false
         var nextIdleProbe = 0L
         var adaptNow = false
@@ -339,9 +351,10 @@ class TweakEngine(
                     changePending = false
                     onNetworkChanged(snap)
                 }
-                tick++
-                val adaptEvery = if (visible) 3 else 4
-                if (adaptNow || tick % adaptEvery == 0) {
+                val nowMs = SystemClock.elapsedRealtime()
+                val adaptPeriod = if (visible) 45_000L else 120_000L
+                if (adaptNow || due(nowMs, lastAdaptAt, adaptPeriod)) {
+                    lastAdaptAt = nowMs
                     // Measurement runs OUTSIDE the engine lock so a ping never
                     // blocks user toggles (and vice versa); only the tweak
                     // application below takes the lock.
@@ -356,20 +369,31 @@ class TweakEngine(
                 // that resolution or a burst averages away between samples.
                 if (config.autoMode) {
                     lock.withLock { adaptive.sampleThroughput() }
-                    val detectEvery = if (visible) 2 else 1
-                    if (adaptNow || tick % detectEvery == 0) {
+                    if (adaptNow || due(nowMs, lastDetectAt, DETECT_PERIOD_MS)) {
+                        lastDetectAt = nowMs
                         lock.withLock { adaptive.detect() }
                     }
                 }
                 // Rules can vanish (netd/iptables flush on some ROMs): a
                 // cheap -C check every ~150 s re-installs what went missing.
-                if (tick % 10 == 0) lock.withLock { firewall.verifyIsolation(config.isolated) }
+                if (due(nowMs, lastIsolationAt, if (visible) 150_000L else 300_000L)) {
+                    lastIsolationAt = nowMs
+                    lock.withLock { firewall.verifyIsolation(config.isolated) }
+                }
                 // Sleep between ticks; a visibility wake (the app just came
                 // back to the screen) cuts the wait short and forces one
                 // immediate adapt/detect pass on the next iteration.
-                val woken = withTimeoutOrNull(if (visible) TICK_MS else BACKGROUND_TICK_MS) { wake.receive() } != null
+                // Calm backoff: while nothing is changing (same network, no
+                // pending preset switch, traffic not crossing the bulk line),
+                // stretch the sleep 15/30 s -> 60 s. Anything that moves resets
+                // it, and a visibility wake or network callback cuts it short.
+                val calm = !changePending && !(config.autoMode && adaptive.inTransition())
+                calmTicks = if (calm) calmTicks + 1 else 0
+                val base = if (visible) TICK_MS else BACKGROUND_TICK_MS
+                val sleepMs = minOf(base shl minOf(calmTicks / CALM_STEP_TICKS, 2), MAX_BACKOFF_MS)
+                val woken = withTimeoutOrNull(sleepMs) { wake.receive() } != null
                 adaptNow = woken && hostVisible
-                if (adaptNow) tick = 0
+                if (adaptNow) calmTicks = 0
             }
         } catch (e: CancellationException) {
             log.add("Daemon stopped", LogStatus.INFO)
@@ -392,7 +416,13 @@ class TweakEngine(
         lock.withLock { adaptive.adapt(config, snap.vpn, snap.ap) }
     }
 
+    /** True once [periodMs] has passed since [lastAt], with a second of slack so a 15 s tick does not miss a 45 s period by a hair. */
+    private fun due(now: Long, lastAt: Long, periodMs: Long) = now - lastAt >= periodMs - 1_000L
+
     private companion object {
+        const val DETECT_PERIOD_MS = 30_000L
+        const val CALM_STEP_TICKS = 4
+        const val MAX_BACKOFF_MS = 60_000L
         const val TICK_MS = 15_000L
         const val BACKGROUND_TICK_MS = 30_000L
         const val IDLE_TICK_MS = 60_000L
