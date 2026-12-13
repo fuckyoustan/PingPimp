@@ -301,9 +301,11 @@ private fun DeviceValueRow(row: DeviceRow) {
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 13.dp, bottom = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // Label row at intrinsic width (no weight): measured before the
+        // weighted value, so a long value can never starve or overrun it.
         Row(
-            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -318,10 +320,16 @@ private fun DeviceValueRow(row: DeviceRow) {
                 style = MaterialTheme.typography.bodyMedium,
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+        // Value owns the remaining width: short values stay flush right,
+        // long ones (kernel string) wrap onto a second line inside the
+        // share instead of running over the label.
         Text(
             text = row.value,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             fontSize = 14.sp,
             fontWeight = if (row.primary) FontWeight.SemiBold else FontWeight.Medium,
