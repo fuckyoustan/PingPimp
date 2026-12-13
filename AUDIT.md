@@ -18,7 +18,9 @@ The user authorized synchronization with GitHub branch `security/audit-fixes`
 on 2026-12-12, after checking local and remote changes. Release publication,
 deployment, Telegram delivery, and privileged changes to the audit host remain
 outside scope. Remote branch `048024a` adds root backup/file protections,
-  release signing checks, and upstream flow limits; the combined patch preserves them.
+release signing checks, and upstream flow limits; the combined patch preserves them.
+Audit commit `59cdf5f` was integrated through ordinary merge `18e3614`.
+`048024a` is an ancestor; the merge's tree equals the verified audit tree.
 
 Host: Windows. Initially only Git, Node.js/npm, and Python were available;
 Java, Android SDK, Cargo, Rust, an Android device/emulator, and WSL were not
@@ -39,7 +41,9 @@ no new APK installation or VPN/root mutation tests had run at that point. The
 device subsequently reconnected: the newly built ARM64 pingtweak executable
 passed selftest, read live sysctls/properties, and rejected both an external path
 and a nonexistent sysctl with exit 1, without creating either file. The current
-conntrack max reads 262144; it was not changed by these checks.
+conntrack max reads 262144; it was not changed by these checks. Both all/default
+router_solicitations read -1, independently confirming the valid signed-value
+case addressed by the final review fix.
 
 ## Findings and verification
 
@@ -83,11 +87,13 @@ conntrack max reads 262144; it was not changed by these checks.
   the exact JNI start symbol once. APK entries match the rebuilt files by SHA256;
   debug APK signature verification passed.
 - Android `testDebugUnitTest lintDebug assembleDebug`: **BUILD SUCCESSFUL** on
-   Java 17. XML reports confirm **37 tests across 9 classes, 0 failures/errors/skips**,
+  Java 17. XML reports confirm **37 tests across 9 classes, 0 failures/errors/skips**,
   covering SDK 28 and 35 without SDK filtering. Robolectric 4.18.1 mishandles URL
   encoding of spaces in its Android archive path; the host-only workaround sets
   `JAVA_TOOL_OPTIONS=-Dmaven.repo.local=C:\Users\MUHAMM~1\.m2\repository`, the
   existing cache's Windows short path. No product or CI workaround was required.
+- Lint reports **0 errors and 69 warnings**; successful lint does not mean a
+  warning-free codebase.
 - 54 resource/manifest XML files parse; no duplicate string keys.
 
 ### Outstanding verification and limitations
