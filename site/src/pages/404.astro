@@ -1,14 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { urls } from '../data/site.js';
 ---
 <Layout>
-  <main class="nf">
+  <main id="main" class="nf">
     <div class="wrap">
       <div class="blob" aria-hidden="true"></div>
       <h1>404</h1>
       <p>This page took a wrong route. Every tweak is reversible, so is this click.</p>
-      <a class="btn p" href={urls.repo}><span class="ms" aria-hidden="true">home</span>Back to the site</a>
+      <a class="btn p" href={Astro.site}><span class="ms" aria-hidden="true">home</span>Back to the site</a>
     </div>
   </main>
 </Layout>

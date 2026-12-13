@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -53,6 +54,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
@@ -62,6 +64,13 @@ import org.pingpimp.merge.Engine
 import org.pingpimp.merge.Stats
 
 private fun mbit(bytesPerSec: Double) = String.format(Locale.US, "%.1f", bytesPerSec * 8 / 1_000_000)
+
+/** A cleared field removes the cap; invalid input must never silently do that. */
+internal fun parseLimitMbps(text: String): Double? {
+    val value = text.trim()
+    if (value.isEmpty()) return 0.0
+    return value.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
+}
 
 /** Icon that matches a network interface name. */
 private fun netIcon(name: String): Int = when {
@@ -175,6 +184,7 @@ fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues
 
     editing?.let { s ->
         var text by remember(s.name) { mutableStateOf(if (s.limitMbps > 0) s.limitMbps.toString() else "") }
+        val limit = parseLimitMbps(text)
         AlertDialog(
             onDismissRequest = { editing = null },
             title = { Text(stringResource(R.string.merge_limit, s.name)) },
@@ -183,14 +193,22 @@ fun MergeScreen(vm: MainViewModel, onToggleMerge: () -> Unit, pad: PaddingValues
                     value = text,
                     onValueChange = { text = it },
                     label = { Text(stringResource(R.string.merge_limit_unit)) },
+                    isError = limit == null,
+                    supportingText = if (limit == null) {
+                        { Text(stringResource(R.string.merge_limit_invalid)) }
+                    } else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    vm.setLimit(s.name, text.toDoubleOrNull() ?: 0.0)
-                    editing = null
-                }) { Text(stringResource(R.string.ok)) }
+                TextButton(
+                    enabled = limit != null,
+                    onClick = {
+                        limit?.let { vm.setLimit(s.name, it) }
+                        editing = null
+                    },
+                ) { Text(stringResource(R.string.ok)) }
             },
             dismissButton = { TextButton(onClick = { editing = null }) { Text(stringResource(R.string.cancel)) } },
         )

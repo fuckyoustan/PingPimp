@@ -1,5 +1,6 @@
 package org.pingpimp.merge
 
+import android.annotation.SuppressLint
 import org.pingpimp.MainActivity
 import org.pingpimp.R
 
@@ -11,10 +12,13 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 
 /** Quick Settings toggle. Opens the app when VPN permission hasn't been granted yet. */
+@SuppressLint("StartActivityAndCollapseDeprecated")
 class MergeTileService : TileService() {
 
     override fun onStartListening() = refresh()
 
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    @Suppress("DEPRECATION")
     override fun onClick() {
         if (Engine.phase.value != Engine.Phase.OFF) {
             MergeVpnService.stop(this)

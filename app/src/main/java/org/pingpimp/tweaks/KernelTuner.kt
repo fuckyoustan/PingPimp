@@ -4,6 +4,7 @@ import android.os.Build
 import org.pingpimp.root.NativeTweak
 import org.pingpimp.root.Scripts
 import org.pingpimp.root.Shell
+import org.pingpimp.root.ShellResult
 
 /** Kernel-facing tweaks: sysctl presets, TCP, qdisc, offload, IRQ, conntrack, RPS/XPS and traffic control.
  *
@@ -43,17 +44,17 @@ class KernelTuner(
     }
 
     /** Saves the device's own values once, so the Default preset can always put them back exactly. */
-    private fun saveVendorBackup(keys: List<String>, current: Map<String, String>) {
+    private fun saveVendorBackup(keys: List<String>, current: Map<String, String>): Boolean {
         val values = LinkedHashMap<String, String>()
         for (k in keys) {
             val v = current[k] ?: continue
             if (v.matches(NUMERIC)) values[k] = v
         }
-        if (values.isEmpty()) return
-        store.writeBackup(SYSCTL_BACKUP, values)
+        if (values.isEmpty() || !store.writeBackup(SYSCTL_BACKUP, values)) return false
         // Keep the old pref copy too: it covers upgrades that already had a backup.
         values.forEach { (k, v) -> store.putRuntime(sysctlBackupKey(k), v) }
         store.putRuntime("sc_done", "1")
+        return true
     }
 
     suspend fun applyPreset(preset: Preset): Boolean {
@@ -68,27 +69,23 @@ class KernelTuner(
             return true
         }
         if (vendor == null) {
-            vendor = current.also { saveVendorBackup(keys, it) }
+            if (!saveVendorBackup(keys, current)) {
+                log.add("Network Preset: original values could not be saved, left unchanged", LogStatus.FAILED)
+                return false
+            }
+            vendor = store.readBackup(SYSCTL_BACKUP)
         }
-        val values = if (preset == Preset.DEFAULT) {
-            // Every key comes from the pre-tweak snapshot; the table value only
-            // covers a key a very old or partial backup did not contain.
-            keys.mapIndexed { i, k -> vendor?.get(k) ?: table[i] }
-        } else {
-            table
-        }
-        val toWrite = keys.filterIndexed { i, k -> current[k] != values[i] }
+        // A partial snapshot cannot tell us the vendor default of a missing
+        // key. Restore only known originals instead of inventing defaults.
+        val values = if (preset == Preset.DEFAULT) vendor.orEmpty() else keys.zip(table).toMap()
+        val toWrite = keys.filter { k -> vendor?.get(k) != null && values[k] != null && current[k] != values[k] }
         val missed = if (toWrite.isEmpty()) 0 else {
             // One native process writes every key; MISS lines mark failures
             // (the generated echo-loop was one shell round-trip per write).
             // Binary unavailable: every write counts as failed - there is no
             // script fallback to rescue the preset.
-            val args = toWrite.map { key -> "$key=${values[keys.indexOf(key)]}" }.toTypedArray()
-            native.run("sysctl-write", *args)
-                ?.output
-                ?.lineSequence()
-                ?.count { it.startsWith("MISS ") }
-                ?: toWrite.size
+            val args = toWrite.map { key -> "$key=${values.getValue(key)}" }.toTypedArray()
+            failedWrites(native.run("sysctl-write", *args), toWrite.size)
         }
         val total = toWrite.size
         val name = "Network Preset: ${preset.id}"
@@ -96,6 +93,7 @@ class KernelTuner(
         val wifiResult = shell.run("cmd wifi force-low-latency-mode ${if (lowLatency) "enabled" else "disabled"} 2>/dev/null")
         val allApplied = missed == 0 && wifiResult.ok
         when {
+            !wifiResult.ok -> log.add("$name (Wi-Fi low latency command failed)", LogStatus.FAILED)
             total == 0 -> log.add("$name (already in place)")
             missed == 0 -> log.add(name)
             missed < total -> log.add("$name (${total - missed}/$total applied)", LogStatus.INFO)
@@ -104,6 +102,12 @@ class KernelTuner(
 
         setDefaultQdisc()
         return allApplied
+    }
+
+    private fun failedWrites(result: ShellResult?, total: Int): Int {
+        if (result == null) return total
+        val misses = result.output.lineSequence().count { it.startsWith("MISS ") }.coerceAtMost(total)
+        return if (!result.ok && misses == 0) total else misses
     }
 
     /** Every requested key in one native round-trip: `V <key> <value>` lines, missing keys absent. */
@@ -150,14 +154,15 @@ class KernelTuner(
             ?: store.runtime("tcp_original")?.takeIf { it.isNotBlank() }
 
     /** Saves the pre-tweak algorithm once; later calls must never overwrite it with a tweaked value. */
-    private fun saveTcpOriginal(current: String) {
-        if (store.hasBackup(TCP_BACKUP)) return
+    private fun saveTcpOriginal(current: String): Boolean {
+        if (originalTcp() != null) return true
         // An older build may have saved the real original in prefs already; migrate
         // that value instead of snapshotting the algorithm it just wrote.
         val known = store.runtime("tcp_original")?.takeIf { it.isNotBlank() }
-        val value = known ?: current.takeIf { it.isNotBlank() } ?: return
-        store.writeBackup(TCP_BACKUP, mapOf("tcp_congestion_control" to value))
+        val value = known ?: current.takeIf { it.isNotBlank() } ?: return false
+        if (!store.writeBackup(TCP_BACKUP, mapOf("tcp_congestion_control" to value))) return false
         if (known == null) store.putRuntime("tcp_original", value)
+        return true
     }
 
     /** Puts back the algorithm saved before the first manual/Smart Auto TCP change. */
@@ -177,7 +182,10 @@ class KernelTuner(
     suspend fun setTcp(vararg candidates: String): String? {
         val available = availableTcp()
         val current = currentTcp()
-        saveTcpOriginal(current)
+        if (!saveTcpOriginal(current)) {
+            log.add("TCP congestion control: original value could not be saved, left unchanged", LogStatus.FAILED)
+            return null
+        }
         for (algo in candidates) {
             if (algo in available && writeSysctl("/proc/sys/net/ipv4/tcp_congestion_control", algo)) {
                 log.add("TCP congestion control: $algo")
@@ -262,9 +270,9 @@ class KernelTuner(
             // Back up the kernel defaults once, so turning the tweak off restores them exactly.
             if (files.keys.none { store.runtime("ct_$it") != null }) {
                 // One native round-trip for all five (was five `cat`s).
-                val current = readSysctls(files.values.toList())
+                val current = readSysctls(files.values.map { "$dir/$it" })
                 for ((k, f) in files) {
-                    current[f]?.let { v -> store.putRuntime("ct_$k", v) }
+                    current["$dir/$f"]?.let { v -> store.putRuntime("ct_$k", v) }
                 }
             }
             // Only the table size is raised (double the default, floor 65536 -
@@ -272,8 +280,12 @@ class KernelTuner(
             // 3600/60 timeouts were BELOW kernel defaults and silently cut
             // NAT flows that sat idle for an hour (hotspot, SSH), so the
             // timeouts now stay exactly where the kernel put them.
-            val defMax = store.runtime("ct_max")?.toIntOrNull() ?: 32768
-            val target = (defMax * 2).coerceAtLeast(65536)
+            val defMax = store.runtime("ct_max")?.toIntOrNull()?.takeIf { it > 0 }
+            if (defMax == null) {
+                log.add("ConnTrack: original table max unavailable, left unchanged", LogStatus.FAILED)
+                return
+            }
+            val target = (defMax.toLong() * 2).coerceIn(65536L, Int.MAX_VALUE.toLong())
             val ok = writeSysctl("$dir/nf_conntrack_max", target.toString())
             if (ok) log.add("ConnTrack: table max raised to $target (timeouts left at kernel defaults)")
             else log.add("ConnTrack: table max write failed", LogStatus.FAILED)
@@ -287,11 +299,7 @@ class KernelTuner(
             }
             var failed = 0
             if (pairs.isNotEmpty()) {
-                failed = native.run("sysctl-write", *pairs.toTypedArray())
-                    ?.output
-                    ?.lineSequence()
-                    ?.count { it.startsWith("MISS ") }
-                    ?: pairs.size
+                failed = failedWrites(native.run("sysctl-write", *pairs.toTypedArray()), pairs.size)
             }
             if (failed == 0) log.add("ConnTrack: kernel defaults restored")
             else log.add("ConnTrack: $failed/${files.size} restores failed", LogStatus.FAILED)
@@ -354,7 +362,11 @@ class KernelTuner(
         } else {
             when (val original = store.runtime("saver_original_ingress")) {
                 null, "null", "" -> "cmd settings delete global ingress_rate_limit_bytes_per_second"
-                else -> "cmd settings put global ingress_rate_limit_bytes_per_second '$original'"
+                else -> if (original.length <= 18 && original.all { it in '0'..'9' }) {
+                    "cmd settings put global ingress_rate_limit_bytes_per_second $original"
+                } else {
+                    "cmd settings delete global ingress_rate_limit_bytes_per_second"
+                }
             }
         }
         val script = "cmd netpolicy set restrict-background $policy" + if (ingress.isNotEmpty()) "\n$ingress" else ""
@@ -369,8 +381,12 @@ class KernelTuner(
 
     /** [boot] skips the APN rewrite and airplane-mode cycle, which break Wi-Fi/RIL right after startup. A live SoftAP forces the same sysctl-only path. */
     suspend fun setIpv6Disabled(disabled: Boolean, boot: Boolean) {
-        val out = scripts.run("ipv6", if (disabled) "off" else "on", if (boot) "boot" else "live", timeoutMs = 40_000L).output
+        val result = scripts.run("ipv6", if (disabled) "off" else "on", if (boot) "boot" else "live", timeoutMs = 40_000L)
+        val out = result.output
         when {
+            out.contains("BACKUP_FAILED") -> log.add("IPv6: original APN values could not be saved or read", LogStatus.FAILED)
+            !result.ok || out.lineSequence().any { it.startsWith("MISS ") } ->
+                log.add("IPv6: a kernel or framework command failed; changes may be partial", LogStatus.FAILED)
             out.contains("IPV6ONLY") -> log.add(
                 "IPv6 toggle refused: this carrier's data APNs are IPv6-only (forcing IPv4 would switch mobile data off)",
                 LogStatus.INFO,
@@ -393,8 +409,11 @@ class KernelTuner(
      * NDP/neighbor cache thresholds (512/1024/2048) and 3 router solicitations.
      * The Rust side backs up the original values once; "off" restores them. */
     suspend fun setIpv6Optimize(optimized: Boolean) {
-        val out = scripts.run("ipv6opt", if (optimized) "on" else "off").output
+        val result = scripts.run("ipv6opt", if (optimized) "on" else "off")
+        val out = result.output
         when {
+            out.contains("BACKUP_FAILED") -> log.add("IPv6 Optimize: original values could not be saved or read", LogStatus.FAILED)
+            !result.ok -> log.add("IPv6 Optimize: command failed; changes may be partial", LogStatus.FAILED)
             out.contains("UNSUPPORTED") -> log.add("IPv6 Optimize: this kernel has no IPv6", LogStatus.SKIP)
             out.contains("NOBACKUP") -> log.add("IPv6 Optimize: no backup to restore", LogStatus.SKIP)
             else -> {
@@ -487,6 +506,6 @@ class KernelTuner(
     private companion object {
         const val SYSCTL_BACKUP = "sysctl_backup.txt"
         const val TCP_BACKUP = "tcp_backup.txt"
-        val NUMERIC = Regex("^[0-9 \t]+$")
+        val NUMERIC = Regex("^-?[0-9]+([ \t]+-?[0-9]+)*$")
     }
 }

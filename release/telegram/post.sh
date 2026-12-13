@@ -46,13 +46,13 @@ cleanup() {
 trap cleanup EXIT
 
 escape_html() {
-    sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$1"
+    sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g' <<<"$1"
 }
 
 html_link() {
     # $1 = url, $2 = text
     if [ -n "${1:-}" ]; then
-        printf '<a href="%s">%s</a>' "$1" "$(escape_html "${2:-$1}")"
+        printf '<a href="%s">%s</a>' "$(escape_html "$1")" "$(escape_html "${2:-$1}")"
     fi
 }
 

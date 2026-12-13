@@ -28,6 +28,9 @@ header.scrolled{background:var(--surface)}
   .nav :global(.dl){display:none}
   .links{display:none;position:absolute;top:72px;left:0;right:0;flex-direction:column;background:var(--surface);padding:8px 24px 20px;border-radius:0 0 28px 28px}
   .links.open{display:flex}
+  :global(html:not(.js)) .nav{height:auto;min-height:72px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+  :global(html:not(.js)) .links{display:flex;position:static;flex:0 0 100%;padding:8px 0 0;background:transparent;order:1}
+  :global(html:not(.js)) .menu{display:none}
 }
 
 </style>

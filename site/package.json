@@ -6,10 +6,18 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/build-icons.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "test:browser": "npm run build && node --test tests/browser/*.test.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
     "astro": "^7.4.14"
+  },
+  "overrides": {
+    "css-what": "^8.1.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
   }
 }

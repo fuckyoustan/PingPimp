@@ -12,7 +12,7 @@
 use crate::route;
 use crate::util::{
     cpu_max_freqs, list_dir_names, mask_hex, parse_cpu_list, read_trim, run_capture, run_quiet,
-    tool_exists, tool_path, write_sys,
+    tool_exists, tool_path, valid_iface, write_sys,
 };
 
 // ---------------------------------------------------------------------------
@@ -41,7 +41,9 @@ pub fn iw_interfaces() -> IwIfaces {
             }
         }
     };
-    let out = run_quiet(&bin, &["dev"]).map(|(_, s)| s).unwrap_or_default();
+    let out = run_quiet(&bin, &["dev"])
+        .map(|(_, s)| s)
+        .unwrap_or_default();
     let pairs = parse_iw_pairs(&out);
     let aps = pairs
         .iter()
@@ -99,10 +101,7 @@ fn is_wlan(n: &str) -> bool {
 }
 
 fn is_wlan_like(n: &str) -> bool {
-    n.starts_with("wlan")
-        || n.starts_with("ap")
-        || n.starts_with("swlan")
-        || n.starts_with("p2p")
+    n.starts_with("wlan") || n.starts_with("ap") || n.starts_with("swlan") || n.starts_with("p2p")
 }
 
 impl ApSkip {
@@ -126,7 +125,9 @@ fn data_ifaces() -> Vec<String> {
 pub fn cmd_qdisc() -> i32 {
     let path = "/proc/sys/net/core/default_qdisc";
     if std::path::Path::new(path).exists() {
-        let cur = read_trim(path).filter(|s| !s.is_empty()).unwrap_or_else(|| "unknown".into());
+        let cur = read_trim(path)
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "unknown".into());
         println!("QDISC {cur} UNCHANGED");
     } else {
         println!("QDISC none");
@@ -267,10 +268,7 @@ pub fn cmd_hwtweak(args: &[&str]) -> i32 {
         println!("RPS fail");
     }
     for iface in data_ifaces() {
-        if iface.starts_with("lo")
-            || iface.starts_with("dummy")
-            || iface.starts_with("ifb")
-        {
+        if iface.starts_with("lo") || iface.starts_with("dummy") || iface.starts_with("ifb") {
             continue;
         }
         if skip.skip(&iface, is_wlan_like) {
@@ -336,7 +334,9 @@ fn hw_restore() -> i32 {
 // ---------------------------------------------------------------------------
 
 fn is_ap_iface(iface: &str) -> bool {
-    let out = run_quiet("iw", &["dev", iface, "info"]).map(|(_, s)| s).unwrap_or_default();
+    let out = run_quiet("iw", &["dev", iface, "info"])
+        .map(|(_, s)| s)
+        .unwrap_or_default();
     matches!(
         parse_iw_type(&out).as_deref(),
         Some("AP") | Some("AP_VLAN") | Some("P2P-GO")
@@ -355,7 +355,11 @@ fn tc_cap(args: &[&str], stage: &'static str, diags: &mut Vec<(&'static str, Str
     match run_capture("tc", args) {
         Some((0, _, _)) => true,
         Some((_, _, stderr)) => {
-            let first = stderr.lines().map(str::trim).find(|s| !s.is_empty()).unwrap_or("");
+            let first = stderr
+                .lines()
+                .map(str::trim)
+                .find(|s| !s.is_empty())
+                .unwrap_or("");
             diags.push((stage, first.to_string()));
             false
         }
@@ -406,9 +410,44 @@ fn root_is_ours(iface: &str, kind: &str) -> bool {
 }
 
 fn add_mark_filters(iface: &str) {
-    let _ = tc(&["filter", "add", "dev", iface, "parent", "1:", "protocol", "ip", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
-    let _ = tc(&["filter", "add", "dev", iface, "parent", "1:", "protocol", "ipv6", "prio", "1", "handle", "0x40000000/0x40000000", "fw", "flowid", "1:1"]);
-    let _ = tc(&["filter", "add", "dev", iface, "parent", "1:", "protocol", "ip", "prio", "2", "u32", "match", "ip", "tos", "0xb8", "0xfc", "flowid", "1:1"]);
+    let _ = tc(&[
+        "filter",
+        "add",
+        "dev",
+        iface,
+        "parent",
+        "1:",
+        "protocol",
+        "ip",
+        "prio",
+        "1",
+        "handle",
+        "0x40000000/0x40000000",
+        "fw",
+        "flowid",
+        "1:1",
+    ]);
+    let _ = tc(&[
+        "filter",
+        "add",
+        "dev",
+        iface,
+        "parent",
+        "1:",
+        "protocol",
+        "ipv6",
+        "prio",
+        "1",
+        "handle",
+        "0x40000000/0x40000000",
+        "fw",
+        "flowid",
+        "1:1",
+    ]);
+    let _ = tc(&[
+        "filter", "add", "dev", iface, "parent", "1:", "protocol", "ip", "prio", "2", "u32",
+        "match", "ip", "tos", "0xb8", "0xfc", "flowid", "1:1",
+    ]);
 }
 
 pub fn cmd_tc(args: &[&str]) -> i32 {
@@ -441,7 +480,9 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         (&[], "cake"),
     ];
     for (variant, stage) in cake_variants {
-        let mut cmd = vec!["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "cake"];
+        let mut cmd = vec![
+            "qdisc", "replace", "dev", ifr, "root", "handle", "1:", "cake",
+        ];
         cmd.extend_from_slice(variant);
         if tc_cap(&cmd, stage, &mut diags) {
             add_mark_filters(ifr);
@@ -450,7 +491,27 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         }
     }
 
-    let fq = ["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "fq_codel", "quantum", "1514", "limit", limit_s.as_str(), "flows", flows_s.as_str(), "interval", interval, "target", target, "noecn"];
+    let fq = [
+        "qdisc",
+        "replace",
+        "dev",
+        ifr,
+        "root",
+        "handle",
+        "1:",
+        "fq_codel",
+        "quantum",
+        "1514",
+        "limit",
+        limit_s.as_str(),
+        "flows",
+        flows_s.as_str(),
+        "interval",
+        interval,
+        "target",
+        target,
+        "noecn",
+    ];
     if tc_cap(&fq, "fq_codel", &mut diags) {
         add_mark_filters(ifr);
         println!("FQCODEL {iface} {limit_s} {target}");
@@ -462,7 +523,18 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
     // fq_codel/prio chain with ENOENT. fq has no bands and no filters, but
     // fair per-flow queuing beats an untouched pfifo_fast root. No mark
     // filters here: fq is classless, so flowid targets do not exist.
-    let fqs = ["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "fq", "limit", limit_s.as_str()];
+    let fqs = [
+        "qdisc",
+        "replace",
+        "dev",
+        ifr,
+        "root",
+        "handle",
+        "1:",
+        "fq",
+        "limit",
+        limit_s.as_str(),
+    ];
     if tc_cap(&fqs, "fq", &mut diags) {
         println!("FQ {iface} {limit_s}");
         return 0;
@@ -472,20 +544,91 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
     // number per argument, so a single "1 2 2 ..." argument fails get_u8()
     // with `Illegal "priomap" element` and the prio tree never even reaches
     // the kernel. 16 tokens mirror the (working) tc.sh invocation exactly.
-    let prio = ["qdisc", "replace", "dev", ifr, "root", "handle", "1:", "prio", "bands", "3", "priomap",
-        "1", "2", "2", "2", "1", "2", "0", "0", "1", "1", "1", "1", "1", "1", "1", "1"];
+    let prio = [
+        "qdisc", "replace", "dev", ifr, "root", "handle", "1:", "prio", "bands", "3", "priomap",
+        "1", "2", "2", "2", "1", "2", "0", "0", "1", "1", "1", "1", "1", "1", "1", "1",
+    ];
     if tc_cap(&prio, "prio", &mut diags) {
-        let leaf1 = ["qdisc", "add", "dev", ifr, "parent", "1:1", "handle", "10:", "fq_codel", "quantum", "1514", "limit", limit_s.as_str(), "flows", flows_s.as_str(), "interval", interval, "target", target, "noecn"];
+        let leaf1 = [
+            "qdisc",
+            "add",
+            "dev",
+            ifr,
+            "parent",
+            "1:1",
+            "handle",
+            "10:",
+            "fq_codel",
+            "quantum",
+            "1514",
+            "limit",
+            limit_s.as_str(),
+            "flows",
+            flows_s.as_str(),
+            "interval",
+            interval,
+            "target",
+            target,
+            "noecn",
+        ];
         if tc_cap(&leaf1, "prio.leaf", &mut diags) {
             let band3_limit = limit.saturating_mul(4).to_string();
-            let _ = tc(&["qdisc", "add", "dev", ifr, "parent", "1:2", "handle", "20:", "fq_codel", "quantum", "1514", "limit", limit_s.as_str(), "flows", flows_s.as_str(), "interval", "100ms", "target", "5ms", "noecn"]);
-            let _ = tc(&["qdisc", "add", "dev", ifr, "parent", "1:3", "handle", "30:", "fq_codel", "quantum", "1514", "limit", band3_limit.as_str(), "flows", flows_s.as_str(), "interval", "100ms", "target", "10ms", "noecn"]);
+            let _ = tc(&[
+                "qdisc",
+                "add",
+                "dev",
+                ifr,
+                "parent",
+                "1:2",
+                "handle",
+                "20:",
+                "fq_codel",
+                "quantum",
+                "1514",
+                "limit",
+                limit_s.as_str(),
+                "flows",
+                flows_s.as_str(),
+                "interval",
+                "100ms",
+                "target",
+                "5ms",
+                "noecn",
+            ]);
+            let _ = tc(&[
+                "qdisc",
+                "add",
+                "dev",
+                ifr,
+                "parent",
+                "1:3",
+                "handle",
+                "30:",
+                "fq_codel",
+                "quantum",
+                "1514",
+                "limit",
+                band3_limit.as_str(),
+                "flows",
+                flows_s.as_str(),
+                "interval",
+                "100ms",
+                "target",
+                "10ms",
+                "noecn",
+            ]);
             add_mark_filters(ifr);
-            let _ = tc(&["filter", "add", "dev", ifr, "parent", "1:", "protocol", "ip", "prio", "3", "u32", "match", "ip", "protocol", "6", "0xff", "match", "u8", "0x10", "0xff", "at", "33", "flowid", "1:1"]);
+            let _ = tc(&[
+                "filter", "add", "dev", ifr, "parent", "1:", "protocol", "ip", "prio", "3", "u32",
+                "match", "ip", "protocol", "6", "0xff", "match", "u8", "0x10", "0xff", "at", "33",
+                "flowid", "1:1",
+            ]);
             println!("FQCODEL {iface} {limit_s} {target}");
             return 0;
         }
-        if root_is_ours(ifr, "prio") { let _ = tc(&["qdisc", "del", "dev", ifr, "root"]); }
+        if root_is_ours(ifr, "prio") {
+            let _ = tc(&["qdisc", "del", "dev", ifr, "root"]);
+        }
     }
     println!("QDISCFAIL {iface} ({})", diag_summary(&diags));
     0
@@ -505,7 +648,11 @@ pub fn cmd_tclear() -> i32 {
         let out = run_quiet("tc", &["qdisc", "show", "dev", &n, "root"])
             .map(|(_, s)| s)
             .unwrap_or_default();
-        if !(out.contains("qdisc cake 1:") || out.contains("qdisc prio 1:") || out.contains("qdisc fq_codel 1:") || out.contains("qdisc fq 1:")) {
+        if !(out.contains("qdisc cake 1:")
+            || out.contains("qdisc prio 1:")
+            || out.contains("qdisc fq_codel 1:")
+            || out.contains("qdisc fq 1:"))
+        {
             continue;
         }
         if tc(&["qdisc", "del", "dev", &n, "root"]) {
@@ -522,6 +669,10 @@ pub fn cmd_tclear() -> i32 {
 
 pub fn cmd_ifstat(args: &[&str]) -> i32 {
     let iface = args.first().copied().unwrap_or("");
+    if !valid_iface(iface) {
+        println!("rx=0 mtu=1500 txq=0");
+        return 0;
+    }
     let base = format!("/sys/class/net/{iface}");
     let rx = read_trim(&format!("{base}/statistics/rx_bytes"))
         .and_then(|v| v.parse::<u64>().ok())
@@ -538,6 +689,10 @@ pub fn cmd_ifstat(args: &[&str]) -> i32 {
 
 pub fn cmd_wifilink(args: &[&str]) -> i32 {
     let iface = args.first().copied().unwrap_or("");
+    if !valid_iface(iface) {
+        println!("rssi=0 freq=0");
+        return 0;
+    }
     let out = run_quiet("iw", &["dev", iface, "link"])
         .map(|(_, s)| s)
         .unwrap_or_default();
@@ -574,6 +729,16 @@ pub fn cmd_setlink(args: &[&str]) -> i32 {
     let iface = args[0];
     let what = args[1];
     let value = args[2];
+    if !valid_iface(iface)
+        || value.is_empty()
+        || value.len() > 9
+        || !value.bytes().all(|b| b.is_ascii_digit())
+        || value.parse::<u32>().is_err()
+    {
+        eprintln!("setlink: invalid interface or value");
+        println!("FAIL");
+        return 64;
+    }
     let path = match what {
         "mtu" => format!("/sys/class/net/{iface}/mtu"),
         "txqlen" => format!("/sys/class/net/{iface}/tx_queue_len"),
@@ -606,7 +771,8 @@ mod tests {
 
     #[test]
     fn iw_type_of_info() {
-        let text = "Interface ap0\n\tifindex 6\n\twdev 0x100000001\n\taddr 02:..\n\ttype AP\n\tchannel 6";
+        let text =
+            "Interface ap0\n\tifindex 6\n\twdev 0x100000001\n\taddr 02:..\n\ttype AP\n\tchannel 6";
         assert_eq!(parse_iw_type(text).as_deref(), Some("AP"));
     }
 
@@ -636,16 +802,37 @@ mod tests {
     }
 
     #[test]
+    fn setlink_rejects_path_traversal_before_opening_a_node() {
+        assert_eq!(cmd_setlink(&["../other", "mtu", "1500"]), 64);
+        assert_eq!(cmd_setlink(&["wlan0", "txqlen", "not-a-number"]), 64);
+    }
+
+    #[test]
     fn qdiscfail_summary_merges_stages_that_share_a_refusal() {
         // The on-device shape on a kernel with no sched modules: every stage
         // from plain cake on returns the same ENOENT. One shared entry keeps
         // the line short AND proves fq_codel and prio were tried, not skipped.
         let diags = vec![
-            ("cake/diffserv4+nat", "Unknown qdisc \"cake\", hence option \"diffserv4\" is unparsable".to_string()),
-            ("cake/nat", "Unknown qdisc \"cake\", hence option \"nat\" is unparsable".to_string()),
-            ("cake", "RTNETLINK answers: No such file or directory".to_string()),
-            ("fq_codel", "RTNETLINK answers: No such file or directory".to_string()),
-            ("prio", "RTNETLINK answers: No such file or directory".to_string()),
+            (
+                "cake/diffserv4+nat",
+                "Unknown qdisc \"cake\", hence option \"diffserv4\" is unparsable".to_string(),
+            ),
+            (
+                "cake/nat",
+                "Unknown qdisc \"cake\", hence option \"nat\" is unparsable".to_string(),
+            ),
+            (
+                "cake",
+                "RTNETLINK answers: No such file or directory".to_string(),
+            ),
+            (
+                "fq_codel",
+                "RTNETLINK answers: No such file or directory".to_string(),
+            ),
+            (
+                "prio",
+                "RTNETLINK answers: No such file or directory".to_string(),
+            ),
         ];
         assert_eq!(
             diag_summary(&diags),
@@ -657,7 +844,10 @@ mod tests {
     fn qdiscfail_summary_keeps_distinct_refusals_apart() {
         let diags = vec![
             ("cake", "Specified qdisc kind is unknown".to_string()),
-            ("fq_codel", "RTNETLINK answers: Invalid argument".to_string()),
+            (
+                "fq_codel",
+                "RTNETLINK answers: Invalid argument".to_string(),
+            ),
             ("prio", "Illegal \"priomap\" element".to_string()),
         ];
         assert_eq!(

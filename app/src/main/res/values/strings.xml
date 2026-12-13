@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">PingPimp</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" tools:ignore="MissingTranslation">PingPimp</string>
     <string name="channel_name">Network merge</string>
     <string name="notif_title">Merging networks</string>
     <string name="notif_waiting">Waiting for networks…</string>
@@ -103,6 +103,7 @@
     <string name="merge_options">Options</string>
     <string name="merge_limit">Speed limit: %1$s</string>
     <string name="merge_limit_unit">Mbit/s (0 = no limit)</string>
+    <string name="merge_limit_invalid">Enter a number greater than or equal to 0.</string>
     <string name="merge_even_split">Even split</string>
     <string name="merge_even_split_desc">Share connections equally instead of by speed.</string>
     <string name="merge_auto_pause">Pause by itself</string>
@@ -112,7 +113,7 @@
     <string name="merge_about_title">About merging</string>
     <string name="merge_about_body">Merging joins Wi-Fi and mobile data into one connection, so a single download can use both lines at once. Traffic flows through a local VPN and is spread across every working network. It pauses by itself when only one network is up, and it cannot run beside another VPN or while the hotspot is on.</string>
     <string name="merge_vpn_note">Merging runs as a VPN, so it cannot run next to another VPN.</string>
-    <string name="ok">OK</string>
+    <string name="ok" tools:ignore="MissingTranslation">OK</string>
     <string name="cancel">Cancel</string>
     <string name="apps_search">Search apps</string>
     <string name="apps_user">User</string>
@@ -149,8 +150,8 @@
     <string name="home_device_kernel">Kernel</string>
     <string name="home_device_chipset">Chipset</string>
     <string name="home_score_summary">Score %1$d · %2$d ms · %3$d%% loss</string>
-    <string name="dev_username">\@fuckyoustan</string>
-    <string name="dev_desc">The Script Kiddie</string>
+    <string name="dev_username" tools:ignore="MissingTranslation">\@fuckyoustan</string>
+    <string name="dev_desc" tools:ignore="MissingTranslation">The Script Kiddie</string>
     <string name="support_title">Support</string>
     <string name="support_row_desc">Donate via QRIS, PayPal or Sociabuzz.</string>
     <string name="support_intro">Enjoying PingPimp? Support its development.</string>
@@ -238,8 +239,8 @@
     <string name="cd_back">Back</string>
     <string name="language_title">Select language</string>
     <string name="language_system">System default</string>
-    <string name="language_en">English</string>
-    <string name="language_id">Bahasa Indonesia</string>
+    <string name="language_en" tools:ignore="MissingTranslation">English</string>
+    <string name="language_id" tools:ignore="MissingTranslation">Bahasa Indonesia</string>
     <string name="language_ar" translatable="false">العربية</string>
     <string name="language_ja" translatable="false">日本語</string>
     <string name="language_ru" translatable="false">Русский</string>

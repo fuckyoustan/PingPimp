@@ -31,10 +31,13 @@
             </intent-filter>
         </activity>
 
+        <!-- VPN apps qualify for systemExempted without exact-alarm permissions.
+             Lint only models the alarm-based eligibility; keep the runtime fallback. -->
         <service
             android:name=".merge.MergeVpnService"
             android:exported="false"
             android:foregroundServiceType="systemExempted|specialUse"
+            tools:ignore="ForegroundServicePermission"
             android:permission="android.permission.BIND_VPN_SERVICE">
             <intent-filter>
                 <action android:name="android.net.VpnService" />

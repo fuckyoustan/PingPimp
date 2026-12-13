@@ -179,7 +179,12 @@
       it.style.width = Math.max(0, w).toFixed(1) + 'px';
       it.style.transform = 'translateX(' + x.toFixed(1) + 'px)';
       it.classList.toggle('lg', i >= lg[0] && i <= lg[1] && w >= L * .95);
-      if (w < 1) { it.setAttribute('inert', ''); it.setAttribute('aria-hidden', 'true') }
+      if (w < 1) {
+        // Keep arrow-key navigation in the carousel when the focused item
+        // moves out of view; making a focused button inert otherwise blurs it.
+        if (it.contains(document.activeElement)) cv.focus({ preventScroll: true });
+        it.setAttribute('inert', ''); it.setAttribute('aria-hidden', 'true');
+      }
       else { it.removeAttribute('inert'); it.removeAttribute('aria-hidden') }
     });
     var a = lg[0] + 1, b = lg[1] + 1;

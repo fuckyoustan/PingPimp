@@ -32,11 +32,19 @@ site/
 
 ```bash
 cd site
-npm install
+npm ci
 npm run dev       # local dev server
 npm run build     # static build into dist/
 npm run preview   # serve the build locally
+npm test          # build, routing, icon and SVG dependency regressions
+npx playwright install chromium
+npm run test:browser # browser interaction and accessibility regressions
 ```
+
+Browser tests use Playwright's Chromium by default. Set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an installed Chromium browser.
+The `css-what` override supplies the patched SVG selector parser used by
+Astro/SVGO; the SVG tests exercise compatibility with SVGO's style handling.
 
 ## Editing content
 
@@ -70,8 +78,9 @@ The favicon set (`favicon.ico`, `icon-192.png`, `apple-touch-icon.png`) is
 the flattened PingPimp app icon. The binaries are committed as base64
 sidecars in `public/b64/` and materialized by
 `site/scripts/decode_icons.py` during the CI build (the workflow runs it
-right after checkout, before `npm run build`), so no binary file ever has
-to travel through text-only tooling.
+right after checkout, before `npm run build`). Local `npm run build` also
+materializes these files in `dist/` and removes the copied sidecars from
+the output, without changing the tracked files in `public/b64/`.
 
 To swap the icon, replace the sidecars, for example:
 

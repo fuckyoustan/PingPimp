@@ -146,7 +146,7 @@ impl Slot {
     }
 
     pub fn set_limit(&self, mbit: f64) {
-        let pair = if mbit > 0.0 {
+        let pair = if mbit.is_finite() && mbit > 0.0 {
             Some(Arc::new(LimitPair::new(mbit)))
         } else {
             None
@@ -231,9 +231,9 @@ impl Slot {
     }
 
     pub fn cancel_flows(&self) {
-        let mut token = self.flow_token.lock();
-        token.cancel();
-        *token = CancellationToken::new();
+        // Removed/replaced slots are never reused. Keep cancellation sticky
+        // for a dial that was in flight when the network disappeared.
+        self.flow_token.lock().cancel();
     }
 
     fn busy_locked(&self, g: &SlotGuard, f: usize) -> i64 {
@@ -315,7 +315,7 @@ impl Scheduler {
 
     pub fn set_limit(&self, name: &str, mbit: f64) {
         let mut inner = self.inner.lock();
-        if mbit <= 0.0 {
+        if !mbit.is_finite() || mbit <= 0.0 {
             inner.limits.remove(name);
         } else {
             inner.limits.insert(name.to_string(), mbit);
@@ -331,7 +331,7 @@ impl Scheduler {
         let mut inner = self.inner.lock();
         inner.limits = limits
             .into_iter()
-            .filter(|(name, mbit)| !name.is_empty() && *mbit > 0.0)
+            .filter(|(name, mbit)| !name.is_empty() && mbit.is_finite() && *mbit > 0.0)
             .collect();
         for sl in &inner.slots {
             sl.set_limit(*inner.limits.get(&sl.name).unwrap_or(&0.0));
@@ -340,40 +340,50 @@ impl Scheduler {
 
     pub fn update(&self, nics: &[Nic]) {
         let mut inner = self.inner.lock();
-        for sl in &inner.slots {
-            sl.present.store(false, Ordering::Release);
-        }
+        let old_slots = std::mem::take(&mut inner.slots);
         for n in nics {
-            let existing = inner.slots.iter().find(|sl| sl.name == n.name).cloned();
+            // A new handle needs its own slot so old sockets and probes cannot
+            // affect the replacement. Adding a family on the same handle keeps
+            // existing flows and probe state; the added family is still Checking.
+            // Losing a family must replace the slot: relays currently share one
+            // cancellation token, so we cannot close only the lost-family flows.
+            let existing = old_slots
+                .iter()
+                .find(|sl| {
+                    sl.present()
+                        && sl.name == n.name
+                        && sl.handle() == n.handle
+                        && (!sl.has(FAM4) || n.v4)
+                        && (!sl.has(FAM6) || n.v6)
+                })
+                .cloned();
             let Some(sl) = existing else {
                 let limit = inner.limits.get(&n.name).copied();
                 inner.slots.push(Slot::new(n, limit));
                 continue;
             };
-            sl.present.store(true, Ordering::Release);
-            let changed = sl.handle() != n.handle || sl.has(FAM4) != n.v4 || sl.has(FAM6) != n.v6;
-            sl.handle.store(n.handle, Ordering::Release);
+            let mut g = sl.g.lock();
             sl.has[FAM4].store(n.v4, Ordering::Release);
             sl.has[FAM6].store(n.v6, Ordering::Release);
-            let mut g = sl.g.lock();
             g.base = if n.weight > 0.0 { n.weight } else { 1.0 };
             if !inner.auto {
                 g.weight = [g.base, g.base];
             }
-            if changed {
-                g.state = [LinkState::Checking; 2];
-                g.last_probe = [None; 2];
-                g.down_until = [None; 2];
-                g.peak = [0.0; 2];
-                g.peak_up = [0.0; 2];
-                if inner.auto {
-                    g.weight = [1.0; 2];
-                }
+            drop(g);
+            inner.slots.push(sl);
+        }
+        for sl in old_slots {
+            if inner.slots.iter().any(|current| Arc::ptr_eq(current, &sl)) {
+                continue;
+            }
+            sl.present.store(false, Ordering::Release);
+            // DNS/other UDP sockets don't hold active balancing slots. Cancel
+            // them before dropping the scheduler's last reference as well.
+            sl.cancel_flows();
+            if sl.active.load(RELAXED) > 0 {
+                inner.slots.push(sl);
             }
         }
-        inner
-            .slots
-            .retain(|sl| sl.present() || sl.active.load(RELAXED) > 0);
     }
 
     pub fn acquire_dest(&self, f: usize, tried: &HashSet<String>, dest: &str) -> Option<Arc<Slot>> {
@@ -919,6 +929,120 @@ mod tests {
             .find(|sl| sl.name == name)
             .cloned()
             .expect("slot")
+    }
+
+    #[test]
+    fn removing_an_uncounted_udp_network_cancels_its_sessions() {
+        let sched = Scheduler::new();
+        sched.update(&[nic("wifi", true, false, 1.0)]);
+        let old = slot(&sched, "wifi");
+        let token = old.flow_token();
+        assert_eq!(
+            old.active.load(RELAXED),
+            0,
+            "DNS sockets do not hold a slot"
+        );
+
+        sched.update(&[]);
+        sched.close_gone();
+
+        assert!(
+            token.is_cancelled(),
+            "removed UDP sockets must be closed too"
+        );
+    }
+
+    #[test]
+    fn a_replaced_network_cancels_old_flows_and_ignores_its_probe_results() {
+        let sched = Scheduler::new();
+        sched.update(&[nic("wifi", true, false, 1.0)]);
+        let old = slot(&sched, "wifi");
+        let token = old.flow_token();
+        sched.probe_due();
+        let mut replacement = nic("wifi", true, false, 1.0);
+        replacement.handle = 2;
+
+        sched.update(&[replacement]);
+        sched.set_state(&old, FAM4, true); // completion from the previous handle
+
+        assert!(token.is_cancelled());
+        assert_eq!(sched.snapshot()[0].state, "checking");
+        assert_eq!(sched.probe_due().len(), 1, "new handle needs its own probe");
+    }
+
+    #[test]
+    fn gaining_a_family_keeps_existing_flows_and_probe_state() {
+        for (v4, v6, existing_fam, added_fam) in
+            [(true, false, FAM4, FAM6), (false, true, FAM6, FAM4)]
+        {
+            let sched = Scheduler::new();
+            sched.update(&[nic("wifi", v4, v6, 1.0)]);
+            let old = sched
+                .acquire_dest(existing_fam, &HashSet::new(), "app:42")
+                .unwrap();
+            let token = old.flow_token();
+            sched.probe_due();
+            sched.set_state(&old, existing_fam, true);
+            sched.probe_finished(&old, existing_fam);
+
+            sched.update(&[nic("wifi", true, true, 1.0)]);
+            sched.close_gone();
+
+            assert!(
+                !token.is_cancelled(),
+                "adding another family must keep the existing flow alive"
+            );
+            let current = slot(&sched, "wifi");
+            assert!(Arc::ptr_eq(&old, &current));
+            assert_eq!(current.active.load(RELAXED), 1);
+            assert_eq!(current.g.lock().state[existing_fam].as_str(), "up");
+            let due = sched.probe_due();
+            assert_eq!(due.len(), 1, "only the added family needs a probe");
+            assert_eq!(due[0].1, added_fam);
+            let added = sched
+                .acquire_dest(added_fam, &HashSet::new(), "app:43")
+                .expect("the newly added family must accept flows");
+            assert!(Arc::ptr_eq(&current, &added));
+            sched.release_dest(&added, added_fam, "app:43");
+            sched.release_dest(&old, existing_fam, "app:42");
+            assert_eq!(current.active.load(RELAXED), 0);
+        }
+    }
+
+    #[test]
+    fn losing_a_family_cancels_the_old_slot_and_excludes_that_family() {
+        for (v4, v6, lost_fam, kept_fam) in [(true, false, FAM6, FAM4), (false, true, FAM4, FAM6)] {
+            let sched = Scheduler::new();
+            sched.update(&[nic("wifi", true, true, 1.0)]);
+            let old = sched
+                .acquire_dest(lost_fam, &HashSet::new(), "app:42")
+                .unwrap();
+            let token = old.flow_token();
+            sched.probe_due();
+
+            sched.update(&[nic("wifi", v4, v6, 1.0)]);
+            sched.close_gone();
+
+            assert!(token.is_cancelled(), "lost-family flows must be closed");
+            assert!(sched.acquire_dest(lost_fam, &HashSet::new(), "").is_none());
+            let current = sched
+                .acquire_dest(kept_fam, &HashSet::new(), "")
+                .expect("the surviving family must accept new flows");
+            assert!(!Arc::ptr_eq(&old, &current));
+            assert!(!current.flow_token().is_cancelled());
+            sched.set_state(&old, kept_fam, true);
+            assert_eq!(current.g.lock().state[kept_fam].as_str(), "checking");
+            sched.release_for(&current, kept_fam);
+            sched.release_dest(&old, lost_fam, "app:42");
+        }
+    }
+
+    #[test]
+    fn non_finite_limits_do_not_panic_or_become_live_buckets() {
+        let sched = Scheduler::new();
+        sched.update(&[nic("wifi", true, false, 1.0)]);
+        sched.set_limit("wifi", f64::INFINITY);
+        assert_eq!(slot(&sched, "wifi").limit_mbps(), 0.0);
     }
 
     #[test]

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +108,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var tcpLoading = false
     private var appsJob: Job? = null
     private var appsScreenVisible = false
+    private var hostStarted = false
 
     /** Loads the TCP algorithms the first time the Tweaks tab asks for them. */
     fun ensureTcpLoaded() {
@@ -123,7 +125,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Enumerates installed apps only when the Apps tab is actually visible. */
     fun ensureAppsLoaded() {
-        if (_appsLoaded.value || appsJob?.isActive == true) return
+        if (!hostStarted || _appsLoaded.value || appsJob?.isActive == true) return
         appsJob = viewModelScope.launch {
             _apps.value = loadApps()
             _appsLoaded.value = true
@@ -138,6 +140,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Called when the activity stops: free the app list and icons the daemon does not need. */
     fun onHostStopped() {
+        hostStarted = false
         // Let the daemon drop to its cheaper background cadence even if the
         // screen stays on (the user switched to another app).
         engine.setHostVisible(false)
@@ -151,6 +154,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Called when the activity starts again; the Apps tab reloads on demand. */
     fun onHostStarted() {
+        hostStarted = true
         engine.setHostVisible(true)
         if (appsScreenVisible) ensureAppsLoaded()
     }
@@ -179,7 +183,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _root.value = RootState.CHECKING
         val ok = engine.hasRoot()
         _root.value = if (ok) RootState.GRANTED else RootState.MISSING
-        if (ok) ensureTcpLoaded()
+        if (ok) {
+            ensureTcpLoaded()
+            if (config.value.runInBackground) TweakService.start(getApplication())
+        }
     }
 
     /**
@@ -189,7 +196,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * queued.
      */
     fun refreshApps() {
-        if (_isRefreshing.value) return
+        if (!hostStarted || _isRefreshing.value) return
         _isRefreshing.value = true
         appsJob?.cancel()
         appsJob = viewModelScope.launch {
@@ -218,7 +225,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun runIpv6Check() {
         if (_ipv6Check.value.phase == Ipv6CheckPhase.RUNNING) return
-        _ipv6Check.value = Ipv6CheckUi(phase = Ipv6CheckPhase.RUNNING)
+        _ipv6Check.value = _ipv6Check.value.copy(phase = Ipv6CheckPhase.RUNNING)
         viewModelScope.launch {
             val result = engine.runIpv6Check()
             _ipv6Check.value = Ipv6CheckUi(phase = Ipv6CheckPhase.DONE, result = result)
@@ -283,7 +290,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setUseAllNetworks(on: Boolean) = Engine.setUseAllNetworks(getApplication(), on)
     fun setAutoPause(on: Boolean) = Engine.setAutoPause(getApplication(), on)
     fun setStartOnBoot(on: Boolean) = Engine.setStartOnBoot(getApplication(), on)
-    fun setLimit(name: String, mbps: Double) = Engine.setLimit(getApplication(), name, mbps)
+    fun setLimit(name: String, mbps: Double) {
+        if (!mbps.isFinite() || mbps < 0.0) return
+        Engine.setLimit(getApplication(), name, mbps)
+    }
 
     /**
      * Writes the log where the user can grab it: the shared Download folder
@@ -330,6 +340,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * Returns the finished URI, or null if this device's MediaProvider
      * refuses the write for any reason.
      */
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun downloadUri(context: Context, name: String): Uri? {
         val resolver = context.contentResolver
         // Replace our own earlier export; foreign files with the same name

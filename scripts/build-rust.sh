@@ -24,6 +24,42 @@ if [ ! -x "$LLVM_AR" ]; then
     echo "NDK toolchain not found at $TOOLCHAIN" >&2
     exit 1
 fi
+for tool in llvm-nm llvm-readelf; do
+    if [ ! -x "$TOOLCHAIN/$tool" ]; then
+        echo "Required NDK inspection tool missing: $TOOLCHAIN/$tool" >&2
+        exit 1
+    fi
+done
+
+check_alignment() {
+    local file="$1" headers aligns align v min_align=999999999
+    # Capture the tool's status directly: a failed command substitution in a
+    # for-loop would otherwise look like an ELF with no LOAD segments.
+    if ! headers="$("$TOOLCHAIN/llvm-readelf" -lW "$file")"; then
+        echo "Cannot inspect ELF program headers in $file" >&2
+        exit 1
+    fi
+    aligns="$(awk '$1 == "LOAD" { print $NF }' <<< "$headers")"
+    if [ -z "$aligns" ]; then
+        echo "No PT_LOAD segments found in $file" >&2
+        exit 1
+    fi
+    for align in $aligns; do
+        if [[ ! "$align" =~ ^0x[0-9a-fA-F]+$ && ! "$align" =~ ^[0-9]+$ ]]; then
+            echo "Invalid PT_LOAD alignment in $file: $align" >&2
+            exit 1
+        fi
+        v=$((align))
+        if [ "$v" -lt "$min_align" ]; then
+            min_align=$v
+        fi
+    done
+    if [ "$min_align" -lt 16384 ]; then
+        echo "16 KB page alignment check failed for $file (min PT_LOAD align: $min_align)" >&2
+        exit 1
+    fi
+    echo "    16 KB alignment OK ($file, min PT_LOAD align: $min_align)"
+}
 
 build() {
     local triple="$1" clang="$2" abi="$3" cc_env="$4"
@@ -68,29 +104,16 @@ build() {
     if [ -x "$TOOLCHAIN/llvm-strip" ]; then
         "$TOOLCHAIN/llvm-strip" --strip-unneeded "$lib"
     fi
-    if [ -x "$TOOLCHAIN/llvm-nm" ]; then
-        if ! "$TOOLCHAIN/llvm-nm" -D "$lib" 2>/dev/null | grep -q Java_netmerge_Native_start; then
-            echo "JNI entry points missing from $lib" >&2
-            exit 1
-        fi
-    else
-        echo "llvm-nm not found, skipping JNI symbol check" >&2
+    # Consume the whole symbol table: grep -q can close the pipe early,
+    # causing llvm-nm to fail with SIGPIPE under pipefail. Require a defined
+    # function, not an unresolved reference or the startMonitor prefix.
+    if ! "$TOOLCHAIN/llvm-nm" -D "$lib" 2>/dev/null | grep -E '[[:space:]][TW][[:space:]]+Java_netmerge_Native_start$' > /dev/null; then
+        echo "JNI entry points missing from $lib" >&2
+        exit 1
     fi
-    if [ -n "$rustflags" ] && [ -x "$TOOLCHAIN/llvm-readelf" ]; then
-        # Every PT_LOAD segment of a 64-bit library must be aligned to at least
-        # 16 KB, or a 16 KB-page device cannot map it.
-        local min_align=999999999 align v
-        for align in $("$TOOLCHAIN/llvm-readelf" -lW "$lib" | awk '$1 == "LOAD" { print $NF }'); do
-            v=$((align))
-            if [ "$v" -lt "$min_align" ]; then
-                min_align=$v
-            fi
-        done
-        if [ "$min_align" -lt 16384 ]; then
-            echo "16 KB page alignment check failed for $lib (min PT_LOAD align: $min_align)" >&2
-            exit 1
-        fi
-        echo "    16 KB alignment OK (min PT_LOAD align: $min_align)"
+    if [ -n "$rustflags" ]; then
+        # The loader maps both shared libraries and PIE executables.
+        check_alignment "$lib"
     fi
 
     # The tweak executable masquerades as libpingtweak.so so the APK
@@ -101,13 +124,14 @@ build() {
     if [ -x "$TOOLCHAIN/llvm-strip" ]; then
         "$TOOLCHAIN/llvm-strip" --strip-unneeded "$tbin"
     fi
-    if [ -x "$TOOLCHAIN/llvm-readelf" ]; then
-        if ! "$TOOLCHAIN/llvm-readelf" -h "$tbin" | grep -qE 'Type:[[:space:]]+(EXEC|DYN)'; then
-            echo "$tbin is not an ELF executable" >&2
-            exit 1
-        fi
+    if ! "$TOOLCHAIN/llvm-readelf" -h "$tbin" | grep -E 'Type:[[:space:]]+(EXEC|DYN)' > /dev/null; then
+        echo "$tbin is not an ELF executable" >&2
+        exit 1
     fi
-    if [ -x "$TOOLCHAIN/llvm-nm" ] && "$TOOLCHAIN/llvm-nm" "$tbin" 2>/dev/null | grep -q ' T main'; then
+    if [ -n "$rustflags" ]; then
+        check_alignment "$tbin"
+    fi
+    if "$TOOLCHAIN/llvm-nm" "$tbin" 2>/dev/null | grep ' T main$' > /dev/null; then
         echo "    pingtweak entry point OK"
     fi
 }

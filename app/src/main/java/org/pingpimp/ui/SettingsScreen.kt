@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -60,6 +61,7 @@ import org.pingpimp.tweaks.ThemeMode
 fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValues) {
     val config by vm.config.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var showUninstallConfirm by remember { mutableStateOf(false) }
     var uninstallRunning by remember { mutableStateOf(false) }
@@ -70,9 +72,9 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
         if (uri != null) {
             scope.launch {
                 val message = if (vm.writeLogTo(context, uri)) {
-                    context.getString(R.string.log_saved_to, vm.savedName(context, uri))
+                    resources.getString(R.string.log_saved_to, vm.savedName(context, uri))
                 } else {
-                    context.getString(R.string.log_save_failed)
+                    resources.getString(R.string.log_save_failed)
                 }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
@@ -83,10 +85,10 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
         if (uri != null) {
             scope.launch {
                 val message = when (vm.setCustomBanner(context, uri, resolveImageExt(context, uri))) {
-                    BannerStore.Result.OK -> context.getString(R.string.banner_updated)
-                    BannerStore.Result.TOO_LARGE -> context.getString(R.string.banner_too_large)
-                    BannerStore.Result.BAD_FORMAT -> context.getString(R.string.banner_bad_format)
-                    BannerStore.Result.FAILED -> context.getString(R.string.banner_failed)
+                    BannerStore.Result.OK -> resources.getString(R.string.banner_updated)
+                    BannerStore.Result.TOO_LARGE -> resources.getString(R.string.banner_too_large)
+                    BannerStore.Result.BAD_FORMAT -> resources.getString(R.string.banner_bad_format)
+                    BannerStore.Result.FAILED -> resources.getString(R.string.banner_failed)
                 }
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }
@@ -106,9 +108,9 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                         scope.launch {
                             when (vm.restoreBeforeUninstall()) {
                                 UninstallRestoreResult.SUCCESS -> showUninstallConfirm = false
-                                UninstallRestoreResult.ROOT_REQUIRED -> Toast.makeText(context, context.getString(R.string.uninstall_root_required), Toast.LENGTH_LONG).show()
-                                UninstallRestoreResult.STOP_FAILED -> Toast.makeText(context, context.getString(R.string.uninstall_stop_failed), Toast.LENGTH_LONG).show()
-                                UninstallRestoreResult.RESTORE_FAILED -> Toast.makeText(context, context.getString(R.string.uninstall_restore_failed), Toast.LENGTH_LONG).show()
+                                UninstallRestoreResult.ROOT_REQUIRED -> Toast.makeText(context, resources.getString(R.string.uninstall_root_required), Toast.LENGTH_LONG).show()
+                                UninstallRestoreResult.STOP_FAILED -> Toast.makeText(context, resources.getString(R.string.uninstall_stop_failed), Toast.LENGTH_LONG).show()
+                                UninstallRestoreResult.RESTORE_FAILED -> Toast.makeText(context, resources.getString(R.string.uninstall_restore_failed), Toast.LENGTH_LONG).show()
                             }
                             uninstallRunning = false
                         }
@@ -189,7 +191,7 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                                 onUpload = { bannerPicker.launch("image/*") },
                                 onReset = {
                                     vm.resetCustomBanner(context)
-                                    Toast.makeText(context, context.getString(R.string.banner_reset_done), Toast.LENGTH_SHORT).show()
+                                     Toast.makeText(context, resources.getString(R.string.banner_reset_done), Toast.LENGTH_SHORT).show()
                                 },
                             )
                         }
@@ -254,7 +256,7 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                                     if (path != null) {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.log_saved_to, path),
+                                             resources.getString(R.string.log_saved_to, path),
                                             Toast.LENGTH_LONG,
                                         ).show()
                                     } else {
@@ -278,7 +280,7 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                                     if (file == null) {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.log_save_failed),
+                                             resources.getString(R.string.log_save_failed),
                                             Toast.LENGTH_LONG,
                                         ).show()
                                         return@launch

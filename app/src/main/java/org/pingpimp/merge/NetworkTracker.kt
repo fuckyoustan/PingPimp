@@ -49,6 +49,7 @@ class NetworkTracker(
     private val cm = context.getSystemService(ConnectivityManager::class.java)
     private val lock = Any()
     private val links = LinkedHashMap<Network, Pair<Int, LinkProperties?>>() // network -> (transport, props)
+    private val names = LinkedHashMap<Network, String>() // stable display identity while network exists
     private val bandwidth = HashMap<Network, Int>() // network -> downstream kbit/s
     private val callbacks = mutableListOf<ConnectivityManager.NetworkCallback>()
 
@@ -61,12 +62,18 @@ class NetworkTracker(
                 .build()
             val cb = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    synchronized(lock) { links[network] = transport to cm.getLinkProperties(network) }
+                    synchronized(lock) {
+                        assignName(network, transport)
+                        links[network] = transport to cm.getLinkProperties(network)
+                    }
                     publish()
                 }
 
                 override fun onLinkPropertiesChanged(network: Network, lp: LinkProperties) {
-                    synchronized(lock) { links[network] = transport to lp }
+                    synchronized(lock) {
+                        assignName(network, transport)
+                        links[network] = transport to lp
+                    }
                     publish()
                 }
 
@@ -83,6 +90,7 @@ class NetworkTracker(
                 override fun onLost(network: Network) {
                     synchronized(lock) {
                         links.remove(network)
+                        names.remove(network)
                         bandwidth.remove(network)
                     }
                     publish()
@@ -101,23 +109,32 @@ class NetworkTracker(
         callbacks.clear()
         synchronized(lock) {
             links.clear()
+            names.clear()
             bandwidth.clear()
         }
     }
 
     fun current(): List<Tracked> {
-        val (snapshot, bw) = synchronized(lock) { links.toList() to HashMap(bandwidth) }
-        val seen = HashMap<String, Int>()
-        return snapshot.map { (network, info) ->
+        val (snapshot, bw, stableNames) = synchronized(lock) {
+            Triple(links.toList(), HashMap(bandwidth), HashMap(names))
+        }
+        return snapshot.mapNotNull { (network, info) ->
             val (transport, lp) = info
-            val base = baseName(transport)
-            // Dual SIM, two Wi-Fi links or two Ethernet adapters get "Mobile data 2" etc.; names
-            // must stay unique and stable.
-            val n = (seen[base] ?: 0) + 1
-            seen[base] = n
-            val name = if (n == 1) base else "$base $n"
+            val name = stableNames[network] ?: return@mapNotNull null
             Tracked(name, network, hasV4(lp), hasV6(lp), bw[network] ?: 0)
         }.filter { it.v4 || it.v6 }
+    }
+
+    /** Reuse a freed suffix, but never rename a still-connected network. Called under [lock]. */
+    private fun assignName(network: Network, transport: Int) {
+        if (network in names) return
+        val base = baseName(transport)
+        val used = names.values.asSequence()
+            .filter { it == base || it.startsWith("$base ") }
+            .toHashSet()
+        var ordinal = 1
+        while ((if (ordinal == 1) base else "$base $ordinal") in used) ordinal++
+        names[network] = if (ordinal == 1) base else "$base $ordinal"
     }
 
     private fun publish() = onChange(current())
