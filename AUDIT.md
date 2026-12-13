@@ -121,3 +121,22 @@ case addressed by the final review fix.
 - Carrier provider permissions, SELinux, root-manager handling, TUN teardown,
   Wi-Fi/mobile handover, and physical UI behavior remain unverified on device.
 - No release, deployment, Telegram delivery, or force push has been performed.
+- Normal push to `origin security/audit-fixes` was attempted and rejected before
+  authentication: no GitHub username/credential was available to noninteractive
+  Git. Local commits are preserved; remote synchronization is not complete.
+
+### Integration decisions
+
+- Continue in the existing checkout on a dedicated security branch to preserve
+  the accumulated audit work. This provides branch separation, but no isolation
+  against another process editing the same checkout.
+- Track the legacy unnumbered audit plan with a manual ledger. This preserves
+  evidence, with less automated task bookkeeping.
+- Retain and disclose the dependency's TCP preallocation limitation; memory can
+  grow before accepted handlers reach the cap.
+- Retain shared-token cancellation on family loss; healthy-family flows can
+  also be cancelled. Family gain preserves existing flows.
+- Exact recovery of legacy offload/scheduling originals remains unestablished;
+  some existing restore operations select fixed defaults.
+- Preserve current uninstall restoration scope (captured Private DNS); other
+  active tweaks can remain after uninstall.
