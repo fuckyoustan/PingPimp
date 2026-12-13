@@ -121,9 +121,10 @@ case addressed by the final review fix.
 - Carrier provider permissions, SELinux, root-manager handling, TUN teardown,
   Wi-Fi/mobile handover, and physical UI behavior remain unverified on device.
 - No release, deployment, Telegram delivery, or force push has been performed.
-- Normal push to `origin security/audit-fixes` was attempted and rejected before
-  authentication: no GitHub username/credential was available to noninteractive
-  Git. Local commits are preserved; remote synchronization is not complete.
+- Synchronization completed with an ordinary (non-force) push of
+  `security/audit-fixes` from `048024a` to `9bd25bc` after GitHub sign-in.
+  Remote-tracking ref, local `HEAD`, and the remote ref all resolved to the same
+  commit; `048024a` remained an ancestor and the branch had no diverging commits.
 
 ### Integration decisions
 
