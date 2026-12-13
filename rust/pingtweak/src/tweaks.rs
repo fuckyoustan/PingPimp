@@ -399,6 +399,18 @@ fn verify_or_rollback(iface: &str, kind: &str, alive_before: Option<bool>) -> bo
     if link_alive(2) != Some(false) {
         return true;
     }
+    // Settle round: grafting a root qdisc runs the device through a
+    // deactivate/activate cycle, and some vendor WiFi stacks stall their
+    // transmit path for seconds after it (queue restart, BA session
+    // re-establishment) - the post-fix field log rolled back twice on a
+    // wlan0 whose link answered fine again right after each rollback.
+    // One bounded retry after a 1.5 s settle separates a transient stall
+    // from a wedged tree before the shaper is torn out; a genuinely dead
+    // tree still gets rolled back, just ~6 s later.
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    if link_alive(2) != Some(false) {
+        return true;
+    }
     let _ = tc(&["qdisc", "del", "dev", iface, "root"]);
     restore_pfifo_if_noop(iface);
     false
@@ -466,8 +478,21 @@ fn diag_summary(diags: &[(&'static str, String)]) -> String {
 
 fn root_is_ours(iface: &str, kind: &str) -> bool {
     run_quiet("tc", &["qdisc", "show", "dev", iface, "root"])
-        .map(|(_, output)| output.contains(&format!("qdisc {kind} 1:")))
+        .map(|(_, output)| root_ours_kind(&output) == Some(kind))
         .unwrap_or(false)
+}
+
+/// Which of the shaper trees this binary builds sits at the root? Takes the
+/// `tc qdisc show` output, not a live query, so it stays unit-testable.
+/// `prio` stays in the set even though the prio stage is gone: trees built
+/// by pre-fix versions must be recognized by the re-apply guard too.
+fn root_ours_kind(show_out: &str) -> Option<&'static str> {
+    for kind in ["cake", "prio", "fq_codel", "fq"] {
+        if show_out.contains(&format!("qdisc {kind} 1:")) {
+            return Some(kind);
+        }
+    }
+    None
 }
 
 fn add_mark_filters(iface: &str) {
@@ -535,6 +560,25 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
     // One quiet probe before anything is grafted: a link that answers now
     // must answer after the shaper too, or the shaper is rolled back.
     let alive_before = link_alive(1);
+    // Re-apply guard: `qdisc replace ... handle 1:` over a root that already
+    // carries one of OUR trees returns EINVAL on mainline kernels (verified
+    // in isolation: the identical replace succeeds on a clean root and fails
+    // deterministically the moment the root is ours), so every apply after
+    // a successful one - profile switches re-shape on every LOW_LATENCY
+    // <-> WEAK_NETWORK transition - used to end in QDISCFAIL "kernel
+    // rejected every shaper". Deleting our own tree first puts every stage
+    // back to clean-root conditions; the noop window this can open is
+    // covered by the same pfifo lifeline the rollback relies on.
+    if root_ours_kind(
+        &run_quiet("tc", &["qdisc", "show", "dev", &iface, "root"])
+            .map(|(_, s)| s)
+            .unwrap_or_default(),
+    )
+    .is_some()
+    {
+        let _ = tc(&["qdisc", "del", "dev", iface.as_str(), "root"]);
+        restore_pfifo_if_noop(&iface);
+    }
     let (limit_s, flows_s, interval, target) = if act == "game" {
         // Stay near stock fq_codel: the old 1ms/10ms/64 dropped good packets.
         ("256".to_string(), "512".to_string(), "50ms", "5ms")
@@ -829,6 +873,25 @@ mod tests {
         ] {
             assert!(!shapable_iface(bad), "{bad} must never be shaped");
         }
+    }
+
+    #[test]
+    fn root_ours_kind_matches_only_our_trees() {
+        for kind in ["cake", "prio", "fq_codel", "fq"] {
+            assert_eq!(
+                root_ours_kind(&format!("qdisc {kind} 1: root refcnt 2 limit 10240p flows 1024")),
+                Some(kind),
+                "{kind} tree must be recognized for the re-apply guard"
+            );
+        }
+        // Auto handles and foreign qdiscs are not ours: no pre-delete, no
+        // root_is_ours match. "qdisc fq 1:" must not fire on an fq_codel
+        // line (fq is followed by '_', not a space, in fq_codel).
+        assert_eq!(root_ours_kind("qdisc fq_codel 8002: root refcnt 2"), None);
+        assert_eq!(root_ours_kind("qdisc fq 8002: root refcnt 2"), None);
+        assert_eq!(root_ours_kind("qdisc pfifo_fast 0: root refcnt 2"), None);
+        assert_eq!(root_ours_kind("qdisc noop 0: root refcnt 2"), None);
+        assert_eq!(root_ours_kind(""), None);
     }
 
     #[test]
