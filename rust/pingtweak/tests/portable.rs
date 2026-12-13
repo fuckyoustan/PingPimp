@@ -9,6 +9,21 @@
 mod route {
     pub fn default_iface() -> String { String::new() }
 }
+mod icmp {
+    // Compile-only stub so tweaks::link_alive (crate::icmp) builds on the
+    // host; tests never invoke device commands, so no probe ever runs here.
+    pub struct PingStats {
+        pub sent: u32,
+        pub received: u32,
+        pub times_ms: Vec<u64>,
+    }
+    pub fn ping(_host: &str, _count: u32, _timeout_ms: u64, _interval_ms: u64) -> Option<PingStats> {
+        None
+    }
+    pub fn ping_via_binary(_host: &str, _count: u32, _wait_secs: u32) -> PingStats {
+        PingStats { sent: 0, received: 0, times_ms: Vec::new() }
+    }
+}
 
 // Compile a second time with --cfg 'target_os="android"'
 // -Aexplicit_builtin_cfgs_in_flags to exercise util's actual Bionic branch.

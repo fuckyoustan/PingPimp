@@ -343,6 +343,67 @@ fn is_ap_iface(iface: &str) -> bool {
     )
 }
 
+/// Physical data NICs only: the default-route lookup can name a clat tunnel
+/// (v4-*, owned and rebuilt by clatd on every network change), a VPN tun or
+/// another virtual device whose queueing is framework-managed. Grafting a
+/// shaper there fights the component that owns the interface - one of the
+/// paths behind the CI #138 "no Wi-Fi, no data after enabling Traffic
+/// Control" field reports. wlan/eth/rmnet/ccmni/radio covers every real
+/// data uplink an Android phone has.
+fn shapable_iface(n: &str) -> bool {
+    n.starts_with("wlan")
+        || n.starts_with("eth")
+        || n.starts_with("rmnet")
+        || n.starts_with("ccmni")
+        || n.starts_with("radio")
+}
+
+/// Link liveness around a graft; None when no probe machinery worked at all
+/// (raw sockets unavailable AND the ping binary failed to spawn).
+fn link_alive(count: u32) -> Option<bool> {
+    match crate::icmp::ping("1.1.1.1", count, 2000, 500) {
+        Some(s) => Some(s.received > 0),
+        None => Some(crate::icmp::ping_via_binary("1.1.1.1", count, 2).received > 0),
+    }
+}
+
+/// After a root deletion an interface must never sit on noop: mainline
+/// kernels reinstate the default qdisc on delete, but this rollback exists
+/// precisely because not every vendor kernel can be trusted with that. pfifo
+/// is built into every kernel, so it is the universal last resort.
+fn restore_pfifo_if_noop(iface: &str) {
+    let out = run_quiet("tc", &["qdisc", "show", "dev", iface, "root"])
+        .map(|(_, s)| s)
+        .unwrap_or_default();
+    if out.trim().is_empty() || out.contains("qdisc noop") {
+        let _ = tc(&["qdisc", "add", "dev", iface, "root", "pfifo", "limit", "1000"]);
+    }
+}
+
+/// Post-graft safety gate. The qdisc must be visible at the root with our
+/// handle, and a link that answered before the graft must still answer after
+/// it; otherwise the tree is torn back out so the interface keeps a working
+/// transmit path instead of a wedged queue. Returns true when the shaper may
+/// stay.
+fn verify_or_rollback(iface: &str, kind: &str, alive_before: Option<bool>) -> bool {
+    if !root_is_ours(iface, kind) {
+        let _ = tc(&["qdisc", "del", "dev", iface, "root"]);
+        restore_pfifo_if_noop(iface);
+        return false;
+    }
+    // No before-verdict (link already down, or ICMP is blocked): the
+    // structural check above is all that can be asked for.
+    if alive_before != Some(true) {
+        return true;
+    }
+    if link_alive(2) != Some(false) {
+        return true;
+    }
+    let _ = tc(&["qdisc", "del", "dev", iface, "root"]);
+    restore_pfifo_if_noop(iface);
+    false
+}
+
 fn tc(args: &[&str]) -> bool {
     run_quiet("tc", args).map(|(c, _)| c == 0).unwrap_or(false)
 }
@@ -465,6 +526,15 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         println!("NOIFACE");
         return 0;
     }
+    if !shapable_iface(&iface) {
+        // clat (v4-*), VPN tun and friends are framework-managed: never graft
+        // on them (the CI #138 no-connectivity reports).
+        println!("NOTSHAPABLE {iface}");
+        return 0;
+    }
+    // One quiet probe before anything is grafted: a link that answers now
+    // must answer after the shaper too, or the shaper is rolled back.
+    let alive_before = link_alive(1);
     let (limit_s, flows_s, interval, target) = if act == "game" {
         // Stay near stock fq_codel: the old 1ms/10ms/64 dropped good packets.
         ("256".to_string(), "512".to_string(), "50ms", "5ms")
@@ -485,6 +555,10 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         ];
         cmd.extend_from_slice(variant);
         if tc_cap(&cmd, stage, &mut diags) {
+            if !verify_or_rollback(ifr, "cake", alive_before) {
+                println!("QDISCROLLBACK {iface}");
+                return 0;
+            }
             add_mark_filters(ifr);
             println!("CAKE {iface}");
             return 0;
@@ -513,6 +587,10 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         "noecn",
     ];
     if tc_cap(&fq, "fq_codel", &mut diags) {
+        if !verify_or_rollback(ifr, "fq_codel", alive_before) {
+            println!("QDISCROLLBACK {iface}");
+            return 0;
+        }
         add_mark_filters(ifr);
         println!("FQCODEL {iface} {limit_s} {target}");
         return 0;
@@ -536,100 +614,22 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         limit_s.as_str(),
     ];
     if tc_cap(&fqs, "fq", &mut diags) {
+        if !verify_or_rollback(ifr, "fq", alive_before) {
+            println!("QDISCROLLBACK {iface}");
+            return 0;
+        }
         println!("FQ {iface} {limit_s}");
         return 0;
     }
 
-    // The priomap must reach tc as 16 separate argv tokens: tc reads one
-    // number per argument, so a single "1 2 2 ..." argument fails get_u8()
-    // with `Illegal "priomap" element` and the prio tree never even reaches
-    // the kernel. 16 tokens mirror the (working) tc.sh invocation exactly.
-    let prio = [
-        "qdisc", "replace", "dev", ifr, "root", "handle", "1:", "prio", "bands", "3", "priomap",
-        "1", "2", "2", "2", "1", "2", "0", "0", "1", "1", "1", "1", "1", "1", "1", "1",
-    ];
-    if tc_cap(&prio, "prio", &mut diags) {
-        let leaf1 = [
-            "qdisc",
-            "add",
-            "dev",
-            ifr,
-            "parent",
-            "1:1",
-            "handle",
-            "10:",
-            "fq_codel",
-            "quantum",
-            "1514",
-            "limit",
-            limit_s.as_str(),
-            "flows",
-            flows_s.as_str(),
-            "interval",
-            interval,
-            "target",
-            target,
-            "noecn",
-        ];
-        if tc_cap(&leaf1, "prio.leaf", &mut diags) {
-            let band3_limit = limit.saturating_mul(4).to_string();
-            let _ = tc(&[
-                "qdisc",
-                "add",
-                "dev",
-                ifr,
-                "parent",
-                "1:2",
-                "handle",
-                "20:",
-                "fq_codel",
-                "quantum",
-                "1514",
-                "limit",
-                limit_s.as_str(),
-                "flows",
-                flows_s.as_str(),
-                "interval",
-                "100ms",
-                "target",
-                "5ms",
-                "noecn",
-            ]);
-            let _ = tc(&[
-                "qdisc",
-                "add",
-                "dev",
-                ifr,
-                "parent",
-                "1:3",
-                "handle",
-                "30:",
-                "fq_codel",
-                "quantum",
-                "1514",
-                "limit",
-                band3_limit.as_str(),
-                "flows",
-                flows_s.as_str(),
-                "interval",
-                "100ms",
-                "target",
-                "10ms",
-                "noecn",
-            ]);
-            add_mark_filters(ifr);
-            let _ = tc(&[
-                "filter", "add", "dev", ifr, "parent", "1:", "protocol", "ip", "prio", "3", "u32",
-                "match", "ip", "protocol", "6", "0xff", "match", "u8", "0x10", "0xff", "at", "33",
-                "flowid", "1:1",
-            ]);
-            println!("FQCODEL {iface} {limit_s} {target}");
-            return 0;
-        }
-        if root_is_ours(ifr, "prio") {
-            let _ = tc(&["qdisc", "del", "dev", ifr, "root"]);
-        }
-    }
+    // The old prio fallback (root prio + fq_codel leaves) is gone on purpose:
+    // its leaves need the very sch_fq_codel the root attempt just proved
+    // unavailable, so whenever the stage ran at all it could only end in its
+    // own cleanup path - a root-qdisc deletion on the live uplink, the most
+    // invasive operation in the chain and the one left behind on devices
+    // reporting "cannot connect to Wi-Fi or data" after enabling Traffic
+    // Control (CI #138). fq above is the last safe fallback; a kernel with
+    // neither fq_codel nor fq simply reports QDISCFAIL and touches nothing.
     println!("QDISCFAIL {iface} ({})", diag_summary(&diags));
     0
 }
@@ -657,6 +657,9 @@ pub fn cmd_tclear() -> i32 {
         }
         if tc(&["qdisc", "del", "dev", &n, "root"]) {
             cleared += 1;
+            // Belt-and-braces: if this vendor kernel left noop behind instead
+            // of reinstating the default, put a pfifo there immediately.
+            restore_pfifo_if_noop(&n);
         }
     }
     println!("CLEARED {cleared}");
@@ -805,6 +808,27 @@ mod tests {
     fn setlink_rejects_path_traversal_before_opening_a_node() {
         assert_eq!(cmd_setlink(&["../other", "mtu", "1500"]), 64);
         assert_eq!(cmd_setlink(&["wlan0", "txqlen", "not-a-number"]), 64);
+    }
+
+    #[test]
+    fn shapable_ifaces() {
+        for ok in ["wlan0", "eth0", "rmnet_data2", "ccmni0", "radio0"] {
+            assert!(shapable_iface(ok), "{ok} should be shapable");
+        }
+        for bad in [
+            "v4-rmnet_data2", // clat: rebuilt by clatd, framework-owned
+            "tun0",            // VPN
+            "ip6tnl0",
+            "dummy0",
+            "ifb0",
+            "br0",
+            "swlan0",
+            "ap0",
+            "lo",
+            "",
+        ] {
+            assert!(!shapable_iface(bad), "{bad} must never be shaped");
+        }
     }
 
     #[test]

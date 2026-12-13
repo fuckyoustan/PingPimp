@@ -450,15 +450,30 @@ class KernelTuner(
         }
     }
 
-    /** CAKE, then root fq_codel, then plain fq, then a three-band prio tree; surface kernel refusals on failure. */
+    /** CAKE, then root fq_codel, then plain fq; surface kernel refusals and rollbacks on failure.
+     * The native side verifies the grafted qdisc and the link before committing to it: a virtual
+     * (framework-managed) default-route interface is refused, and a shaper that silences the
+     * link is rolled back to the kernel default - both land in the log, never as a dead network. */
     suspend fun initTrafficControl(activity: String, fqLimit: Int = 1000, fqFlows: Int = 1024) {
         val out = scripts.run("tc", activity, fqLimit.toString(), fqFlows.toString(), timeoutMs = 30_000L).output
         // "FQ " carries the trailing space on purpose: FQCODEL must not match it.
-        val line = out.lineSequence().firstOrNull { it.startsWith("CAKE") || it.startsWith("FQCODEL") || it.startsWith("FQ ") || it.startsWith("NOIFACE") || it.startsWith("QDISCFAIL") }
+        val line = out.lineSequence().firstOrNull {
+            it.startsWith("CAKE") || it.startsWith("FQCODEL") || it.startsWith("FQ ") ||
+                it.startsWith("NOIFACE") || it.startsWith("QDISCFAIL") ||
+                it.startsWith("NOTSHAPABLE") || it.startsWith("QDISCROLLBACK")
+        }
         when {
             line == null -> log.add("Traffic control failed", LogStatus.FAILED)
             // Offline is not an error: re-apply when connectivity returns.
             line.startsWith("NOIFACE") -> log.add("Traffic control: no active interface yet, will be applied when the network comes up", LogStatus.INFO)
+            line.startsWith("NOTSHAPABLE") -> log.add(
+                "Traffic control: the default route is on a managed virtual interface (${line.removePrefix("NOTSHAPABLE ").trim()}); left unshaped",
+                LogStatus.INFO,
+            )
+            line.startsWith("QDISCROLLBACK") -> log.add(
+                "Traffic control: shaping broke connectivity on ${line.removePrefix("QDISCROLLBACK ").trim()}; rolled back to the kernel default",
+                LogStatus.FAILED,
+            )
             line.startsWith("QDISCFAIL") -> log.add("Traffic control: kernel rejected every shaper on ${line.removePrefix("QDISCFAIL ").trim()}", LogStatus.FAILED)
             line.startsWith("CAKE") -> log.add("Applied CAKE on ${line.removePrefix("CAKE ")} (mode: $activity)")
             line.startsWith("FQ ") -> log.add("Applied fq on ${line.removePrefix("FQ ")} (mode: $activity)")
