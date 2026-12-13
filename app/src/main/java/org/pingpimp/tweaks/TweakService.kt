@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,11 @@ class TweakService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Clear the stop latch when the ordered start is delivered. Clearing it
+        // while queuing the intent lets an older pending STOP overwrite it.
+        if (intent?.action == ACTION_START || intent?.action == ACTION_BOOT) {
+            TweakService.stopRequested = false
+        }
         if (TweakService.stopRequested && intent?.action != ACTION_STOP_AND_WAIT) {
             stopSelfResult(startId)
             return START_NOT_STICKY
@@ -66,15 +72,16 @@ class TweakService : Service() {
         if (intent?.action == ACTION_STOP) {
             // Deliberate stop (user turned "run in background" off): the
             // watchdog must not fight the user and bring the daemon back.
+            TweakService.stopRequested = true
             WatchdogReceiver.cancel(this)
-            stopSelf()
+            stopSelfResult(startId)
             return START_NOT_STICKY
         }
         val engine = (application as PingPimpApp).engine
         // Always enter the foreground first: a startForegroundService() start
         // demands it. The "hidden" mode no longer steps back out - see
         // hideNotification() below.
-        startForeground(NOTIF_ID, notification(null), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        promoteForeground(notification(null))
         if (engine.store.config.value.hideNotification) hideNotification()
         if (job?.isActive != true) launchDaemon(intent?.action == ACTION_BOOT)
         if (TweakService.stopWaiter?.isCompleted == true) TweakService.stopWaiter = null
@@ -90,11 +97,7 @@ class TweakService : Service() {
                         hideNotification()
                     } else {
                         runCatching {
-                            startForeground(
-                                NOTIF_ID,
-                                notification(if (auto) preset else null),
-                                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
-                            )
+                            promoteForeground(notification(if (auto) preset else null))
                         }
                     }
                 }
@@ -147,7 +150,16 @@ class TweakService : Service() {
      */
     private fun hideNotification() {
         runCatching {
-            startForeground(NOTIF_ID, notification(null, silent = true), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            promoteForeground(notification(null, silent = true))
+        }
+    }
+
+    /** The typed overload was added in API 29; keep the minSdk 26 path callable. */
+    private fun promoteForeground(value: Notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIF_ID, value, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIF_ID, value)
         }
     }
 
@@ -183,6 +195,7 @@ class TweakService : Service() {
     }
 
     companion object {
+        private const val ACTION_START = "org.pingpimp.START"
         const val ACTION_BOOT = "org.pingpimp.BOOT"
         const val ACTION_STOP = "org.pingpimp.STOP"
         private const val ACTION_STOP_AND_WAIT = "org.pingpimp.STOP_AND_WAIT"
@@ -199,9 +212,8 @@ class TweakService : Service() {
         private const val NOTIF_ID = 2
 
         fun start(ctx: Context, boot: Boolean = false) {
-            stopRequested = false
             val i = Intent(ctx, TweakService::class.java)
-            if (boot) i.action = ACTION_BOOT
+            i.action = if (boot) ACTION_BOOT else ACTION_START
             ctx.startForegroundService(i)
         }
 

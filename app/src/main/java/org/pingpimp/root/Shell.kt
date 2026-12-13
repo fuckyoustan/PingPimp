@@ -34,7 +34,8 @@ interface Shell {
  * One persistent `su` session. Commands are serialized; each one ends with a marker line that
  * carries its exit code, so output of several scripts never interleaves.
  */
-class SuShell : Shell {
+class SuShell internal constructor(private val startProcess: () -> Process) : Shell {
+    constructor() : this({ ProcessBuilder("su").redirectErrorStream(true).start() })
     private val mutex = Mutex()
     private var process: Process? = null
     private var writer: BufferedWriter? = null
@@ -88,9 +89,11 @@ class SuShell : Shell {
             }
             val at = buf.indexOf(marker)
             if (at >= 0) {
-                val tail = buf.substring(at + marker.length).lineSequence().firstOrNull().orEmpty()
-                val code = tail.trim().toIntOrNull() ?: EXIT_NO_ROOT
-                return ShellResult(code, buf.substring(0, at).trimEnd('\n'))
+                val end = buf.indexOf("\n", at + marker.length)
+                if (end >= 0) {
+                    val code = buf.substring(at + marker.length, end).trim().toIntOrNull() ?: EXIT_NO_ROOT
+                    return ShellResult(code, buf.substring(0, at).trimEnd('\n'))
+                }
             }
             delay(15)
         }
@@ -101,7 +104,7 @@ class SuShell : Shell {
         if (alive) return writer
         closeSession()
         return try {
-            val p = ProcessBuilder("su").redirectErrorStream(true).start()
+            val p = startProcess()
             process = p
             reader = InputStreamReader(p.inputStream)
             writer = BufferedWriter(OutputStreamWriter(p.outputStream))

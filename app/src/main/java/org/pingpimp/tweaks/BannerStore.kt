@@ -22,7 +22,8 @@ object BannerStore {
 
     /** The stored banner file, or null when no custom banner is set. */
     fun currentFile(context: Context, name: String): File? =
-        if (name.isBlank()) null else File(dir(context), name).takeIf { it.isFile }
+        if (name.isBlank() || name != File(name).name || '/' in name || '\\' in name) null
+        else File(dir(context), name).takeIf { it.isFile }
 
     /** Outcome of a banner copy, mapped to user-facing strings in Settings. */
     enum class Result { OK, TOO_LARGE, BAD_FORMAT, FAILED }
@@ -34,12 +35,15 @@ object BannerStore {
      */
     fun save(context: Context, uri: Uri, ext: String): Result {
         if (ext.lowercase() !in EXTENSIONS) return Result.BAD_FORMAT
+        var pending: File? = null
         return try {
-            clear(context)
-            val target = File(dir(context), "custom_banner.$ext")
+            val directory = dir(context)
+            val target = File(directory, "custom_banner.${ext.lowercase()}")
+            val staging = File.createTempFile("banner-", ".tmp", directory)
+            pending = staging
             val input = context.contentResolver.openInputStream(uri) ?: return Result.FAILED
             input.use { stream ->
-                target.outputStream().use { out ->
+                staging.outputStream().use { out ->
                     val buffer = ByteArray(64 * 1024)
                     var total = 0L
                     while (true) {
@@ -47,16 +51,19 @@ object BannerStore {
                         if (read < 0) break
                         total += read
                         if (total > MAX_BYTES) {
-                            target.delete()
                             return Result.TOO_LARGE
                         }
                         out.write(buffer, 0, read)
                     }
                 }
             }
-            if (target.isFile) Result.OK else Result.FAILED
+            if (!staging.renameTo(target)) return Result.FAILED
+            directory.listFiles()?.filter { it != target }?.forEach { it.delete() }
+            Result.OK
         } catch (e: Exception) {
             Result.FAILED
+        } finally {
+            pending?.delete()
         }
     }
 

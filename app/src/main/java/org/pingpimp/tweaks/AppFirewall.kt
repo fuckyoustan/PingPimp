@@ -136,10 +136,10 @@ class AppFirewall(
             }
             shell.run(script)
             val verified = uids.count { uid ->
-                shell.run("iptables $w -t mangle -C OUTPUT ${boostRule(uid, action)} 2>/dev/null").ok ||
+                shell.run("iptables $w -t mangle -C OUTPUT ${boostRule(uid, action)} 2>/dev/null").ok &&
                     shell.run("ip6tables $w -t mangle -C OUTPUT ${boostRule(uid, action)} 2>/dev/null").ok
             }
-            if (verified > 0) count++
+            if (verified == uids.size) count++
         }
         return count
     }

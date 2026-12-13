@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::io;
 use std::net::SocketAddr;
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
+use std::os::fd::{AsRawFd, OwnedFd};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
@@ -15,12 +15,11 @@ use etherparse::{
 };
 use futures::stream::SplitSink;
 use futures::{SinkExt, StreamExt};
-use netstack_smoltcp::udp::UdpMsg;
 use netstack_smoltcp::{StackBuilder, TcpListener, TcpStream, UdpSocket};
 use tokio::io::unix::AsyncFd;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::UdpSocket as TokioUdpSocket;
-use tokio::sync::Mutex;
+use tokio::sync::{mpsc, Mutex};
 use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, trace};
@@ -31,16 +30,40 @@ use crate::scheduler::{FlowActivity, Scheduler, Slot, FAM4, FAM6};
 
 const UDP_IDLE: Duration = Duration::from_secs(30);
 
+// These limits bound upstream handlers/sockets. The pinned netstack allocates
+// TCP state before yielding streams, so this is not a complete TCP memory cap.
+const MAX_UDP_SESSIONS: usize = 2048;
+const MAX_TCP_FLOWS: usize = 4096;
+static TCP_FLOWS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+struct TcpSlot;
+
+impl TcpSlot {
+    fn acquire() -> Option<Self> {
+        let prev = TCP_FLOWS.fetch_add(1, Ordering::AcqRel);
+        if prev >= MAX_TCP_FLOWS {
+            TCP_FLOWS.fetch_sub(1, Ordering::AcqRel);
+            return None;
+        }
+        Some(Self)
+    }
+}
+
+impl Drop for TcpSlot {
+    fn drop(&mut self) {
+        TCP_FLOWS.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
 /// Builds the netstack and spawns the data-path tasks. The descriptor is owned
 /// from here on (the task closes it when the token is cancelled).
 pub fn spawn(
     handle: &tokio::runtime::Handle,
-    fd: RawFd,
+    owned: OwnedFd,
     mtu: usize,
     bal: Arc<Balancer>,
     cancel: CancellationToken,
 ) -> io::Result<()> {
-    let owned = unsafe { OwnedFd::from_raw_fd(fd) };
     set_nonblocking(&owned)?;
     // SAFETY: `owned` is the only owner of this detached TUN descriptor, and the
     // AsyncFd keeps it open for as long as the registration lives.
@@ -103,7 +126,18 @@ async fn run(
         tasks.spawn(accept_tcp(listener, bal.clone(), cancel.clone()));
     }
     if let Some(udp) = udp {
-        tasks.spawn(udp_loop(udp, bal, cancel.clone()));
+        // Build UDP reply packets ourselves: netstack-smoltcp 0.2.5's UDP
+        // writer drops valid zero-length datagrams.
+        let (replies, mut packets) = mpsc::channel::<Vec<u8>>(256);
+        let tun_udp = tun.clone();
+        tasks.spawn(async move {
+            while let Some(packet) = packets.recv().await {
+                if write_packet(&tun_udp, &packet).await.is_err() {
+                    break;
+                }
+            }
+        });
+        tasks.spawn(udp_loop(udp, bal, cancel.clone(), replies));
     }
 
     tokio::select! {
@@ -243,7 +277,11 @@ fn refuse_v6(bal: &Balancer, frame: &[u8]) -> Option<Vec<u8>> {
             let mut header = TcpHeader::new(tcp.destination_port(), tcp.source_port(), 0, 0);
             header.rst = true;
             header.ack = true;
-            header.acknowledgment_number = tcp.sequence_number().wrapping_add(1);
+            header.acknowledgment_number = tcp
+                .sequence_number()
+                .wrapping_add(1)
+                .wrapping_add(tcp.payload().len() as u32)
+                .wrapping_add(u32::from(tcp.fin()));
             let builder = PacketBuilder::ipv6(dst.octets(), src.octets(), 64).tcp_header(header);
             let mut out = Vec::with_capacity(builder.size(0));
             builder.write(&mut out, &[]).ok()?;
@@ -318,12 +356,21 @@ async fn handle_tcp(
     bal: Arc<Balancer>,
     cancel: CancellationToken,
 ) -> io::Result<()> {
+    let Some(_tcp_slot) = TcpSlot::acquire() else {
+        return Err(io::Error::new(
+            io::ErrorKind::ConnectionRefused,
+            "too many concurrent TCP flows",
+        ));
+    };
     let fam = if remote.is_ipv6() { FAM6 } else { FAM4 };
     let host = remote.ip().to_string();
     let uid = owner::owner_uid(6, local, remote);
     let key = group_key(uid, &host);
 
-    let (upstream, slot, _) = bal.dial_tcp(remote, &key).await?;
+    let (upstream, slot, _) = tokio::select! {
+        _ = cancel.cancelled() => return Ok(()),
+        result = bal.dial_tcp(remote, &key) => result?,
+    };
     let activity = slot.track_key(fam, &key);
     let slot_cancel = slot.flow_token();
     let _guard = FlowGuard {
@@ -385,21 +432,35 @@ where
             _ = abort.cancelled() => {
                 return Err(io::Error::new(io::ErrorKind::Interrupted, "flow aborted"))
             }
-            r = reader.read(&mut buf) => r?,
+            r = reader.read(&mut buf) => match r {
+                Ok(n) => n,
+                Err(err) => {
+                    abort.cancel();
+                    return Err(err);
+                }
+            },
         };
         if n == 0 {
-            let _ = writer.shutdown().await;
-            return Ok(());
+            let result = tokio::select! {
+                _ = abort.cancelled() => return Err(io::Error::new(io::ErrorKind::Interrupted, "flow aborted")),
+                result = writer.shutdown() => result,
+            };
+            if result.is_err() {
+                abort.cancel();
+            }
+            return result;
         }
 
         activity.bytes.fetch_add(n as i64, Ordering::Relaxed);
         slot.add(fam, down, n);
-        if down {
-            slot.throttle(true, n).await;
-        } else {
-            slot.throttle(false, n).await;
-        }
-        if let Err(err) = writer.write_all(&buf[..n]).await {
+        let written = tokio::select! {
+            _ = abort.cancelled() => return Err(io::Error::new(io::ErrorKind::Interrupted, "flow aborted")),
+            r = async {
+                slot.throttle(down, n).await;
+                writer.write_all(&buf[..n]).await
+            } => r,
+        };
+        if let Err(err) = written {
             abort.cancel();
             return Err(err);
         }
@@ -420,9 +481,13 @@ struct UdpSession {
     slot_cancel: CancellationToken,
 }
 
-async fn udp_loop(udp: UdpSocket, bal: Arc<Balancer>, cancel: CancellationToken) {
-    let (mut rx, tx) = udp.split();
-    let writer = Arc::new(Mutex::new(tx));
+async fn udp_loop(
+    udp: UdpSocket,
+    bal: Arc<Balancer>,
+    cancel: CancellationToken,
+    replies: mpsc::Sender<Vec<u8>>,
+) {
+    let (mut rx, _tx) = udp.split();
     let sessions: Arc<Mutex<HashMap<SessionKey, Arc<UdpSession>>>> =
         Arc::new(Mutex::new(HashMap::new()));
 
@@ -443,6 +508,10 @@ async fn udp_loop(udp: UdpSocket, bal: Arc<Balancer>, cancel: CancellationToken)
         let session = match existing {
             Some(session) => session,
             None => {
+                if sessions.lock().await.len() >= MAX_UDP_SESSIONS {
+                    debug!("udp session table full; dropping new flow");
+                    continue;
+                }
                 let fam = if remote.is_ipv6() { FAM6 } else { FAM4 };
                 // UDP to 443 is QUIC: one socket can carry a whole download, so
                 // it counts in the balancing like a TCP flow. Everything else
@@ -485,7 +554,7 @@ async fn udp_loop(udp: UdpSocket, bal: Arc<Balancer>, cancel: CancellationToken)
                 tokio::spawn(udp_recv(
                     session.clone(),
                     sessions.clone(),
-                    writer.clone(),
+                    replies.clone(),
                     cancel.clone(),
                 ));
                 session
@@ -497,8 +566,15 @@ async fn udp_loop(udp: UdpSocket, bal: Arc<Balancer>, cancel: CancellationToken)
         if let Some(activity) = &session.activity {
             activity.bytes.fetch_add(n as i64, Ordering::Relaxed);
         }
-        session.slot.throttle_packet(false, n).await;
-        if let Err(err) = session.socket.send_to(&payload, remote).await {
+        let sent = tokio::select! {
+            _ = cancel.cancelled() => break,
+            _ = session.slot_cancel.cancelled() => continue,
+            result = async {
+                session.slot.throttle_packet(false, n).await;
+                session.socket.send_to(&payload, remote).await
+            } => result,
+        };
+        if let Err(err) = sent {
             trace!("udp send failed: {err}");
         }
     }
@@ -507,7 +583,7 @@ async fn udp_loop(udp: UdpSocket, bal: Arc<Balancer>, cancel: CancellationToken)
 async fn udp_recv(
     session: Arc<UdpSession>,
     sessions: Arc<Mutex<HashMap<SessionKey, Arc<UdpSession>>>>,
-    writer: Arc<Mutex<netstack_smoltcp::udp::WriteHalf>>,
+    replies: mpsc::Sender<Vec<u8>>,
     cancel: CancellationToken,
 ) {
     let mut buf = vec![0u8; 65536];
@@ -521,16 +597,39 @@ async fn udp_recv(
             Ok(Ok(value)) => value,
             _ => break,
         };
-        if n == 0 {
+        // Each app flow has a fixed destination. An unconnected upstream UDP
+        // socket must not admit replies from unrelated hosts/ports.
+        if from != session.remote {
             continue;
         }
         session.slot.add(session.fam, true, n);
         if let Some(activity) = &session.activity {
             activity.bytes.fetch_add(n as i64, Ordering::Relaxed);
         }
-        session.slot.throttle_packet(true, n).await;
-        let msg: UdpMsg = (buf[..n].to_vec(), session.local, from);
-        if writer.lock().await.send(msg).await.is_err() {
+        let builder = match (from, session.local) {
+            (SocketAddr::V4(src), SocketAddr::V4(dst)) => {
+                PacketBuilder::ipv4(src.ip().octets(), dst.ip().octets(), 64)
+                    .udp(src.port(), dst.port())
+            }
+            (SocketAddr::V6(src), SocketAddr::V6(dst)) => {
+                PacketBuilder::ipv6(src.ip().octets(), dst.ip().octets(), 64)
+                    .udp(src.port(), dst.port())
+            }
+            _ => continue,
+        };
+        let mut packet = Vec::with_capacity(builder.size(n));
+        if builder.write(&mut packet, &buf[..n]).is_err() {
+            continue;
+        }
+        let sent = tokio::select! {
+            _ = cancel.cancelled() => break,
+            _ = session.slot_cancel.cancelled() => break,
+            result = async {
+                session.slot.throttle_packet(true, n).await;
+                replies.send(packet).await
+            } => result,
+        };
+        if sent.is_err() {
             break;
         }
     }
@@ -559,6 +658,21 @@ mod tests {
     use std::net::{Ipv4Addr, SocketAddrV4};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
+    #[test]
+    fn tcp_capacity_rejects_excess_and_recovers_after_drop() {
+        let mut held = Vec::new();
+        for _ in 0..MAX_TCP_FLOWS {
+            held.push(TcpSlot::acquire().expect("capacity available"));
+        }
+        assert!(TcpSlot::acquire().is_none());
+        drop(held.pop());
+        let replacement = TcpSlot::acquire().expect("dropped flow releases capacity");
+        assert!(TcpSlot::acquire().is_none());
+        drop(replacement);
+        drop(held);
+        assert!(TcpSlot::acquire().is_some());
+    }
+
     fn ipv4_tcp(src: SocketAddr, dst: SocketAddr, header: TcpHeader, payload: &[u8]) -> Vec<u8> {
         let (SocketAddr::V4(src), SocketAddr::V4(dst)) = (src, dst) else {
             panic!("IPv4 only")
@@ -576,6 +690,280 @@ mod tests {
             panic!("not TCP")
         };
         (tcp.to_header(), tcp.payload().to_vec())
+    }
+
+    #[tokio::test]
+    async fn a_tcp_read_error_aborts_the_other_direction() {
+        struct BrokenReader;
+        impl AsyncRead for BrokenReader {
+            fn poll_read(
+                self: std::pin::Pin<&mut Self>,
+                _cx: &mut std::task::Context<'_>,
+                _buf: &mut tokio::io::ReadBuf<'_>,
+            ) -> std::task::Poll<io::Result<()>> {
+                std::task::Poll::Ready(Err(io::Error::new(io::ErrorKind::ConnectionReset, "reset")))
+            }
+        }
+        let sched = Scheduler::new();
+        sched.update(&[crate::scheduler::Nic {
+            name: "test".into(),
+            handle: 0,
+            v4: true,
+            v6: false,
+            weight: 1.0,
+        }]);
+        let slot = sched
+            .acquire_dest(FAM4, &Default::default(), "test")
+            .unwrap();
+        let activity = slot.track_key(FAM4, "test");
+        let abort = CancellationToken::new();
+        let result = pump(
+            &mut BrokenReader,
+            &mut tokio::io::sink(),
+            &slot,
+            FAM4,
+            &activity,
+            true,
+            &abort,
+        )
+        .await;
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::ConnectionReset);
+        assert!(
+            abort.is_cancelled(),
+            "a failed read must wake the other pump"
+        );
+    }
+
+    #[test]
+    fn a_failed_tunnel_start_closes_the_descriptor() {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        // Regular files cannot be registered with epoll. The registration
+        // failure must still consume the descriptor detached by Kotlin.
+        let file = std::fs::File::open("/dev/null").unwrap();
+        let fd = file.as_raw_fd();
+        let bal = Arc::new(Balancer::new(Arc::new(Scheduler::new())));
+        assert!(spawn(
+            rt.handle(),
+            file.into(),
+            1500,
+            bal,
+            CancellationToken::new()
+        )
+        .is_err());
+        assert_eq!(unsafe { libc::fcntl(fd, libc::F_GETFD) }, -1);
+        assert_eq!(io::Error::last_os_error().raw_os_error(), Some(libc::EBADF));
+    }
+
+    #[tokio::test]
+    async fn a_tcp_shutdown_error_aborts_the_other_direction() {
+        struct BrokenShutdown;
+        impl AsyncWrite for BrokenShutdown {
+            fn poll_write(
+                self: std::pin::Pin<&mut Self>,
+                _: &mut std::task::Context<'_>,
+                buf: &[u8],
+            ) -> std::task::Poll<io::Result<usize>> {
+                std::task::Poll::Ready(Ok(buf.len()))
+            }
+            fn poll_flush(
+                self: std::pin::Pin<&mut Self>,
+                _: &mut std::task::Context<'_>,
+            ) -> std::task::Poll<io::Result<()>> {
+                std::task::Poll::Ready(Ok(()))
+            }
+            fn poll_shutdown(
+                self: std::pin::Pin<&mut Self>,
+                _: &mut std::task::Context<'_>,
+            ) -> std::task::Poll<io::Result<()>> {
+                std::task::Poll::Ready(Err(io::Error::new(io::ErrorKind::BrokenPipe, "closed")))
+            }
+        }
+        let sched = Scheduler::new();
+        sched.update(&[crate::scheduler::Nic {
+            name: "test".into(),
+            handle: 0,
+            v4: true,
+            v6: false,
+            weight: 1.0,
+        }]);
+        let slot = sched
+            .acquire_dest(FAM4, &Default::default(), "test")
+            .unwrap();
+        let activity = slot.track_key(FAM4, "test");
+        let abort = CancellationToken::new();
+        let result = pump(
+            &mut tokio::io::empty(),
+            &mut BrokenShutdown,
+            &slot,
+            FAM4,
+            &activity,
+            true,
+            &abort,
+        )
+        .await;
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::BrokenPipe);
+        assert!(abort.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn udp_replies_only_reach_the_app_from_the_requested_peer() {
+        let (mut stack, _runner, udp, _tcp) = StackBuilder::default()
+            .enable_udp(true)
+            .mtu(1500)
+            .build()
+            .unwrap();
+        let sched = Arc::new(Scheduler::new());
+        sched.update(&[crate::scheduler::Nic {
+            name: "loopback".into(),
+            handle: 0,
+            v4: true,
+            v6: false,
+            weight: 1.0,
+        }]);
+        let bal = Arc::new(Balancer::new(sched));
+        let cancel = CancellationToken::new();
+        let (replies, mut packets) = mpsc::channel(16);
+        let task = tokio::spawn(udp_loop(udp.unwrap(), bal, cancel.clone(), replies));
+        let server = TokioUdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let attacker = TokioUdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let server_addr = server.local_addr().unwrap();
+        let builder =
+            PacketBuilder::ipv4([10, 0, 0, 2], [127, 0, 0, 1], 64).udp(40000, server_addr.port());
+        let mut frame = Vec::new();
+        builder.write(&mut frame, b"query").unwrap();
+        stack.send(frame).await.unwrap();
+        let mut buf = [0; 100];
+        let (_, upstream) =
+            tokio::time::timeout(Duration::from_secs(2), server.recv_from(&mut buf))
+                .await
+                .unwrap()
+                .unwrap();
+        attacker.send_to(b"injected", upstream).await.unwrap();
+        server.send_to(b"reply", upstream).await.unwrap();
+        let reply = tokio::time::timeout(Duration::from_secs(2), packets.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        let packet = SlicedPacket::from_ip(&reply).unwrap();
+        let Some(TransportSlice::Udp(udp)) = packet.transport else {
+            panic!("UDP reply expected")
+        };
+        assert_eq!(udp.payload(), b"reply");
+        assert_eq!(udp.source_port(), server_addr.port());
+        cancel.cancel();
+        task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn udp_response_packets_target_the_app() {
+        let (mut stack, _runner, udp, _tcp) = StackBuilder::default()
+            .enable_udp(true)
+            .mtu(1500)
+            .build()
+            .unwrap();
+        let sched = Arc::new(Scheduler::new());
+        sched.update(&[crate::scheduler::Nic {
+            name: "loopback".into(),
+            handle: 0,
+            v4: true,
+            v6: false,
+            weight: 1.0,
+        }]);
+        let cancel = CancellationToken::new();
+        let (replies, mut packets) = mpsc::channel(16);
+        let task = tokio::spawn(udp_loop(
+            udp.unwrap(),
+            Arc::new(Balancer::new(sched)),
+            cancel.clone(),
+            replies,
+        ));
+        let server = TokioUdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let server_addr = server.local_addr().unwrap();
+        let builder =
+            PacketBuilder::ipv4([10, 0, 0, 2], [127, 0, 0, 1], 64).udp(40000, server_addr.port());
+        let mut frame = Vec::new();
+        builder.write(&mut frame, b"query").unwrap();
+        stack.send(frame).await.unwrap();
+        let mut buf = [0; 100];
+        let (_, upstream) =
+            tokio::time::timeout(Duration::from_secs(2), server.recv_from(&mut buf))
+                .await
+                .unwrap()
+                .unwrap();
+        server.send_to(b"reply", upstream).await.unwrap();
+        let reply = tokio::time::timeout(Duration::from_secs(2), packets.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        let packet = SlicedPacket::from_ip(&reply).unwrap();
+        let Some(NetSlice::Ipv4(ip)) = packet.net else {
+            panic!("IPv4 expected")
+        };
+        assert_eq!(ip.header().source_addr(), Ipv4Addr::LOCALHOST);
+        assert_eq!(ip.header().destination_addr(), Ipv4Addr::new(10, 0, 0, 2));
+        let Some(TransportSlice::Udp(udp)) = packet.transport else {
+            panic!("UDP expected")
+        };
+        assert_eq!(udp.source_port(), server_addr.port());
+        assert_eq!(udp.destination_port(), 40000);
+        assert_eq!(udp.payload(), b"reply");
+        cancel.cancel();
+        task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn udp_zero_length_replies_are_forwarded() {
+        let (mut stack, _runner, udp, _tcp) = StackBuilder::default()
+            .enable_udp(true)
+            .mtu(1500)
+            .build()
+            .unwrap();
+        let sched = Arc::new(Scheduler::new());
+        sched.update(&[crate::scheduler::Nic {
+            name: "loopback".into(),
+            handle: 0,
+            v4: true,
+            v6: false,
+            weight: 1.0,
+        }]);
+        let cancel = CancellationToken::new();
+        let (replies, mut packets) = mpsc::channel(16);
+        let task = tokio::spawn(udp_loop(
+            udp.unwrap(),
+            Arc::new(Balancer::new(sched)),
+            cancel.clone(),
+            replies,
+        ));
+        let server = TokioUdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let server_addr = server.local_addr().unwrap();
+        let builder =
+            PacketBuilder::ipv4([10, 0, 0, 2], [127, 0, 0, 1], 64).udp(40000, server_addr.port());
+        let mut frame = Vec::new();
+        builder.write(&mut frame, &[]).unwrap();
+        stack.send(frame).await.unwrap();
+        let mut buf = [0; 100];
+        let (n, upstream) =
+            tokio::time::timeout(Duration::from_secs(2), server.recv_from(&mut buf))
+                .await
+                .unwrap()
+                .unwrap();
+        assert_eq!(n, 0);
+        server.send_to(&[], upstream).await.unwrap();
+        let reply = tokio::time::timeout(Duration::from_secs(2), packets.recv())
+            .await
+            .expect("empty UDP datagrams are data, not EOF")
+            .unwrap();
+        let packet = SlicedPacket::from_ip(&reply).unwrap();
+        let Some(TransportSlice::Udp(udp)) = packet.transport else {
+            panic!("UDP reply expected")
+        };
+        assert!(udp.payload().is_empty());
+        cancel.cancel();
+        task.await.unwrap();
     }
 
     /// Drives a TCP handshake through the real netstack and checks the addresses
@@ -678,19 +1066,17 @@ mod tests {
             Some(socket2::Protocol::UDP),
         )
         .expect("socket");
-        let fd = sock.as_raw_fd();
-        // The tunnel takes ownership of the descriptor; forgetting the socket
-        // avoids a double close.
-        std::mem::forget(sock);
+        let owned: OwnedFd = sock.into();
 
         let cancel_tunnel = cancel.clone();
-        let worker = std::thread::spawn(move || {
-            spawn(&handle, fd, 1280, bal, cancel_tunnel)
-        });
+        let worker = std::thread::spawn(move || spawn(&handle, owned, 1280, bal, cancel_tunnel));
         // A panic on the worker propagates through join with the original
         // message; before the fix that was "there is no reactor running".
         let spawned = worker.join().expect("spawn thread must not panic");
-        assert!(spawned.is_ok(), "spawn must succeed outside a runtime: {spawned:?}");
+        assert!(
+            spawned.is_ok(),
+            "spawn must succeed outside a runtime: {spawned:?}"
+        );
 
         cancel.cancel();
         drop(rt);
@@ -716,6 +1102,26 @@ mod v6_tests {
         let mut out = Vec::with_capacity(builder.size(payload.len()));
         builder.write(&mut out, payload).unwrap();
         out
+    }
+
+    #[test]
+    fn refused_ipv6_syn_with_data_acknowledges_the_payload() {
+        let bal = refused_balancer();
+        let client = Ipv6Addr::LOCALHOST;
+        let server = "2001:db8::1".parse().unwrap();
+        let mut syn = TcpHeader::new(4567, 443, u32::MAX - 1, 64240);
+        syn.syn = true;
+        let frame = ipv6_tcp(client, server, syn, b"hello");
+        let reply = refuse_v6(&bal, &frame).unwrap();
+        let sliced = SlicedPacket::from_ip(&reply).unwrap();
+        let Some(TransportSlice::Tcp(tcp)) = sliced.transport else {
+            panic!("TCP expected")
+        };
+        assert_eq!(
+            tcp.acknowledgment_number(),
+            4,
+            "SYN and five payload bytes consume sequence space"
+        );
     }
 
     #[test]

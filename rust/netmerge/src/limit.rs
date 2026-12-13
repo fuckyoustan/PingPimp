@@ -49,20 +49,15 @@ impl Bucket {
     fn take(&self, n: usize) -> Duration {
         let mut s = self.state.lock();
         let now = Instant::now();
-        // Another flow may have reserved a future instant on this shared
-        // bucket; the gap is then negative and simply means no new tokens.
+        // Negative tokens are reservations already made by other flows. Keep
+        // that debt so each concurrent caller queues behind previous callers.
         s.tokens =
             (s.tokens + now.saturating_duration_since(s.last).as_secs_f64() * s.rate).min(s.burst);
         s.last = now;
-
-        let need = n as f64;
-        if need > s.tokens {
-            let seconds = ((need - s.tokens) / s.rate).clamp(0.0, 3600.0);
-            s.tokens = 0.0;
-            s.last = now + Duration::from_secs_f64(seconds);
-            Duration::from_secs_f64(seconds)
+        s.tokens -= n as f64;
+        if s.tokens < 0.0 {
+            Duration::from_secs_f64(-s.tokens / s.rate)
         } else {
-            s.tokens -= need;
             Duration::ZERO
         }
     }
@@ -128,6 +123,17 @@ mod tests {
         let second = bucket.take(64 * 1024);
         assert!(first > Duration::ZERO);
         assert!(second >= first);
+        assert!(
+            second >= first + Duration::from_secs(65),
+            "the second reservation must queue its 65.536 seconds after the first: {first:?}, {second:?}"
+        );
+    }
+
+    #[test]
+    fn reservations_longer_than_an_hour_still_obey_the_cap() {
+        let bucket = Bucket::new(1_000.0);
+        let wait = bucket.take(4_016_384); // 16 KiB burst plus 4,000 seconds
+        assert!(wait >= Duration::from_secs(3_999));
     }
 
     #[test]

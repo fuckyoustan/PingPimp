@@ -62,24 +62,12 @@ class TweakEngine(
      */
     suspend fun restoreForUninstall(): Boolean = lock.withLock {
         adaptive.reset()
-        val interfaces = "rmnet0 rmnet1 net wcdma hspa lte ltea ppp0 pdpbr1 wlan0"
-        val script = buildString {
-            appendLine("if [ -d /data/vendor/wlan_logs ]; then")
-            appendLine("  chmod 0770 /data/vendor/wlan_logs 2>/dev/null || true")
-            appendLine("fi")
-            appendLine("resetprop net.dns1 \"\" 2>/dev/null || true")
-            appendLine("resetprop net.dns2 \"\" 2>/dev/null || true")
-            for (iface in interfaces.split(' ')) {
-                appendLine("resetprop net.$iface.dns1 \"\" 2>/dev/null || true")
-                appendLine("resetprop net.$iface.dns2 \"\" 2>/dev/null || true")
-            }
-            appendLine("settings put global private_dns_mode off")
-            appendLine("settings delete global private_dns_specifier")
-        }
-        val result = shell.run(script, timeoutMs = 60_000L)
-        if (result.ok) log.add("Uninstall restore completed", LogStatus.SUCCESS)
+        // Restore only values we captured before changing them. Clearing
+        // global DNS properties also erased settings owned by the user/ROM.
+        val restored = dns.restoreOriginal()
+        if (restored) log.add("Uninstall restore completed", LogStatus.SUCCESS)
         else log.add("Uninstall restore finished with warnings", LogStatus.INFO)
-        result.ok
+        restored
     }
 
     /** Removes PingPimp through the package manager; the process normally dies before this returns. */

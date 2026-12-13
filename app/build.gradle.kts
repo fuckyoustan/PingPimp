@@ -59,6 +59,10 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     // The Rust tweak binary ships as jniLibs/<abi>/libpingtweak.so. Modern
     // uncompressed packaging keeps .so files inside the APK (nothing to exec
     // for the root shell); legacy packaging extracts them into
@@ -86,6 +90,8 @@ kotlin {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     // Material 3 Expressive: di 1.4.0 API-nya internal, publik mulai 1.5.0.
     implementation(platform("androidx.compose:compose-bom:2025.10.00"))
     implementation("androidx.compose.ui:ui")

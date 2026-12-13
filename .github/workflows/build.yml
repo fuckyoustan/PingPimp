@@ -48,6 +48,8 @@ jobs:
           workspaces: rust/netmerge,rust/pingtweak
       - name: Make scripts executable
         run: chmod +x gradlew scripts/*.sh release/telegram/*.sh
+      - name: Test release scripts offline
+        run: python3 release/telegram/test_release_offline.py
       - name: Test Rust engine
         run: cargo test --locked --manifest-path rust/netmerge/Cargo.toml
       - name: Test native tweak engine
@@ -65,12 +67,17 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          RUN_MODE_INPUT: ${{ github.event.inputs.run_mode }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "Release APK will be signed with the release key."
           else
+            if [ "$GITHUB_REF_TYPE" = "tag" ] || [ "$RUN_MODE_INPUT" = "Release" ]; then
+              echo "::error::Release publishing requires all four Android signing secrets."
+              exit 1
+            fi
             echo "::warning::Signing secrets incomplete (need ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Release APK falls back to the ephemeral CI debug key."
           fi
       - name: Build APKs
@@ -78,14 +85,15 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleDebug assembleRelease
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
       - name: Show signing certificate
         run: |
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort | tail -1)"
           if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk || true
+            "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
           else
-            echo "apksigner not found; skipping certificate check"
+            echo "::error::apksigner not found; cannot verify the release APK"
+            exit 1
           fi
       - name: Collect build metadata
         id: meta
@@ -97,8 +105,11 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort | tail -1)"
           CERT_DN="unknown"
           if [ -n "$APKSIGNER" ]; then
-            CERT_DN="$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk 2>/dev/null \
-              | grep -m1 -oP 'certificate DN: \K.*' || echo 'unknown')"
+            CERT_INFO="$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk)"
+            # Read all verifier output: an early-exiting grep can SIGPIPE the
+            # verifier and append a second line to this GITHUB_OUTPUT value.
+            CERT_DN="$(awk '/certificate DN: / && !found { sub(/^.*certificate DN: /, ""); print; found=1 }' <<< "$CERT_INFO")"
+            CERT_DN="${CERT_DN:-unknown}"
           fi
           # A GitHub Release is published only for tag pushes and for
           # explicit "Release" dispatch runs - never for test builds.
@@ -126,10 +137,12 @@ jobs:
           if-no-files-found: error
       - name: Stage release APK
         if: steps.meta.outputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
         run: |
           mkdir -p release-out
           cp app/build/outputs/apk/release/app-release.apk \
-            "release-out/PingPimp-${{ steps.meta.outputs.release_tag }}.apk"
+            "release-out/PingPimp-${RELEASE_TAG//\//-}.apk"
       - name: Publish GitHub Release
         if: steps.meta.outputs.release_tag != ''
         uses: softprops/action-gh-release@v2

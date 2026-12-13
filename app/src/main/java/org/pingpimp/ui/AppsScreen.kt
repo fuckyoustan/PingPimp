@@ -65,6 +65,14 @@ import org.pingpimp.R
 import org.pingpimp.tweaks.TweakConfig
 import java.util.Locale
 
+internal fun filterApps(apps: List<AppEntry>, query: String, showSystem: Boolean): List<AppEntry> {
+    val folded = query.trim().lowercase(Locale.getDefault())
+    return apps.filter {
+        it.system == showSystem &&
+            (folded.isBlank() || it.searchLabel.contains(folded) || it.searchPackage.contains(folded))
+    }
+}
+
 /**
  * Icon cache in the AZenith style: PackageManager drawables are rasterized
  * once per package at the requested pixel size and kept in an LruCache, so
@@ -80,13 +88,14 @@ object AppIconCache {
             value.width * value.height * 4
     }
 
-    fun get(packageName: String): ImageBitmap? = synchronized(cache) { cache.get(packageName) }
+    fun get(packageName: String, targetSizePx: Int): ImageBitmap? =
+        synchronized(cache) { cache.get("$packageName:$targetSizePx") }
 
     fun clear() = synchronized(cache) { cache.evictAll() }
 
     suspend fun loadIcon(pm: PackageManager, appInfo: ApplicationInfo, targetSizePx: Int): ImageBitmap =
         withContext(Dispatchers.IO) {
-            get(appInfo.packageName)?.let { return@withContext it }
+            get(appInfo.packageName, targetSizePx)?.let { return@withContext it }
             val drawable = try {
                 appInfo.loadIcon(pm) ?: pm.defaultActivityIcon
             } catch (e: Exception) {
@@ -98,7 +107,7 @@ object AppIconCache {
             drawable.draw(canvas)
             val imageBitmap = bitmap.asImageBitmap()
             synchronized(cache) {
-                cache.put(appInfo.packageName, imageBitmap)
+                cache.put("${appInfo.packageName}:$targetSizePx", imageBitmap)
             }
             imageBitmap
         }
@@ -113,8 +122,8 @@ fun AppIconImage(entry: AppEntry, size: Dp = 60.dp) {
     val targetSizePx = remember(size, density) {
         with(density) { size.roundToPx() }
     }
-    var appBitmap by remember(entry.packageName) {
-        mutableStateOf(AppIconCache.get(entry.packageName))
+    var appBitmap by remember(entry.packageName, targetSizePx) {
+        mutableStateOf(AppIconCache.get(entry.packageName, targetSizePx))
     }
     LaunchedEffect(entry.packageName, targetSizePx) {
         if (appBitmap == null) {
@@ -223,12 +232,7 @@ fun AppsScreen(vm: MainViewModel, onOpenApp: (String) -> Unit, pad: PaddingValue
     // The AZenith pattern: rows stay plain list items; tapping one pushes
     // the app's own screen, where the isolate/boost actions live.
     val shown = remember(apps, query, showSystem) {
-        val folded = query.trim().lowercase(Locale.getDefault())
-        apps.filter {
-            (showSystem || !it.system) &&
-                (folded.isBlank() ||
-                    it.searchLabel.contains(folded) || it.searchPackage.contains(folded))
-        }
+        filterApps(apps, query, showSystem)
     }
 
     // Pull-to-refresh, AZenith's ApplistScreen gesture: a swipe down at the

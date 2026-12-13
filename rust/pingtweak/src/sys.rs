@@ -2,7 +2,9 @@
 //! availability and boot misc cleanups - the inline shell snippets that
 //! used to cost one (or five) root-shell round-trips each.
 
-use crate::util::{list_dir_names, path_exists, read_trim, run_quiet, tool_path, write_sys};
+use crate::util::{
+    is_ctl_path, list_dir_names, path_exists, read_trim, run_quiet, tool_path, write_sys,
+};
 use std::fs;
 
 /// `sysctl-read <key>...`: one round-trip for every key.
@@ -10,7 +12,7 @@ use std::fs;
 /// missing keys absent (well: `MISS <key>` lines, which the callers count).
 pub fn cmd_sysctl_read(args: &[&str]) -> i32 {
     for key in args {
-        if key.is_empty() || !key.starts_with('/') {
+        if !is_ctl_path(key) {
             println!("MISS {key}");
             continue;
         }
@@ -30,9 +32,13 @@ pub fn cmd_sysctl_write(args: &[&str]) -> i32 {
     for pair in args {
         let (key, value) = match pair.split_once('=') {
             Some((k, v)) if !k.is_empty() => (k, v),
-            _ => continue,
+            _ => {
+                println!("MISS {pair}");
+                failed += 1;
+                continue;
+            }
         };
-        if !write_sys(key, value) {
+        if !valid_sysctl_path(key) || !write_sys(key, value) {
             println!("MISS {key}");
             failed += 1;
         }
@@ -42,6 +48,15 @@ pub fn cmd_sysctl_write(args: &[&str]) -> i32 {
     } else {
         0
     }
+}
+
+fn valid_sysctl_path(key: &str) -> bool {
+    key.strip_prefix("/proc/sys/net/").is_some_and(|rest| {
+        !rest.is_empty()
+            && rest
+                .split('/')
+                .all(|p| !p.is_empty() && p != "." && p != "..")
+    })
 }
 
 /// `retrans`: OutSegs/RetransSegs of /proc/net/snmp. The caller keeps the
@@ -128,5 +143,22 @@ mod tests {
         // The pair split is exercised through split_once on plain strings.
         assert_eq!("a=b".split_once('='), Some(("a", "b")));
         assert_eq!("novalue".split_once('='), None);
+    }
+
+    #[test]
+    fn malformed_sysctl_write_is_not_successful() {
+        assert_eq!(cmd_sysctl_write(&["missing-separator", "=1"]), 1);
+    }
+
+    #[test]
+    fn sysctl_write_rejects_regular_files() {
+        let path = std::env::temp_dir().join(format!("pingtweak-write-{}", std::process::id()));
+        fs::write(&path, "original").unwrap();
+        let pair = format!("{}=changed", path.display());
+        let result = cmd_sysctl_write(&[&pair]);
+        let actual = fs::read_to_string(&path).unwrap();
+        fs::remove_file(path).unwrap();
+        assert_eq!(actual, "original");
+        assert_eq!(result, 1);
     }
 }

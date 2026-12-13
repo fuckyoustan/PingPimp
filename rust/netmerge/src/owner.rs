@@ -13,6 +13,10 @@ use parking_lot::Mutex;
 static VM: OnceLock<Arc<JavaVM>> = OnceLock::new();
 static RESOLVER: Mutex<Option<GlobalRef>> = Mutex::new(None);
 
+#[cfg(test)]
+#[path = "owner_jni_tests.rs"]
+mod tests;
+
 pub fn set_resolver(env: &mut jni::JNIEnv<'_>, resolver: Option<&JObject<'_>>) {
     if let Some(vm) = env.get_java_vm().ok() {
         let _ = VM.set(Arc::new(vm));
@@ -34,26 +38,27 @@ pub fn owner_uid(proto: i32, local: SocketAddr, remote: SocketAddr) -> i64 {
     let Ok(mut env) = vm.attach_current_thread() else {
         return -1;
     };
-    let Ok(src) = env.new_string(local.ip().to_string()) else {
-        return -1;
-    };
-    let Ok(dst) = env.new_string(remote.ip().to_string()) else {
-        return -1;
-    };
-    let result = env.call_method(
-        resolver.as_obj(),
-        "ownerUid",
-        "(JLjava/lang/String;JLjava/lang/String;J)J",
-        &[
-            JValue::Long(proto as i64),
-            JValue::Object(&src),
-            JValue::Long(local.port() as i64),
-            JValue::Object(&dst),
-            JValue::Long(remote.port() as i64),
-        ],
-    );
+    // A worker may already be attached, in which case AttachGuard does not
+    // detach it. Explicitly scope every local reference to this lookup.
+    let result = env.with_local_frame(8, |env| -> jni::errors::Result<i64> {
+        let src = env.new_string(local.ip().to_string())?;
+        let dst = env.new_string(remote.ip().to_string())?;
+        env.call_method(
+            resolver.as_obj(),
+            "ownerUid",
+            "(JLjava/lang/String;JLjava/lang/String;J)J",
+            &[
+                JValue::Long(proto as i64),
+                JValue::Object(&src),
+                JValue::Long(local.port() as i64),
+                JValue::Object(&dst),
+                JValue::Long(remote.port() as i64),
+            ],
+        )?
+        .j()
+    });
     match result {
-        Ok(value) => value.j().unwrap_or(-1),
+        Ok(value) => value,
         Err(_) => {
             let _ = env.exception_clear();
             -1

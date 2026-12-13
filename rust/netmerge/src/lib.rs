@@ -8,6 +8,7 @@ mod owner;
 mod scheduler;
 mod tunnel;
 
+use std::os::fd::{FromRawFd, OwnedFd};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
@@ -200,29 +201,47 @@ pub extern "system" fn Java_netmerge_Native_start(
     fd: jlong,
     mtu: jlong,
 ) {
-    let engine = engine();
-    start_monitor(engine);
-
-    let token = CancellationToken::new();
-    let mut current = engine.tunnel.lock();
-    if let Some(old) = current.take() {
-        old.cancel();
+    let Ok(fd) = i32::try_from(fd) else {
+        let _ = env.throw_new(
+            "java/lang/IllegalArgumentException",
+            "invalid TUN descriptor",
+        );
+        return;
+    };
+    if fd < 0 {
+        let _ = env.throw_new(
+            "java/lang/IllegalArgumentException",
+            "invalid TUN descriptor",
+        );
+        return;
     }
+    // Kotlin has already detached this fd. Own it before any fallible runtime
+    // setup so both errors and unwinding close it exactly once.
+    let owned = unsafe { OwnedFd::from_raw_fd(fd) };
     // A Rust panic must never unwind across the JNI boundary: that is
     // undefined behaviour and aborts the whole app process (the reported
     // force close). Catch it here and hand Kotlin a RuntimeException, which
     // MergeVpnService turns into a clean shutdown instead of a crash.
     let spawned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let engine = engine();
+        start_monitor(engine);
+        let token = CancellationToken::new();
+        let mut current = engine.tunnel.lock();
+        if let Some(old) = current.take() {
+            old.cancel();
+        }
         tunnel::spawn(
             engine.rt.handle(),
-            fd as i32,
-            mtu.max(1280) as usize,
+            owned,
+            mtu.clamp(1280, 65535) as usize,
             engine.bal.clone(),
             token.clone(),
-        )
+        )?;
+        *current = Some(token);
+        Ok::<(), std::io::Error>(())
     }));
     match spawned {
-        Ok(Ok(())) => *current = Some(token),
+        Ok(Ok(())) => {}
         Ok(Err(err)) => {
             let _ = env.throw_new(
                 "java/lang/RuntimeException",

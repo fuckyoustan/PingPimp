@@ -10,7 +10,8 @@ internal object DnsProviders {
      */
     private val HOST = Regex("^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$")
 
-    fun isValidHost(host: String): Boolean = host.length in 1..253 && HOST.matches(host)
+    fun isValidHost(host: String): Boolean = host.length in 1..253 && HOST.matches(host) &&
+        !host.all { it.isDigit() || it == '.' }
 
     val all: List<Pair<String, String>> = listOf(
         "default" to "",

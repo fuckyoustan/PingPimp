@@ -182,7 +182,7 @@ export const faqs = [
   },
   {
     q: 'Can I undo a tweak?',
-    a: 'Yes. Tweaks back up the values they change and restore them when you switch them off. Uninstalling the app removes the rest.',
+    a: 'Switch tweaks off before removing the app so their saved values can be restored. Android uninstall does not itself restore kernel or network settings. The in-app Uninstall option stops the services and attempts its supported restoration steps before removal.',
   },
   {
     q: 'Will I get banned from my game?',

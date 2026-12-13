@@ -244,4 +244,5 @@
     <string name="info_even_split">Secara lalai sambungan tersebar merentasi rangkaian bergabung mengikut kelajuan. Pembahagian sama rata memberi setiap antara muka bilangan sambungan yang sama, jadi tiada talian terbiar.</string>
     <string name="info_auto_pause">Apabila hanya satu rangkaian aktif, tiada apa untuk digabungkan dan VPN hanya membazirkan bateri. Jeda sendiri meletakkan penggabungan sehingga rangkaian kedua kembali.</string>
     <string name="info_boot">Memulakan penggabungan secara automatik selepas boot. Android meminta izin VPN sekali sahaja — jika anda membatalkannya, buka aplikasi dan jalankan penggabungan sekali untuk memberikannya semula.</string>
+    <string name="merge_limit_invalid">Masukkan nombor yang lebih besar daripada atau sama dengan 0.</string>
 </resources>

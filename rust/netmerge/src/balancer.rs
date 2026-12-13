@@ -38,6 +38,24 @@ pub struct Balancer {
     v6: AtomicU8,
 }
 
+/// A dial can be dropped at any await point (pause, teardown, task abort).
+/// Release its scheduler reservation unless ownership reaches the relay.
+struct DialReservation<'a> {
+    sched: &'a Scheduler,
+    slot: Arc<Slot>,
+    fam: usize,
+    key: &'a str,
+    held: bool,
+}
+
+impl Drop for DialReservation<'_> {
+    fn drop(&mut self) {
+        if self.held {
+            self.sched.release_dest(&self.slot, self.fam, self.key);
+        }
+    }
+}
+
 impl Balancer {
     pub fn new(sched: Arc<Scheduler>) -> Self {
         Self {
@@ -84,11 +102,20 @@ impl Balancer {
                 }));
             };
             tried.insert(slot.name.clone());
-
+            let mut reservation = DialReservation {
+                sched: &self.sched,
+                slot: slot.clone(),
+                fam: f,
+                key,
+                held: true,
+            };
             match outbound::connect_tcp(slot.handle(), remote).await {
-                Ok(stream) => return Ok((stream, slot, f)),
+                Ok(stream) => {
+                    reservation.held = false;
+                    return Ok((stream, slot, f));
+                }
                 Err(err) => {
-                    self.sched.release_dest(&slot, f, key);
+                    drop(reservation);
                     let c = outbound::classify(&err);
                     if c.link_down {
                         self.sched.fail(&slot, f, FAIL_COOLDOWN);
@@ -166,6 +193,20 @@ mod tests {
             weight: 1.0,
         }]);
         Balancer::new(sched)
+    }
+
+    #[tokio::test]
+    async fn cancelling_a_tcp_dial_releases_its_slot() {
+        let bal = loopback_balancer();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let mut dial = Box::pin(bal.dial_tcp(addr, "app:42"));
+        assert!(futures::poll!(dial.as_mut()).is_pending());
+        assert_eq!(bal.sched.snapshot()[0].active, 1);
+
+        drop(dial);
+
+        assert_eq!(bal.sched.snapshot()[0].active, 0);
     }
 
     #[tokio::test]

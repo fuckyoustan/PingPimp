@@ -3,6 +3,9 @@ package org.pingpimp.tweaks
 import android.content.Context
 import androidx.core.content.edit
 import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,12 +56,20 @@ class SettingsStore(context: Context) {
 
     fun hasBackup(name: String): Boolean = File(backupDir, name).isFile
 
-    /** Replaces a backup file atomically enough for this single-process writer. */
-    fun writeBackup(name: String, values: Map<String, String>) {
-        runCatching {
+    /** A failed save leaves the previous backup intact; callers must not tweak without one. */
+    fun writeBackup(name: String, values: Map<String, String>): Boolean {
+        var temporary: File? = null
+        return runCatching {
             backupDir.mkdirs()
-            File(backupDir, name).writeText(values.entries.joinToString("\n") { "${it.key}=${it.value}" })
-        }
+            val pending = File.createTempFile("backup-", ".tmp", backupDir)
+            temporary = pending
+            FileOutputStream(pending).use { out ->
+                out.write(values.entries.joinToString("\n") { "${it.key}=${it.value}" }.toByteArray(Charsets.UTF_8))
+                out.fd.sync()
+            }
+            Files.move(pending.toPath(), File(backupDir, name).toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            true
+        }.getOrDefault(false).also { temporary?.delete() }
     }
 
     /** True until the first boot-apply finished; the first boot waits longer for Wi-Fi and RIL. */

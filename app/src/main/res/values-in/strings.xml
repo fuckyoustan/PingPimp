@@ -250,4 +250,12 @@
     <string name="info_even_split">Secara bawaan koneksi tersebar di jaringan gabungan berdasarkan kecepatannya. Bagi rata memberikan jumlah koneksi yang sama ke tiap antarmuka, jadi tidak ada link yang menganggur.</string>
     <string name="info_auto_pause">Saat hanya satu jaringan yang aktif, tidak ada yang bisa digabung dan VPN hanya memakan baterai. Jeda otomatis memarkir penggabungan sampai jaringan kedua kembali.</string>
     <string name="info_boot">Memulai penggabungan otomatis setelah boot. Android meminta izin VPN sekali — kalau kamu mencabutnya, buka aplikasi dan jalankan penggabungan sekali untuk memberi izin lagi.</string>
+    <string name="merge_limit_invalid">Masukkan angka lebih besar dari atau sama dengan 0.</string>
+    <string name="home_stat_score">Skor</string>
+    <string name="home_stat_rtt">RTT</string>
+    <string name="home_stat_loss">Kehilangan paket</string>
+    <string name="home_stat_unit_ms">%1$d ms</string>
+    <string name="home_stat_loss_value">%1$d%%</string>
+    <string name="tweaks_auto">Smart Auto</string>
+    <string name="tweaks_toggles">Tweak</string>
 </resources>
