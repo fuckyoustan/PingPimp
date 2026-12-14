@@ -67,6 +67,50 @@ case addressed by the final review fix.
 | Shell/firewall/banner | Split shell markers produced false exit 127; firewall verification accepted missing family/profile rules; banner replacement could destroy the old image before validation. | Production Kotlin fixtures and persisted Android regressions. |
 | UI | Invalid speed limits became unlimited; system filter included user apps; icon cache ignored resolution; enumeration/root retry/diagnostic state transitions were incorrect. | Kotlin extraction checks and persisted Android regressions. |
 | Website | Root routing, missing icons, inaccessible carousel/mobile controls, no-JS navigation, 404 recovery, and vulnerable selector parser dependency. | 6 regression tests, 3 Chromium browser tests, production build; npm audit reports 0 vulnerabilities. |
+| Traffic control | Enabling Traffic control replaced the driver's multiqueue (`mq`) or `noqueue` root qdisc on the live default interface with a single classless shaper, leaving Wi-Fi and mobile data unable to pass traffic until the toggle was turned off or the phone restarted. Driver-owned roots are now left untouched (`MQROOT`), and mark filters are attached only to the classful `prio` tree. | Two Rust root-kind regressions RED then GREEN, portable suite 61/61; Kotlin `MQROOT` regression and Android suite 38/38; lint 0 errors/69 warnings; three ABIs rebuilt, APK natives verified. |
+
+### Traffic control connectivity regression (CI #138)
+
+Reported symptom: with Traffic control enabled, the phone could not use Wi-Fi or
+mobile data; turning the toggle off or rebooting restored both. Merge/VPN was off.
+
+Device evidence (H854X69501234567, log pulled 2026-12-13, UTF-16LE): two
+`Traffic control: kernel rejected every shaper on ccmni0` FAILED lines at
+12:05:06/07, each followed by `Traffic control cleared on 0 interfaces`, then
+`Network State restored`. That kernel ships no cake/fq_codel/fq/prio, so nothing
+of ours was installed and the phone stayed online. The outage therefore belongs
+to devices whose kernel accepts a shaper; those normally provide `sch_fq_codel`
+while cake is absent, so the fallback chain reaches `tc qdisc replace ... root
+handle 1: fq_codel`.
+
+Root cause: `tc qdisc show dev wlan0 root` and `... ccmni0 root` on this Android
+device return `qdisc mq 0: ...` - the driver's multiqueue root. `cmd_tc` replaced
+that root with a single classless qdisc, collapsing the per-queue transmit
+structure of the live default interface on vendor drivers. Because the daemon
+reshapes whichever interface becomes the default route, both Wi-Fi and cellular
+traffic could stall; deleting the qdisc (toggle off) or rebooting restored the
+link.
+
+Fix:
+
+- `cmd_tc` reads the current root kind first and leaves `mq`, `multiq` and
+  `noqueue` untouched, printing `MQROOT <iface>`. Kotlin logs this as INFO
+  ("keeps the driver's multiqueue qdisc; shaping skipped to protect the
+  connection"). Single-queue roots (`pfifo_fast` and the like) keep their shaper.
+- Mark filters are attached only to the classful `prio` tree; under classless
+  cake/fq_codel a `flowid 1:1` filter could never classify anything.
+
+Verification: root-kind parsing and driver-root regressions went RED (`E0425`
+missing helpers) then GREEN, portable suite **61/61**; `MQROOT` Kotlin
+regression plus the full Android suite **38/38**, lint **0 errors/69 warnings**;
+three ABIs rebuilt with verified LOAD alignment, all six APK native entries match
+the current artifacts, and apksigner passes.
+
+Limitation: no live reproduction - the only reachable device denies rtnetlink
+qdisc writes even through `su` (`Cannot talk to rtnetlink: Permission denied`,
+SELinux) and ships no `iw`, so the shaper cannot be installed or observed there.
+The root replacement is the single invasive write the toggle performs on the live
+interface, and skipping it matches the reported recovery behaviour.
 
 ### Latest executed checks
 

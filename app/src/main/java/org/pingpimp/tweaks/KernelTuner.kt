@@ -454,11 +454,15 @@ class KernelTuner(
     suspend fun initTrafficControl(activity: String, fqLimit: Int = 1000, fqFlows: Int = 1024) {
         val out = scripts.run("tc", activity, fqLimit.toString(), fqFlows.toString(), timeoutMs = 30_000L).output
         // "FQ " carries the trailing space on purpose: FQCODEL must not match it.
-        val line = out.lineSequence().firstOrNull { it.startsWith("CAKE") || it.startsWith("FQCODEL") || it.startsWith("FQ ") || it.startsWith("NOIFACE") || it.startsWith("QDISCFAIL") }
+        val line = out.lineSequence().firstOrNull { it.startsWith("CAKE") || it.startsWith("FQCODEL") || it.startsWith("FQ ") || it.startsWith("NOIFACE") || it.startsWith("QDISCFAIL") || it.startsWith("MQROOT") }
         when {
             line == null -> log.add("Traffic control failed", LogStatus.FAILED)
             // Offline is not an error: re-apply when connectivity returns.
             line.startsWith("NOIFACE") -> log.add("Traffic control: no active interface yet, will be applied when the network comes up", LogStatus.INFO)
+            // The kernel/driver owns a multiqueue or noqueue root here. Swapping
+            // it for one shaper has taken the whole link down on vendor kernels,
+            // so the root is left exactly as the kernel set it.
+            line.startsWith("MQROOT") -> log.add("Traffic control: ${line.removePrefix("MQROOT ").trim()} keeps the driver's multiqueue qdisc; shaping skipped to protect the connection", LogStatus.INFO)
             line.startsWith("QDISCFAIL") -> log.add("Traffic control: kernel rejected every shaper on ${line.removePrefix("QDISCFAIL ").trim()}", LogStatus.FAILED)
             line.startsWith("CAKE") -> log.add("Applied CAKE on ${line.removePrefix("CAKE ")} (mode: $activity)")
             line.startsWith("FQ ") -> log.add("Applied fq on ${line.removePrefix("FQ ")} (mode: $activity)")

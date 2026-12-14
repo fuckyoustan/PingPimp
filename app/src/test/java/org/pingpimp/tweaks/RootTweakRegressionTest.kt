@@ -234,6 +234,19 @@ class RootTweakRegressionTest {
         assertEquals("old.example", store.runtime("dns_original_specifier"))
     }
 
+    @Test fun driverMultiqueueRootIsReportedAsASkipNotAFailure() = runBlocking {
+        // On Android the default interface usually carries the driver's mq
+        // root. The native side now refuses to replace it and prints MQROOT;
+        // that must read as an intentional skip, never as "Traffic control
+        // failed" (the CI #138 outage report started exactly here).
+        shell.commandResults["tc"] = ShellResult(0, "MQROOT ccmni0")
+        kernel.initTrafficControl("default")
+        val text = log.exportText()
+        assertTrue(text.contains("ccmni0 keeps the driver's multiqueue qdisc"))
+        assertTrue(text.contains("| INFO"))
+        assertFalse(text.contains("Traffic control failed"))
+    }
+
     /** In-memory Android command boundary: no su, sysctl, or firewall is executed. */
     private class DeviceShell : Shell {
         val commands = mutableListOf<String>()

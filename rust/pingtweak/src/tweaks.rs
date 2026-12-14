@@ -409,6 +409,38 @@ fn root_is_ours(iface: &str, kind: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// Driver-owned roots that must never be replaced by one classless shaper:
+/// a multiqueue (`mq`/`multiq`) root exposes the driver's own per-queue
+/// transmit structure, and `noqueue` is the kernel's deliberate "no queueing"
+/// root for devices that expect direct transmit. Replacing either is the one
+/// invasive write the Traffic control toggle makes to the live interface;
+/// on several vendor kernels it left the link unable to pass any traffic,
+/// which is why shaping now leaves these roots exactly as the kernel set them.
+fn root_must_be_left_alone(kind: Option<&str>) -> bool {
+    matches!(kind, Some("mq") | Some("multiq") | Some("noqueue"))
+}
+
+/// Kind of the root qdisc in a `tc qdisc show dev X root` dump ("mq" in
+/// `qdisc mq 0: root`). None when the output carries no qdisc line at all.
+fn root_kind(show: &str) -> Option<&str> {
+    let line = show.lines().find(|l| l.trim_start().starts_with("qdisc "))?;
+    line.trim_start()
+        .strip_prefix("qdisc ")?
+        .split_whitespace()
+        .next()
+}
+
+fn current_root_kind(iface: &str) -> Option<String> {
+    let (code, out) = run_quiet("tc", &["qdisc", "show", "dev", iface, "root"])?;
+    if code != 0 {
+        return None;
+    }
+    root_kind(&out).map(str::to_string)
+}
+
+/// Send boosted/marked traffic to the low-latency band. Only the prio tree is
+/// classful, so this is only ever called after that tree has been installed;
+/// attaching `flowid 1:1` filters under cake/fq_codel could never classify.
 fn add_mark_filters(iface: &str) {
     let _ = tc(&[
         "filter",
@@ -465,6 +497,15 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         println!("NOIFACE");
         return 0;
     }
+    let ifr = iface.as_str();
+    // The driver's multiqueue root is not ours to replace: grafting a single
+    // classless qdisc over it has taken the whole link down on vendor
+    // kernels. Report it instead of touching anything (the toggle stays on
+    // and the next interface this run meets may be shapeable).
+    if root_must_be_left_alone(current_root_kind(ifr).as_deref()) {
+        println!("MQROOT {iface}");
+        return 0;
+    }
     let (limit_s, flows_s, interval, target) = if act == "game" {
         // Stay near stock fq_codel: the old 1ms/10ms/64 dropped good packets.
         ("256".to_string(), "512".to_string(), "50ms", "5ms")
@@ -472,7 +513,6 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         (limit.to_string(), flows.to_string(), "100ms", "5ms")
     };
 
-    let ifr = iface.as_str();
     let mut diags: Vec<(&'static str, String)> = Vec::new();
     let cake_variants: [(&[&str], &'static str); 3] = [
         (&["diffserv4", "nat"], "cake/diffserv4+nat"),
@@ -485,7 +525,8 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         ];
         cmd.extend_from_slice(variant);
         if tc_cap(&cmd, stage, &mut diags) {
-            add_mark_filters(ifr);
+            // cake is classless: a `flowid 1:1` filter can never classify
+            // anything there, so none is attached.
             println!("CAKE {iface}");
             return 0;
         }
@@ -513,7 +554,7 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         "noecn",
     ];
     if tc_cap(&fq, "fq_codel", &mut diags) {
-        add_mark_filters(ifr);
+        // fq_codel is classless too: no flowid filters exist to attach.
         println!("FQCODEL {iface} {limit_s} {target}");
         return 0;
     }
@@ -854,5 +895,52 @@ mod tests {
             diag_summary(&diags),
             "cake: Specified qdisc kind is unknown | fq_codel: RTNETLINK answers: Invalid argument | prio: Illegal \"priomap\" element"
         );
+    }
+
+    #[test]
+    fn root_kind_reads_the_kind_of_the_root_qdisc() {
+        // `tc qdisc show dev X root` formats seen on Android (iproute2) and
+        // the busier one iproute2 emits when several qdiscs exist.
+        // Verbatim from the Android device this bug was reported on:
+        // "qdisc mq 0: dev ccmni0 root" / "qdisc mq 0: dev wlan0 root".
+        assert_eq!(root_kind("qdisc mq 0: dev ccmni0 root"), Some("mq"));
+        assert_eq!(root_kind("qdisc mq 0: root"), Some("mq"));
+        assert_eq!(
+            root_kind("qdisc pfifo_fast 0: root refcnt 2 bands 3 priomap 1 2 2 2"),
+            Some("pfifo_fast")
+        );
+        assert_eq!(
+            root_kind("qdisc fq_codel 1: dev wlan0 root refcnt 2 limit 1000p"),
+            Some("fq_codel")
+        );
+        assert_eq!(
+            root_kind("qdisc noqueue 0: dev dummy0 root refcnt 2"),
+            Some("noqueue")
+        );
+        // Anything that is not a qdisc dump (tc missing, permission denied)
+        // must not be mistaken for a root kind.
+        assert_eq!(root_kind(""), None);
+        assert_eq!(root_kind("Cannot talk to rtnetlink: Permission denied"), None);
+    }
+
+    #[test]
+    fn driver_owned_roots_are_never_replaced() {
+        // Android's Wi-Fi and cellular interfaces carry a multiqueue (mq)
+        // root, and tunnel-like interfaces carry noqueue. Replacing those
+        // with one classless shaper collapses the driver's own transmit
+        // structure - the only invasive write the toggle makes to the live
+        // interface, and the one that left links unable to pass traffic.
+        assert!(root_must_be_left_alone(Some("mq")));
+        assert!(root_must_be_left_alone(Some("multiq")));
+        assert!(root_must_be_left_alone(Some("noqueue")));
+        // Ordinary single-queue roots stay shapeable.
+        assert!(!root_must_be_left_alone(Some("pfifo_fast")));
+        assert!(!root_must_be_left_alone(Some("pfifo")));
+        assert!(!root_must_be_left_alone(Some("fq_codel")));
+        assert!(!root_must_be_left_alone(Some("cake")));
+        assert!(!root_must_be_left_alone(Some("prio")));
+        // Unparsable output means tc could not report a root; nothing can be
+        // replaced in that state either, so keep the existing behaviour.
+        assert!(!root_must_be_left_alone(None));
     }
 }
