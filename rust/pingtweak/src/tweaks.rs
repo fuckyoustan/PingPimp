@@ -454,12 +454,120 @@ fn root_kind(show: &str) -> Option<&str> {
         .next()
 }
 
-fn current_root_kind(iface: &str) -> Option<String> {
-    let (code, out) = run_quiet("tc", &["qdisc", "show", "dev", iface])?;
-    if code != 0 {
-        return None;
+/// Major part of the root handle ("0" in `qdisc mq 0: root`).
+fn root_major(root: &str) -> Option<&str> {
+    root.split_whitespace().nth(2)?.strip_suffix(':')
+}
+
+/// Per-queue class minors behind an `mq` root (1..=N), taken from the child
+/// `parent :N` tokens of the full dump. Empty for any other root: those have
+/// no classes to attach a leaf to.
+fn mq_minors(show: &str) -> Vec<u32> {
+    if root_kind(show) != Some("mq") {
+        return Vec::new();
     }
-    root_kind(&out).map(str::to_string)
+    let mut minors: Vec<u32> = Vec::new();
+    for line in show.lines() {
+        let toks: Vec<&str> = line.split_whitespace().collect();
+        if toks.first() != Some(&"qdisc") || toks.contains(&"root") {
+            continue;
+        }
+        let Some(parent) = toks
+            .iter()
+            .position(|w| *w == "parent")
+            .and_then(|i| toks.get(i + 1))
+        else {
+            continue;
+        };
+        let Some(minor) = parent
+            .rsplit(':')
+            .next()
+            .and_then(|m| u32::from_str_radix(m, 16).ok())
+        else {
+            continue;
+        };
+        if (1..=64).contains(&minor) && !minors.contains(&minor) {
+            minors.push(minor);
+        }
+    }
+    minors.sort_unstable();
+    minors
+}
+
+/// Classid of an mq class (`0:1` when the root handle's major is 0).
+fn mq_classid(major: &str, minor: u32) -> String {
+    format!("{major}:{minor:x}")
+}
+
+/// Handle this app gives the leaf of an mq class (queue 1 -> `10:`).
+fn mq_leaf_handle(minor: u32) -> String {
+    format!("{minor:x}0:")
+}
+
+/// True when a child line is a shaper leaf this app grafted onto mq class
+/// `minor`; the driver's own children keep handle 0: and are left alone.
+fn is_our_mq_leaf(line: &str, minor: u32) -> bool {
+    let t = line.trim_start();
+    if !(t.starts_with("qdisc fq_codel ") || t.starts_with("qdisc fq ")) {
+        return false;
+    }
+    t.split_whitespace().nth(2) == Some(mq_leaf_handle(minor).as_str())
+}
+
+/// Graft one classless shaper as the leaf of every mq hardware-queue class,
+/// leaving the driver's root untouched (replacing that root is what took the
+/// link down on vendor kernels). `tc ... replace` is idempotent, so a repeated
+/// toggle only refreshes the parameters. Returns false when no leaf could be
+/// installed, i.e. there is nothing to report but the MQROOT skip.
+fn install_mq_leaves(
+    iface: &str,
+    dump: &str,
+    limit: &str,
+    flows: &str,
+    interval: &str,
+    target: &str,
+) -> bool {
+    let Some(major) = root_line(dump).and_then(root_major) else {
+        return false;
+    };
+    let minors = mq_minors(dump);
+    // fq_codel first (AQM per queue); plain fq as the alternative for kernels
+    // that ship it without fq_codel. Partial coverage is still useful: each
+    // queue keeps its own scheduler, and a refused class simply keeps the
+    // driver's default child.
+    for kind in ["fq_codel", "fq"] {
+        let mut installed = 0;
+        for minor in &minors {
+            let classid = mq_classid(major, *minor);
+            let handle = mq_leaf_handle(*minor);
+            let mut cmd = vec![
+                "qdisc",
+                "replace",
+                "dev",
+                iface,
+                "parent",
+                classid.as_str(),
+                "handle",
+                handle.as_str(),
+                kind,
+            ];
+            if kind == "fq_codel" {
+                cmd.extend_from_slice(&[
+                    "quantum", "1514", "limit", limit, "flows", flows, "interval", interval,
+                    "target", target, "noecn",
+                ]);
+            } else {
+                cmd.extend_from_slice(&["limit", limit]);
+            }
+            if tc(&cmd) {
+                installed += 1;
+            }
+        }
+        if installed > 0 {
+            return true;
+        }
+    }
+    false
 }
 
 /// True when the root line is a shaper tree this app grafted (handle `1:`).
@@ -530,20 +638,34 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         return 0;
     }
     let ifr = iface.as_str();
-    // The driver's multiqueue root is not ours to replace: grafting a single
-    // classless qdisc over it has taken the whole link down on vendor
-    // kernels. Report it instead of touching anything (the toggle stays on
-    // and the next interface this run meets may be shapeable).
-    if root_must_be_left_alone(current_root_kind(ifr).as_deref()) {
-        println!("MQROOT {iface}");
-        return 0;
-    }
     let (limit_s, flows_s, interval, target) = if act == "game" {
         // Stay near stock fq_codel: the old 1ms/10ms/64 dropped good packets.
         ("256".to_string(), "512".to_string(), "50ms", "5ms")
     } else {
         (limit.to_string(), flows.to_string(), "100ms", "5ms")
     };
+
+    // The driver's multiqueue root is never replaced: grafting a single
+    // classless qdisc over it has taken the whole link down on vendor
+    // kernels. Its per-queue classes are a different matter - a leaf qdisc
+    // there shapes each hardware queue while the root stays exactly as the
+    // kernel built it. When even that is refused, report the intentional
+    // skip instead of touching anything (the toggle stays on and the next
+    // interface this run meets may be shapeable).
+    let dump = run_quiet("tc", &["qdisc", "show", "dev", ifr])
+        .map(|(_, s)| s)
+        .unwrap_or_default();
+    let root_now = root_kind(&dump);
+    if root_must_be_left_alone(root_now) {
+        if root_now == Some("mq")
+            && install_mq_leaves(ifr, &dump, &limit_s, &flows_s, interval, target)
+        {
+            println!("FQCODEL {iface} {limit_s} {target}");
+            return 0;
+        }
+        println!("MQROOT {iface}");
+        return 0;
+    }
 
     let mut diags: Vec<(&'static str, String)> = Vec::new();
     let cake_variants: [(&[&str], &'static str); 3] = [
@@ -715,7 +837,7 @@ pub fn cmd_tclear() -> i32 {
     let skip = ap_skip();
     let mut cleared = 0;
     for n in data_ifaces() {
-        if n == "lo" || skip.skip(&n, is_wlan_like) {
+        if n == "lo" {
             continue;
         }
         let out = run_quiet("tc", &["qdisc", "show", "dev", &n])
@@ -723,11 +845,32 @@ pub fn cmd_tclear() -> i32 {
             .unwrap_or_default();
         // Same old-iproute2 hazard as the shaper check: no `root` keyword in
         // the query, and only a handle-1: root this app grafted is deleted.
-        if !root_line(&out).map(is_our_shaper_root).unwrap_or(false) {
+        if root_line(&out).map(is_our_shaper_root).unwrap_or(false) {
+            // Deleting the root of a live SoftAP is what breaks association
+            // and DHCP of tethered clients, so those keep it.
+            if !skip.skip(&n, is_wlan_like) && tc(&["qdisc", "del", "dev", &n, "root"]) {
+                cleared += 1;
+            }
             continue;
         }
-        if tc(&["qdisc", "del", "dev", &n, "root"]) {
-            cleared += 1;
+        // Leaves grafted onto the driver's mq classes are removed by parent
+        // class, one per hardware queue; the mq root itself always stays.
+        // Ownership is proven by the handle, so the AP name skip does not
+        // apply: deleting our own leaf is a restore, not live shaping.
+        if root_kind(&out) != Some("mq") {
+            continue;
+        }
+        let Some(major) = root_line(&out).and_then(root_major) else {
+            continue;
+        };
+        for minor in mq_minors(&out) {
+            if !out.lines().any(|l| is_our_mq_leaf(l, minor)) {
+                continue;
+            }
+            let classid = mq_classid(major, minor);
+            if tc(&["qdisc", "del", "dev", &n, "parent", classid.as_str()]) {
+                cleared += 1;
+            }
         }
     }
     println!("CLEARED {cleared}");
@@ -1008,5 +1151,37 @@ mod tests {
         assert!(!is_our_shaper_root(
             "qdisc fq_codel 0: root refcnt 2 limit 1000p"
         ));
+    }
+
+    #[test]
+    fn mq_leaf_targets_come_from_the_root_dump() {
+        // Verbatim shape from the phone that reported the CI #138 outage: a
+        // driver mq root with one pfifo_fast child per hardware queue.
+        let dump = "qdisc mq 0: root\n\
+                    qdisc pfifo_fast 0: parent :4 bands 3 priomap  1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\n\
+                    qdisc pfifo_fast 0: parent :3 bands 3 priomap  1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\n\
+                    qdisc pfifo_fast 0: parent :2 bands 3 priomap  1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\n\
+                    qdisc pfifo_fast 0: parent :1 bands 3 priomap  1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\n\
+                    qdisc clsact ffff: parent ffff:fff1\n";
+        assert_eq!(root_major("qdisc mq 0: root"), Some("0"));
+        assert_eq!(mq_minors(dump), vec![1, 2, 3, 4]);
+        assert_eq!(mq_classid("0", 1), "0:1");
+        assert_eq!(mq_leaf_handle(1), "10:");
+        assert_eq!(mq_leaf_handle(10), "a0:");
+        // Only an mq root exposes per-queue classes: a plain root has no
+        // leaves to graft, and a child-only line is not a target either.
+        assert!(mq_minors("qdisc pfifo_fast 0: root refcnt 2 bands 3").is_empty());
+        assert!(mq_minors("qdisc pfifo_fast 0: parent :1 bands 3").is_empty());
+    }
+
+    #[test]
+    fn only_our_mq_leaves_are_removed() {
+        // Leaves this app grafted onto mq classes carry the queue's own
+        // handle (queue 1 -> 10:, queue 2 -> 20:); the driver's default
+        // children keep handle 0: and must survive a restore.
+        assert!(is_our_mq_leaf("qdisc fq_codel 10: parent :1 limit 1000p", 1));
+        assert!(is_our_mq_leaf("qdisc fq 20: parent :2 limit 1000p", 2));
+        assert!(!is_our_mq_leaf("qdisc fq_codel 0: parent :1 limit 1000p", 1));
+        assert!(!is_our_mq_leaf("qdisc pfifo_fast 10: parent :1 bands 3", 1));
     }
 }

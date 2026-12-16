@@ -67,7 +67,7 @@ case addressed by the final review fix.
 | Shell/firewall/banner | Split shell markers produced false exit 127; firewall verification accepted missing family/profile rules; banner replacement could destroy the old image before validation. | Production Kotlin fixtures and persisted Android regressions. |
 | UI | Invalid speed limits became unlimited; system filter included user apps; icon cache ignored resolution; enumeration/root retry/diagnostic state transitions were incorrect. | Kotlin extraction checks and persisted Android regressions. |
 | Website | Root routing, missing icons, inaccessible carousel/mobile controls, no-JS navigation, 404 recovery, and vulnerable selector parser dependency. | 6 regression tests, 3 Chromium browser tests, production build; npm audit reports 0 vulnerabilities. |
-| Traffic control | Enabling Traffic control replaced the driver's multiqueue (`mq`) or `noqueue` root qdisc on the live default interface with a single classless shaper, leaving Wi-Fi and mobile data unable to pass traffic until the toggle was turned off or the phone restarted. Driver-owned roots are now left untouched (`MQROOT`), and mark filters are attached only to the classful `prio` tree. The root is read from the whole `tc qdisc show` dump, because the 2017-era iproute2 shipped on the affected ROM rejects a `root` argument. | Three Rust regressions RED then GREEN, portable suite 63/63; Kotlin `MQROOT` regression and Android suite 38/38; lint 0 errors/69 warnings; three ABIs rebuilt, APK natives verified. |
+| Traffic control | Enabling Traffic control replaced the driver's multiqueue (`mq`) or `noqueue` root qdisc on the live default interface with a single classless shaper, leaving Wi-Fi and mobile data unable to pass traffic until the toggle was turned off or the phone restarted. Driver-owned roots are now never replaced (`MQROOT`); on `mq` devices each hardware queue receives its own `fq_codel`/`fq` leaf instead, and mark filters are attached only to the classful `prio` tree. The root kind is read from the whole `tc qdisc show` dump, because the 2017-era iproute2 shipped on the affected ROM rejects a `root` argument. | Four Rust regressions RED then GREEN, portable suite 65/65; Kotlin `MQROOT` regression and Android suite 38/38; lint 0 errors/69 warnings; three ABIs rebuilt, APK natives verified. |
 
 ### Traffic control connectivity regression (CI #138)
 
@@ -93,16 +93,23 @@ link.
 
 Fix:
 
-- `cmd_tc` reads the current root kind first and leaves `mq`, `multiq` and
-  `noqueue` untouched, printing `MQROOT <iface>`. Kotlin logs this as INFO
-  ("keeps the driver's multiqueue qdisc; shaping skipped to protect the
-  connection"). Single-queue roots (`pfifo_fast` and the like) keep their shaper.
+- `cmd_tc` reads the current root kind first and never replaces `mq`, `multiq`
+  or `noqueue`; single-queue roots (`pfifo_fast` and the like) keep their shaper.
+- On `mq` devices shaping moves one level down: every per-queue class taken from
+  the dump (`parent :N` on an `mq 0:` root is addressed as `parent 0:N`) gets its
+  own `fq_codel` leaf (`handle N0:`), with `fq` as the fallback. The `mq` root is
+  never modified, so a refused or partial install cannot collapse the transmit
+  path. When no leaf can be installed the command prints `MQROOT <iface>`, which
+  Kotlin logs as INFO ("keeps the driver's multiqueue qdisc; shaping skipped to
+  protect the connection").
 - Mark filters are attached only to the classful `prio` tree; under classless
   cake/fq_codel a `flowid 1:1` filter could never classify anything.
 - The root kind is read from the whole `tc qdisc show dev X` dump (`root_line`:
   the line carrying the `root` token, child queues first). `root_is_ours` and
   `cmd_tclear` use the same helper, so cleanup also works on ROMs whose `tc`
-  rejects the `root` argument.
+  rejects the `root` argument. `cmd_tclear` removes exactly the leaves this app
+  installed (matching `fq_codel`/`fq` handles) and applies the AP name skip only
+  when a root qdisc of ours has to be deleted.
 
 Follow-up (2026-12-16): the ROM in the report ships iproute2-ss171113, which
 answers `tc qdisc show dev wlan0 root` with `What is "root"?` and exit code 1.
@@ -112,19 +119,28 @@ The device dump confirms `qdisc mq 0: root` on `wlan0`, so the guard's decision
 was right and only its query was unsupported. Both call sites now parse
 `tc qdisc show dev X` and locate the root line themselves.
 
-Verification: root-kind parsing, root-line selection, driver-root and
-clear-ownership regressions went RED (`E0425` missing helpers) then GREEN,
-portable suite **63/63**; `MQROOT` Kotlin regression plus the full Android suite
-**38/38**, lint **0 errors/69 warnings**; three ABIs rebuilt with verified LOAD
-alignment, all six APK native entries match the current artifacts
-(`3b75235b7a53661bd2615de558f483a4d31f3c919726050fb08581ccd7c77a7b`), and
+Follow-up (2026-12-16, mq leaves): the leaf install uses only `qdisc show`,
+`qdisc replace ... parent ...` and `qdisc del ... parent ...`, none of which take
+the `root` keyword that ROM's `tc` rejects. On a kernel that still refuses both
+`fq_codel` and `fq`, `MQROOT` stays the logged result and nothing is changed.
+
+Verification: root-kind parsing, root-line selection, driver-root, mq-leaf
+targeting and clear-ownership regressions went RED (`E0425` missing helpers) then
+GREEN, portable suite **65/65**; `MQROOT` Kotlin regression plus the full Android
+suite **38/38**, lint **0 errors/69 warnings**; three ABIs rebuilt with verified
+LOAD alignment, all six APK native entries match the current artifacts
+(`629ee58569479ff29283c5319bd6abda1be49b1a1094854d531b3babd7bfe1c3`), and
 apksigner passes.
 
 Limitation: no live reproduction - the only reachable device denies rtnetlink
 qdisc writes even through `su` (`Cannot talk to rtnetlink: Permission denied`,
 SELinux) and ships no `iw`, so the shaper cannot be installed or observed there.
 The root replacement is the single invasive write the toggle performs on the live
-interface, and skipping it matches the reported recovery behaviour.
+interface, and skipping it matches the reported recovery behaviour. The mq-leaf
+install could not be exercised on a device either: the leaves are standard
+per-queue child qdiscs, but their acceptance on the affected vendor kernel
+remains unverified, which is why a refusal falls back to the same `MQROOT` INFO
+line instead of failing the toggle.
 
 ### Latest executed checks
 
