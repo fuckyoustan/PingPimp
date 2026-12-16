@@ -372,7 +372,7 @@ fn link_alive(count: u32) -> Option<bool> {
 /// precisely because not every vendor kernel can be trusted with that. pfifo
 /// is built into every kernel, so it is the universal last resort.
 fn restore_pfifo_if_noop(iface: &str) {
-    let out = run_quiet("tc", &["qdisc", "show", "dev", iface, "root"])
+    let out = run_quiet("tc", &["qdisc", "show", "dev", iface])
         .map(|(_, s)| s)
         .unwrap_or_default();
     if out.trim().is_empty() || out.contains("qdisc noop") {
@@ -476,8 +476,46 @@ fn diag_summary(diags: &[(&'static str, String)]) -> String {
     }
 }
 
+/// The `qdisc ...` line that describes the root. Child queues are printed
+/// first on some kernels, so the line carrying the `root` token wins and the
+/// first line is only the fallback. Never ask `tc qdisc show ... root`: the
+/// 2017-era iproute2 on affected ROMs answers `What is "root"?` and exits 1.
+fn root_line(show: &str) -> Option<&str> {
+    let mut first = None;
+    for line in show.lines() {
+        let t = line.trim_start();
+        if !t.starts_with("qdisc ") {
+            continue;
+        }
+        if t.split_whitespace().any(|w| w == "root") {
+            return Some(t);
+        }
+        first.get_or_insert(t);
+    }
+    first
+}
+
+/// Kind of the root qdisc ("mq" in `qdisc mq 0: root`). None when the output
+/// carries no qdisc line at all.
+fn root_kind(show: &str) -> Option<&str> {
+    root_line(show)?
+        .strip_prefix("qdisc ")?
+        .split_whitespace()
+        .next()
+}
+
+/// Driver-owned roots that must never be replaced by one classless shaper:
+/// a multiqueue (`mq`/`multiq`) root exposes the driver's own per-queue
+/// transmit structure, and `noqueue` is the kernel's deliberate "no queueing"
+/// root for devices that expect direct transmit. Replacing either is the one
+/// invasive write the Traffic control toggle makes to the live interface;
+/// on several vendor kernels it left the link unable to pass any traffic.
+fn root_must_be_left_alone(kind: Option<&str>) -> bool {
+    matches!(kind, Some("mq") | Some("multiq") | Some("noqueue"))
+}
+
 fn root_is_ours(iface: &str, kind: &str) -> bool {
-    run_quiet("tc", &["qdisc", "show", "dev", iface, "root"])
+    run_quiet("tc", &["qdisc", "show", "dev", iface])
         .map(|(_, output)| root_ours_kind(&output) == Some(kind))
         .unwrap_or(false)
 }
@@ -487,12 +525,201 @@ fn root_is_ours(iface: &str, kind: &str) -> bool {
 /// `prio` stays in the set even though the prio stage is gone: trees built
 /// by pre-fix versions must be recognized by the re-apply guard too.
 fn root_ours_kind(show_out: &str) -> Option<&'static str> {
+    let root = root_line(show_out)?;
     for kind in ["cake", "prio", "fq_codel", "fq"] {
-        if show_out.contains(&format!("qdisc {kind} 1:")) {
+        if root.starts_with(&format!("qdisc {kind} 1:")) {
             return Some(kind);
         }
     }
     None
+}
+
+/// Major part of the root handle ("0" in `qdisc mq 0: root`).
+fn root_major(root: &str) -> Option<&str> {
+    root.split_whitespace().nth(2)?.strip_suffix(':')
+}
+
+/// Per-queue class minors behind an `mq` root (1..=N), taken from the child
+/// `parent :N` tokens of the full dump. Empty for any other root: those have
+/// no classes to attach a leaf to.
+fn mq_minors(show: &str) -> Vec<u32> {
+    if root_kind(show) != Some("mq") {
+        return Vec::new();
+    }
+    let mut minors: Vec<u32> = Vec::new();
+    for line in show.lines() {
+        let toks: Vec<&str> = line.split_whitespace().collect();
+        if toks.first() != Some(&"qdisc") || toks.contains(&"root") {
+            continue;
+        }
+        let Some(parent) = toks
+            .iter()
+            .position(|w| *w == "parent")
+            .and_then(|i| toks.get(i + 1))
+        else {
+            continue;
+        };
+        let Some(minor) = parent
+            .rsplit(':')
+            .next()
+            .and_then(|m| u32::from_str_radix(m, 16).ok())
+        else {
+            continue;
+        };
+        if (1..=64).contains(&minor) && !minors.contains(&minor) {
+            minors.push(minor);
+        }
+    }
+    minors.sort_unstable();
+    minors
+}
+
+/// Classid of an mq class (`0:1` when the root handle's major is 0).
+fn mq_classid(major: &str, minor: u32) -> String {
+    format!("{major}:{minor:x}")
+}
+
+/// Handle this app gives the leaf of an mq class (queue 1 -> `10:`).
+fn mq_leaf_handle(minor: u32) -> String {
+    format!("{minor:x}0:")
+}
+
+/// The classless shapers this app can graft, best first. The order is the
+/// preference used when a device accepts more than one of them.
+const SHAPER_CANDIDATES: [&str; 4] = ["cake", "fq_codel", "fq", "sfq"];
+
+/// Options that follow `tc qdisc <verb> ... <kind>` for one shaper.
+fn shaper_args(kind: &str, limit: &str, flows: &str, interval: &str, target: &str) -> Vec<String> {
+    match kind {
+        "fq_codel" => [
+            "quantum", "1514", "limit", limit, "flows", flows, "interval", interval, "target",
+            target, "noecn",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect(),
+        "fq" => vec!["limit".to_string(), limit.to_string()],
+        _ => Vec::new(),
+    }
+}
+
+/// Best shaper among the ones the device accepted, or None when the probe
+/// found fewer than two. A single accepted qdisc means there is no real
+/// choice to make, so the kernel default is left in place.
+fn pick_shaper(supported: &[&str]) -> Option<&'static str> {
+    let usable: Vec<&'static str> = SHAPER_CANDIDATES
+        .iter()
+        .copied()
+        .filter(|k| supported.contains(k))
+        .collect();
+    if usable.len() < 2 {
+        return None;
+    }
+    usable.first().copied()
+}
+
+/// True when a child line is a shaper leaf this app grafted onto mq class
+/// `minor`; the driver's own children keep handle 0: and are left alone.
+fn is_our_mq_leaf(line: &str, minor: u32) -> bool {
+    let t = line.trim_start();
+    if !SHAPER_CANDIDATES
+        .iter()
+        .any(|k| t.starts_with(&format!("qdisc {k} ")))
+    {
+        return false;
+    }
+    t.split_whitespace().nth(2) == Some(mq_leaf_handle(minor).as_str())
+}
+
+/// Try one shaper on one mq queue class, then remove it again. The delete only
+/// runs when the add succeeded, so a driver child is never touched. The probe
+/// uses the same classid/handle the install would use, which also means a
+/// failed delete leaves a leaf `is_our_mq_leaf` still recognises.
+fn probe_leaf(iface: &str, classid: &str, handle: &str, kind: &str, args: &[String]) -> bool {
+    let mut cmd = vec![
+        "qdisc", "add", "dev", iface, "parent", classid, "handle", handle, kind,
+    ];
+    cmd.extend(args.iter().map(String::as_str));
+    if !tc(&cmd) {
+        return false;
+    }
+    let _ = tc(&[
+        "qdisc", "del", "dev", iface, "parent", classid, "handle", handle,
+    ]);
+    true
+}
+
+/// Qdisc kinds this device actually accepts as an mq leaf. Probing writes one
+/// leaf on the last hardware queue and removes it again; the driver's root is
+/// never touched, so a refusal costs nothing.
+fn supported_shapers(
+    iface: &str,
+    dump: &str,
+    limit: &str,
+    flows: &str,
+    interval: &str,
+    target: &str,
+) -> Vec<&'static str> {
+    let Some(major) = root_line(dump).and_then(root_major) else {
+        return Vec::new();
+    };
+    let Some(minor) = mq_minors(dump).last().copied() else {
+        return Vec::new();
+    };
+    let classid = mq_classid(major, minor);
+    let handle = mq_leaf_handle(minor);
+    let mut found = Vec::new();
+    for kind in SHAPER_CANDIDATES {
+        let args = shaper_args(kind, limit, flows, interval, target);
+        if probe_leaf(iface, &classid, &handle, kind, &args) {
+            found.push(kind);
+        }
+    }
+    found
+}
+
+/// Pick the best shaper this device supports and graft one leaf per mq
+/// hardware queue, leaving the driver's root untouched (replacing that root is
+/// what took the link down on vendor kernels). Returns the chosen kind, or
+/// None when the device supports fewer than two candidates - in that case the
+/// kernel default is kept.
+fn install_mq_shaper(
+    iface: &str,
+    dump: &str,
+    limit: &str,
+    flows: &str,
+    interval: &str,
+    target: &str,
+) -> Option<&'static str> {
+    let supported = supported_shapers(iface, dump, limit, flows, interval, target);
+    let kind = pick_shaper(&supported)?;
+    let major = root_line(dump).and_then(root_major)?;
+    let args = shaper_args(kind, limit, flows, interval, target);
+    let mut installed = 0;
+    for minor in mq_minors(dump) {
+        let classid = mq_classid(major, minor);
+        let handle = mq_leaf_handle(minor);
+        let mut cmd = vec![
+            "qdisc",
+            "replace",
+            "dev",
+            iface,
+            "parent",
+            classid.as_str(),
+            "handle",
+            handle.as_str(),
+            kind,
+        ];
+        cmd.extend(args.iter().map(String::as_str));
+        if tc(&cmd) {
+            installed += 1;
+        }
+    }
+    if installed > 0 {
+        Some(kind)
+    } else {
+        None
+    }
 }
 
 fn add_mark_filters(iface: &str) {
@@ -557,6 +784,37 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         println!("NOTSHAPABLE {iface}");
         return 0;
     }
+    let (limit_s, flows_s, interval, target) = if act == "game" {
+        // Stay near stock fq_codel: the old 1ms/10ms/64 dropped good packets.
+        ("256".to_string(), "512".to_string(), "50ms", "5ms")
+    } else {
+        (limit.to_string(), flows.to_string(), "100ms", "5ms")
+    };
+
+    // Read the whole dump once: children are printed before the root on some
+    // kernels, and `tc qdisc show dev X root` is rejected outright by the
+    // 2017-era iproute2 shipped on affected ROMs (`What is "root"?`).
+    let dump = run_quiet("tc", &["qdisc", "show", "dev", &iface])
+        .map(|(_, s)| s)
+        .unwrap_or_default();
+    let root_now = root_kind(&dump);
+    if root_must_be_left_alone(root_now) {
+        // A driver-owned root is never replaced: grafting one classless qdisc
+        // over it is what took the link down on vendor kernels. An `mq` root
+        // still has shapeable per-queue classes, so probe which qdiscs this
+        // device accepts and graft the best of at least two there; with fewer
+        // than two the kernel default stays exactly as it is.
+        if root_now == Some("mq") {
+            if let Some(kind) =
+                install_mq_shaper(iface.as_str(), &dump, &limit_s, &flows_s, interval, target)
+            {
+                println!("SHAPER {iface} {kind}");
+                return 0;
+            }
+        }
+        println!("MQROOT {iface}");
+        return 0;
+    }
     // One quiet probe before anything is grafted: a link that answers now
     // must answer after the shaper too, or the shaper is rolled back.
     let alive_before = link_alive(1);
@@ -569,22 +827,10 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
     // rejected every shaper". Deleting our own tree first puts every stage
     // back to clean-root conditions; the noop window this can open is
     // covered by the same pfifo lifeline the rollback relies on.
-    if root_ours_kind(
-        &run_quiet("tc", &["qdisc", "show", "dev", &iface, "root"])
-            .map(|(_, s)| s)
-            .unwrap_or_default(),
-    )
-    .is_some()
-    {
+    if root_ours_kind(&dump).is_some() {
         let _ = tc(&["qdisc", "del", "dev", iface.as_str(), "root"]);
         restore_pfifo_if_noop(&iface);
     }
-    let (limit_s, flows_s, interval, target) = if act == "game" {
-        // Stay near stock fq_codel: the old 1ms/10ms/64 dropped good packets.
-        ("256".to_string(), "512".to_string(), "50ms", "5ms")
-    } else {
-        (limit.to_string(), flows.to_string(), "100ms", "5ms")
-    };
 
     let ifr = iface.as_str();
     let mut diags: Vec<(&'static str, String)> = Vec::new();
@@ -686,24 +932,42 @@ pub fn cmd_tclear() -> i32 {
     let skip = ap_skip();
     let mut cleared = 0;
     for n in data_ifaces() {
-        if n == "lo" || skip.skip(&n, is_wlan_like) {
+        if n == "lo" {
             continue;
         }
-        let out = run_quiet("tc", &["qdisc", "show", "dev", &n, "root"])
+        let out = run_quiet("tc", &["qdisc", "show", "dev", &n])
             .map(|(_, s)| s)
             .unwrap_or_default();
-        if !(out.contains("qdisc cake 1:")
-            || out.contains("qdisc prio 1:")
-            || out.contains("qdisc fq_codel 1:")
-            || out.contains("qdisc fq 1:"))
-        {
+        // Only a handle-1: root this app grafted is deleted. Deleting the root
+        // of a live SoftAP is what breaks association and DHCP of tethered
+        // clients, so that name skip applies to root deletion only.
+        if root_ours_kind(&out).is_some() {
+            if !skip.skip(&n, is_wlan_like) && tc(&["qdisc", "del", "dev", &n, "root"]) {
+                cleared += 1;
+                // Belt-and-braces: if this vendor kernel left noop behind
+                // instead of reinstating the default, put a pfifo there.
+                restore_pfifo_if_noop(&n);
+            }
             continue;
         }
-        if tc(&["qdisc", "del", "dev", &n, "root"]) {
-            cleared += 1;
-            // Belt-and-braces: if this vendor kernel left noop behind instead
-            // of reinstating the default, put a pfifo there immediately.
-            restore_pfifo_if_noop(&n);
+        // Leaves grafted onto the driver's mq classes are removed by parent
+        // class, one per hardware queue; the mq root itself always stays.
+        // Ownership is proven by the handle, so this is a restore, not live
+        // shaping, and needs no AP name skip either.
+        if root_kind(&out) != Some("mq") {
+            continue;
+        }
+        let Some(major) = root_line(&out).and_then(root_major) else {
+            continue;
+        };
+        for minor in mq_minors(&out) {
+            if !out.lines().any(|l| is_our_mq_leaf(l, minor)) {
+                continue;
+            }
+            let classid = mq_classid(major, minor);
+            if tc(&["qdisc", "del", "dev", &n, "parent", classid.as_str()]) {
+                cleared += 1;
+            }
         }
     }
     println!("CLEARED {cleared}");
@@ -941,5 +1205,152 @@ mod tests {
             diag_summary(&diags),
             "cake: Specified qdisc kind is unknown | fq_codel: RTNETLINK answers: Invalid argument | prio: Illegal \"priomap\" element"
         );
+    }
+
+    #[test]
+    fn root_kind_reads_the_kind_of_the_root_qdisc() {
+        assert_eq!(root_kind("qdisc mq 0: dev ccmni0 root"), Some("mq"));
+        assert_eq!(root_kind("qdisc mq 0: root"), Some("mq"));
+        assert_eq!(
+            root_kind("qdisc pfifo_fast 0: root refcnt 2 bands 3 priomap 1 2 2 2"),
+            Some("pfifo_fast")
+        );
+        assert_eq!(
+            root_kind("qdisc fq_codel 1: dev wlan0 root refcnt 2 limit 1000p"),
+            Some("fq_codel")
+        );
+        assert_eq!(
+            root_kind("qdisc noqueue 0: dev dummy0 root refcnt 2"),
+            Some("noqueue")
+        );
+        // Anything that is not a qdisc dump (tc missing, permission denied)
+        // must not be mistaken for a root kind.
+        assert_eq!(root_kind(""), None);
+        assert_eq!(root_kind("Cannot talk to rtnetlink: Permission denied"), None);
+    }
+
+    #[test]
+    fn driver_owned_roots_are_never_replaced() {
+        // Android's Wi-Fi and cellular interfaces carry a multiqueue (mq)
+        // root, and tunnel-like interfaces carry noqueue. Replacing those
+        // with one classless shaper is the write that killed the link.
+        assert!(root_must_be_left_alone(Some("mq")));
+        assert!(root_must_be_left_alone(Some("multiq")));
+        assert!(root_must_be_left_alone(Some("noqueue")));
+        assert!(!root_must_be_left_alone(Some("pfifo_fast")));
+        assert!(!root_must_be_left_alone(Some("pfifo")));
+        assert!(!root_must_be_left_alone(Some("fq_codel")));
+        assert!(!root_must_be_left_alone(Some("cake")));
+        assert!(!root_must_be_left_alone(Some("prio")));
+        assert!(!root_must_be_left_alone(None));
+    }
+
+    #[test]
+    fn root_kind_picks_the_root_line_not_a_child() {
+        // Some kernels print children before the root; the root is the line
+        // carrying the `root` token, never simply the first one.
+        let dump = "qdisc pfifo_fast 0: parent :1 bands 3 priomap  1 2 2 2\n\
+                    qdisc mq 0: root\n\
+                    qdisc clsact ffff: parent ffff:fff1\n";
+        assert_eq!(root_kind(dump), Some("mq"));
+        assert_eq!(root_line(dump), Some("qdisc mq 0: root"));
+        // A dump with no root token at all falls back to the first qdisc line.
+        assert_eq!(
+            root_line("qdisc fq_codel 8002: parent :1 limit 1000p"),
+            Some("qdisc fq_codel 8002: parent :1 limit 1000p")
+        );
+    }
+
+    #[test]
+    fn root_ours_kind_uses_the_root_line() {
+        // A child with handle 1: must not make a foreign root look like ours.
+        let dump = "qdisc fq_codel 1: parent :2 limit 1000p\nqdisc mq 0: root\n";
+        assert_eq!(root_ours_kind(dump), None);
+        // Our own tree is still recognised from the full dump, which is the
+        // only form the 2017-era tc accepts.
+        assert_eq!(
+            root_ours_kind("qdisc pfifo_fast 0: parent :1\nqdisc fq_codel 1: root refcnt 2\n"),
+            Some("fq_codel")
+        );
+    }
+
+    #[test]
+    fn mq_leaf_targets_come_from_the_root_dump() {
+        // Verbatim shape from the phone that reported the CI #138 outage: a
+        // driver mq root with one pfifo_fast child per hardware queue.
+        let dump = "qdisc mq 0: root\n\
+                    qdisc pfifo_fast 0: parent :4 bands 3 priomap  1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\n\
+                    qdisc pfifo_fast 0: parent :3 bands 3 priomap  1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\n\
+                    qdisc pfifo_fast 0: parent :2 bands 3 priomap  1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\n\
+                    qdisc pfifo_fast 0: parent :1 bands 3 priomap  1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1\n\
+                    qdisc clsact ffff: parent ffff:fff1\n";
+        assert_eq!(root_major("qdisc mq 0: root"), Some("0"));
+        assert_eq!(mq_minors(dump), vec![1, 2, 3, 4]);
+        assert_eq!(mq_classid("0", 1), "0:1");
+        assert_eq!(mq_leaf_handle(1), "10:");
+        assert_eq!(mq_leaf_handle(10), "a0:");
+        // Only an mq root exposes per-queue classes: a plain root has no
+        // leaves to graft, and a child-only line is not a target either.
+        assert!(mq_minors("qdisc pfifo_fast 0: root refcnt 2 bands 3").is_empty());
+        assert!(mq_minors("qdisc pfifo_fast 0: parent :1 bands 3").is_empty());
+    }
+
+    #[test]
+    fn only_our_mq_leaves_are_removed() {
+        // Leaves this app grafted onto mq classes carry the queue's own
+        // handle (queue 1 -> 10:, queue 2 -> 20:); the driver's default
+        // children keep handle 0: and must survive a restore.
+        assert!(is_our_mq_leaf("qdisc fq_codel 10: parent :1 limit 1000p", 1));
+        assert!(is_our_mq_leaf("qdisc fq 20: parent :2 limit 1000p", 2));
+        assert!(!is_our_mq_leaf("qdisc fq_codel 0: parent :1 limit 1000p", 1));
+        assert!(!is_our_mq_leaf("qdisc pfifo_fast 10: parent :1 bands 3", 1));
+    }
+
+    #[test]
+    fn shaper_candidates_are_ranked_best_first() {
+        // The list is the only place a shaper is named: probing discovers
+        // what this device accepts and the first supported entry wins.
+        assert_eq!(SHAPER_CANDIDATES, ["cake", "fq_codel", "fq", "sfq"]);
+        assert_eq!(pick_shaper(&["fq", "fq_codel"]), Some("fq_codel"));
+        assert_eq!(pick_shaper(&["sfq", "fq"]), Some("fq"));
+        assert_eq!(pick_shaper(&["cake", "sfq"]), Some("cake"));
+        // A single supported qdisc is not a choice: keep the system default
+        // instead of hardcoding one shaper per device.
+        assert_eq!(pick_shaper(&[]), None);
+        assert_eq!(pick_shaper(&["fq"]), None);
+        // Non-candidates (pfifo_fast and friends) never count as support.
+        assert_eq!(pick_shaper(&["pfifo_fast", "unknown"]), None);
+        assert_eq!(pick_shaper(&["pfifo_fast", "sfq"]), None);
+    }
+
+    #[test]
+    fn shaper_args_match_the_kind() {
+        let fq_codel = shaper_args("fq_codel", "1000", "1024", "100ms", "5ms").join(" ");
+        assert!(fq_codel.contains("quantum 1514"));
+        assert!(fq_codel.contains("limit 1000"));
+        assert!(fq_codel.contains("flows 1024"));
+        assert!(fq_codel.contains("interval 100ms"));
+        assert!(fq_codel.contains("target 5ms"));
+        assert!(fq_codel.contains("noecn"));
+        // Plain fq has no quantum/flows/interval knobs.
+        assert_eq!(
+            shaper_args("fq", "1000", "1024", "100ms", "5ms").join(" "),
+            "limit 1000"
+        );
+        // Classless kinds without tunables add no options at all.
+        assert!(shaper_args("cake", "1000", "1024", "100ms", "5ms").is_empty());
+        assert!(shaper_args("sfq", "1000", "1024", "100ms", "5ms").is_empty());
+        assert!(shaper_args("pfifo_fast", "1000", "1024", "100ms", "5ms").is_empty());
+    }
+
+    #[test]
+    fn our_mq_leaves_include_every_candidate_kind() {
+        // Whatever probing finally installs stays recognisable on restore.
+        assert!(is_our_mq_leaf("qdisc cake 10: parent :1 diffserv4", 1));
+        assert!(is_our_mq_leaf("qdisc fq 20: parent :2 limit 1000p", 2));
+        assert!(is_our_mq_leaf("qdisc sfq 30: parent :3 perturb 10", 3));
+        // Vendor children keep handle 0: and are never ours.
+        assert!(!is_our_mq_leaf("qdisc cake 0: parent :1 diffserv4", 1));
+        assert!(!is_our_mq_leaf("qdisc pfifo_fast 30: parent :3 bands 3", 3));
     }
 }

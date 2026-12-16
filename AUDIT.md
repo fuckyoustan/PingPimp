@@ -63,6 +63,7 @@ case addressed by the final review fix.
 | APN provider | AOSP rejects row-URI updates with a selection; the content CLI may still exit zero. Update the collection with a validated ID and data-only predicate, reject stderr failures, and verify the stored protocols before reporting success or reconnecting. | Provider boundary fixtures reproduced the refusal and silent no-op, then passed for disable and NULL-preserving restore. No live APN changes. |
 | IPv6 optimization | Valid Linux router_solicitations=-1 originals were rejected. Accept -1 for router solicitation keys, validate signed 32-bit bounds and per-key ranges, and preserve durable originals. | Failing apply/restore/range regressions now pass. |
 | Backup/restore | Conntrack snapshots used bare paths; signed defaults and backup-write failures were mishandled; DNS restoration omitted absent/off settings and production callers. Skip preset keys without originals, preserve durable IPv6 originals, validate stored ingress values, and surface native failures. | Production Kotlin fixtures, persisted RootTweakRegressionTest cases, and portable native regressions. |
+| Traffic control | Enabling the toggle replaced the driver's multiqueue (`mq`) or `noqueue` root qdisc with one classless shaper, leaving Wi-Fi and mobile data without a transmit path until the toggle was turned off or the phone restarted. The root probe also asked `tc qdisc show ... root`, which the affected ROM's 2017 iproute2 rejects. Roots are now read from the full dump and never replaced; on `mq` the per-queue classes are probed (`cake`, `fq_codel`, `fq`, `sfq`) and the best of at least two supported kinds is grafted per hardware queue, while zero or one accepted qdisc keeps the kernel default (`MQROOT`). | Portable Rust **70/70**; `MQROOT`/`SHAPER` Kotlin regressions and Android suite **39/39**; lint 0 errors/70 warnings; three ABIs rebuilt with verified LOAD alignment; APK natives verified (`3d243dbc9ff28b6d564a1e8302685e635ca88edaae841f250cd15dc68698eaa5`). |
 | Android services/networks | API 26–28 foreground startup called newer overloads; stop could schedule another restart; an older queued stop could discard an explicit start; removing a network reassigned the surviving network's name/cap. Guard API calls, clear the stop latch on explicit start delivery, stop by start ID, and assign stable names. | Robolectric service/network regressions and lint. |
 | Shell/firewall/banner | Split shell markers produced false exit 127; firewall verification accepted missing family/profile rules; banner replacement could destroy the old image before validation. | Production Kotlin fixtures and persisted Android regressions. |
 | UI | Invalid speed limits became unlimited; system filter included user apps; icon cache ignored resolution; enumeration/root retry/diagnostic state transitions were incorrect. | Kotlin extraction checks and persisted Android regressions. |
@@ -87,13 +88,16 @@ case addressed by the final review fix.
   the exact JNI start symbol once. APK entries match the rebuilt files by SHA256;
   debug APK signature verification passed.
 - Android `testDebugUnitTest lintDebug assembleDebug`: **BUILD SUCCESSFUL** on
-  Java 17. XML reports confirm **37 tests across 9 classes, 0 failures/errors/skips**,
+  Java 17. XML reports confirm **39 tests across 9 classes, 0 failures/errors/skips**,
   covering SDK 28 and 35 without SDK filtering. Robolectric 4.18.1 mishandles URL
   encoding of spaces in its Android archive path; the host-only workaround sets
   `JAVA_TOOL_OPTIONS=-Dmaven.repo.local=C:\Users\MUHAMM~1\.m2\repository`, the
   existing cache's Windows short path. No product or CI workaround was required.
-- Lint reports **0 errors and 69 warnings**; successful lint does not mean a
+- Lint reports **0 errors and 70 warnings**; successful lint does not mean a
   warning-free codebase.
+- Traffic-control portable suite after the mq-safe port: **70 passed, 0 ignored**,
+  including root-line selection, driver-root protection, mq class targeting,
+  restore ownership and shaper ranking/argument regressions.
 - 54 resource/manifest XML files parse; no duplicate string keys.
 
 ### Outstanding verification and limitations
@@ -137,6 +141,14 @@ case addressed by the final review fix.
   grow before accepted handlers reach the cap.
 - Retain shared-token cancellation on family loss; healthy-family flows can
   also be cancelled. Family gain preserves existing flows.
+- The Traffic-control feature was landed on `main` by porting it onto the
+  existing implementation from a branch cut at `origin/main`, not by merging the
+  audit branch wholesale. Main's `shapable_iface`, `link_alive`/
+  `verify_or_rollback` and re-apply guard remain in force for single-queue
+  roots; dump-based root detection, mq-safe per-queue probing and the
+  ownership-based restore were added on top. This avoids replaying audit commits
+  already landed by `c3cdb08` and keeps the safety machinery that arrived after
+  that merge.
 - Exact recovery of legacy offload/scheduling originals remains unestablished;
   some existing restore operations select fixed defaults.
 - Preserve current uninstall restoration scope (captured Private DNS); other
