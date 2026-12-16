@@ -67,7 +67,7 @@ case addressed by the final review fix.
 | Shell/firewall/banner | Split shell markers produced false exit 127; firewall verification accepted missing family/profile rules; banner replacement could destroy the old image before validation. | Production Kotlin fixtures and persisted Android regressions. |
 | UI | Invalid speed limits became unlimited; system filter included user apps; icon cache ignored resolution; enumeration/root retry/diagnostic state transitions were incorrect. | Kotlin extraction checks and persisted Android regressions. |
 | Website | Root routing, missing icons, inaccessible carousel/mobile controls, no-JS navigation, 404 recovery, and vulnerable selector parser dependency. | 6 regression tests, 3 Chromium browser tests, production build; npm audit reports 0 vulnerabilities. |
-| Traffic control | Enabling Traffic control replaced the driver's multiqueue (`mq`) or `noqueue` root qdisc on the live default interface with a single classless shaper, leaving Wi-Fi and mobile data unable to pass traffic until the toggle was turned off or the phone restarted. Driver-owned roots are now left untouched (`MQROOT`), and mark filters are attached only to the classful `prio` tree. | Two Rust root-kind regressions RED then GREEN, portable suite 61/61; Kotlin `MQROOT` regression and Android suite 38/38; lint 0 errors/69 warnings; three ABIs rebuilt, APK natives verified. |
+| Traffic control | Enabling Traffic control replaced the driver's multiqueue (`mq`) or `noqueue` root qdisc on the live default interface with a single classless shaper, leaving Wi-Fi and mobile data unable to pass traffic until the toggle was turned off or the phone restarted. Driver-owned roots are now left untouched (`MQROOT`), and mark filters are attached only to the classful `prio` tree. The root is read from the whole `tc qdisc show` dump, because the 2017-era iproute2 shipped on the affected ROM rejects a `root` argument. | Three Rust regressions RED then GREEN, portable suite 63/63; Kotlin `MQROOT` regression and Android suite 38/38; lint 0 errors/69 warnings; three ABIs rebuilt, APK natives verified. |
 
 ### Traffic control connectivity regression (CI #138)
 
@@ -99,12 +99,26 @@ Fix:
   connection"). Single-queue roots (`pfifo_fast` and the like) keep their shaper.
 - Mark filters are attached only to the classful `prio` tree; under classless
   cake/fq_codel a `flowid 1:1` filter could never classify anything.
+- The root kind is read from the whole `tc qdisc show dev X` dump (`root_line`:
+  the line carrying the `root` token, child queues first). `root_is_ours` and
+  `cmd_tclear` use the same helper, so cleanup also works on ROMs whose `tc`
+  rejects the `root` argument.
 
-Verification: root-kind parsing and driver-root regressions went RED (`E0425`
-missing helpers) then GREEN, portable suite **61/61**; `MQROOT` Kotlin
-regression plus the full Android suite **38/38**, lint **0 errors/69 warnings**;
-three ABIs rebuilt with verified LOAD alignment, all six APK native entries match
-the current artifacts, and apksigner passes.
+Follow-up (2026-12-16): the ROM in the report ships iproute2-ss171113, which
+answers `tc qdisc show dev wlan0 root` with `What is "root"?` and exit code 1.
+The first version of the guard asked exactly that, so on that ROM it saw no root
+and skipped nothing; `root_is_ours`/`cmd_tclear` were blind for the same reason.
+The device dump confirms `qdisc mq 0: root` on `wlan0`, so the guard's decision
+was right and only its query was unsupported. Both call sites now parse
+`tc qdisc show dev X` and locate the root line themselves.
+
+Verification: root-kind parsing, root-line selection, driver-root and
+clear-ownership regressions went RED (`E0425` missing helpers) then GREEN,
+portable suite **63/63**; `MQROOT` Kotlin regression plus the full Android suite
+**38/38**, lint **0 errors/69 warnings**; three ABIs rebuilt with verified LOAD
+alignment, all six APK native entries match the current artifacts
+(`3b75235b7a53661bd2615de558f483a4d31f3c919726050fb08581ccd7c77a7b`), and
+apksigner passes.
 
 Limitation: no live reproduction - the only reachable device denies rtnetlink
 qdisc writes even through `su` (`Cannot talk to rtnetlink: Permission denied`,

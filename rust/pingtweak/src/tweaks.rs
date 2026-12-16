@@ -404,8 +404,12 @@ fn diag_summary(diags: &[(&'static str, String)]) -> String {
 }
 
 fn root_is_ours(iface: &str, kind: &str) -> bool {
-    run_quiet("tc", &["qdisc", "show", "dev", iface, "root"])
-        .map(|(_, output)| output.contains(&format!("qdisc {kind} 1:")))
+    run_quiet("tc", &["qdisc", "show", "dev", iface])
+        .map(|(_, output)| {
+            root_line(&output)
+                .map(|l| l.starts_with(&format!("qdisc {kind} 1:")))
+                .unwrap_or(false)
+        })
         .unwrap_or(false)
 }
 
@@ -420,22 +424,50 @@ fn root_must_be_left_alone(kind: Option<&str>) -> bool {
     matches!(kind, Some("mq") | Some("multiq") | Some("noqueue"))
 }
 
-/// Kind of the root qdisc in a `tc qdisc show dev X root` dump ("mq" in
-/// `qdisc mq 0: root`). None when the output carries no qdisc line at all.
+/// Root qdisc line of a `tc qdisc show dev X` dump. The whole dump is asked
+/// for, never `... root`: ROMs that still ship iproute2-ss171113 (2017)
+/// reject the `root` keyword outright and answer "What is \"root\"?", which
+/// would hide the root qdisc from every check. Children print `parent :N`
+/// instead of `root`, and the root is picked by that token (falling back to
+/// the first qdisc line).
+fn root_line(show: &str) -> Option<&str> {
+    let mut first = None;
+    for l in show.lines() {
+        let t = l.trim_start();
+        if !t.starts_with("qdisc ") {
+            continue;
+        }
+        if t.split_whitespace().any(|w| w == "root") {
+            return Some(t);
+        }
+        first.get_or_insert(t);
+    }
+    first
+}
+
+/// Kind of the root qdisc ("mq" in `qdisc mq 0: root`). None when the output
+/// carries no qdisc line at all.
 fn root_kind(show: &str) -> Option<&str> {
-    let line = show.lines().find(|l| l.trim_start().starts_with("qdisc "))?;
-    line.trim_start()
+    root_line(show)?
         .strip_prefix("qdisc ")?
         .split_whitespace()
         .next()
 }
 
 fn current_root_kind(iface: &str) -> Option<String> {
-    let (code, out) = run_quiet("tc", &["qdisc", "show", "dev", iface, "root"])?;
+    let (code, out) = run_quiet("tc", &["qdisc", "show", "dev", iface])?;
     if code != 0 {
         return None;
     }
     root_kind(&out).map(str::to_string)
+}
+
+/// True when the root line is a shaper tree this app grafted (handle `1:`).
+/// Vendor defaults (mq, pfifo_fast, fq_codel with handle 0:) stay untouched.
+fn is_our_shaper_root(root: &str) -> bool {
+    ["cake", "prio", "fq_codel", "fq"]
+        .iter()
+        .any(|k| root.starts_with(&format!("qdisc {k} 1:")))
 }
 
 /// Send boosted/marked traffic to the low-latency band. Only the prio tree is
@@ -686,14 +718,12 @@ pub fn cmd_tclear() -> i32 {
         if n == "lo" || skip.skip(&n, is_wlan_like) {
             continue;
         }
-        let out = run_quiet("tc", &["qdisc", "show", "dev", &n, "root"])
+        let out = run_quiet("tc", &["qdisc", "show", "dev", &n])
             .map(|(_, s)| s)
             .unwrap_or_default();
-        if !(out.contains("qdisc cake 1:")
-            || out.contains("qdisc prio 1:")
-            || out.contains("qdisc fq_codel 1:")
-            || out.contains("qdisc fq 1:"))
-        {
+        // Same old-iproute2 hazard as the shaper check: no `root` keyword in
+        // the query, and only a handle-1: root this app grafted is deleted.
+        if !root_line(&out).map(is_our_shaper_root).unwrap_or(false) {
             continue;
         }
         if tc(&["qdisc", "del", "dev", &n, "root"]) {
@@ -942,5 +972,41 @@ mod tests {
         // Unparsable output means tc could not report a root; nothing can be
         // replaced in that state either, so keep the existing behaviour.
         assert!(!root_must_be_left_alone(None));
+    }
+
+    #[test]
+    fn root_kind_picks_the_root_line_not_a_child() {
+        // Some ROMs ship iproute2-ss171113 (2017): that build rejects the
+        // `root` keyword on `qdisc show` ("What is \"root\"?"), so the whole
+        // dump has to be asked for and the root line found among the
+        // children instead of assuming it comes first.
+        let dump = "qdisc pfifo_fast 0: parent :1 bands 3 priomap 1 2 2 2\nqdisc mq 0: root\n";
+        assert_eq!(root_kind(dump), Some("mq"));
+        assert_eq!(root_line(dump), Some("qdisc mq 0: root"));
+        // A plain single-qdisc dump still resolves.
+        assert_eq!(
+            root_kind("qdisc pfifo_fast 0: root refcnt 2 bands 3"),
+            Some("pfifo_fast")
+        );
+        // A dump with no root token at all falls back to the first qdisc.
+        assert_eq!(root_kind("qdisc mq 0: dev wlan0\n"), Some("mq"));
+    }
+
+    #[test]
+    fn only_our_shaper_roots_are_cleared() {
+        // tclear must never delete a driver root (mq/noqueue) or a vendor
+        // default; only the handle-1: trees this app grafted.
+        assert!(is_our_shaper_root("qdisc cake 1: dev wlan0 root refcnt 2"));
+        assert!(is_our_shaper_root("qdisc prio 1: dev wlan0 root refcnt 2 bands 3"));
+        assert!(is_our_shaper_root(
+            "qdisc fq_codel 1: dev wlan0 root refcnt 2 limit 1000p"
+        ));
+        assert!(is_our_shaper_root("qdisc fq 1: dev wlan0 root refcnt 2 limit 1000p"));
+        assert!(!is_our_shaper_root("qdisc mq 0: root"));
+        assert!(!is_our_shaper_root("qdisc pfifo_fast 0: root refcnt 2 bands 3"));
+        // A vendor default fq_codel keeps handle 0: and is not ours.
+        assert!(!is_our_shaper_root(
+            "qdisc fq_codel 0: root refcnt 2 limit 1000p"
+        ));
     }
 }
