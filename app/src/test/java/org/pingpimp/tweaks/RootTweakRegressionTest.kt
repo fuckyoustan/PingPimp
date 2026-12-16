@@ -247,6 +247,18 @@ class RootTweakRegressionTest {
         assertFalse(text.contains("Traffic control failed"))
     }
 
+    @Test fun autoSelectedShaperIsReportedByName() = runBlocking {
+        // The native side probes which qdiscs the device accepts and prints
+        // "SHAPER <iface> <kind>" only when at least two were accepted, so the
+        // log names what was actually installed instead of a hardcoded shaper.
+        shell.commandResults["tc"] = ShellResult(0, "SHAPER wlan0 fq_codel")
+        kernel.initTrafficControl("default")
+        val text = log.exportText()
+        assertTrue(text.contains("Applied fq_codel on wlan0"))
+        assertTrue(text.contains("| SUCCESS"))
+        assertFalse(text.contains("Traffic control failed"))
+    }
+
     /** In-memory Android command boundary: no su, sysctl, or firewall is executed. */
     private class DeviceShell : Shell {
         val commands = mutableListOf<String>()

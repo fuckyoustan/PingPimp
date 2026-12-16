@@ -450,11 +450,16 @@ class KernelTuner(
         }
     }
 
-    /** CAKE, then root fq_codel, then plain fq, then a three-band prio tree; surface kernel refusals on failure. */
+    /**
+     * Apply shaping to the interface carrying the default route. On a multiqueue (`mq`) root the
+     * native side probes which qdiscs this device accepts and grafts the best of at least two per
+     * hardware queue; with fewer than two it keeps the kernel default. Single-queue roots keep the
+     * fixed CAKE -> fq_codel -> fq -> prio chain. Kernel refusals are surfaced on failure.
+     */
     suspend fun initTrafficControl(activity: String, fqLimit: Int = 1000, fqFlows: Int = 1024) {
         val out = scripts.run("tc", activity, fqLimit.toString(), fqFlows.toString(), timeoutMs = 30_000L).output
         // "FQ " carries the trailing space on purpose: FQCODEL must not match it.
-        val line = out.lineSequence().firstOrNull { it.startsWith("CAKE") || it.startsWith("FQCODEL") || it.startsWith("FQ ") || it.startsWith("NOIFACE") || it.startsWith("QDISCFAIL") || it.startsWith("MQROOT") }
+        val line = out.lineSequence().firstOrNull { it.startsWith("CAKE") || it.startsWith("FQCODEL") || it.startsWith("FQ ") || it.startsWith("NOIFACE") || it.startsWith("QDISCFAIL") || it.startsWith("MQROOT") || it.startsWith("SHAPER") }
         when {
             line == null -> log.add("Traffic control failed", LogStatus.FAILED)
             // Offline is not an error: re-apply when connectivity returns.
@@ -463,6 +468,15 @@ class KernelTuner(
             // it for one shaper has taken the whole link down on vendor kernels,
             // so the root is left exactly as the kernel set it.
             line.startsWith("MQROOT") -> log.add("Traffic control: ${line.removePrefix("MQROOT ").trim()} keeps the driver's multiqueue qdisc; shaping skipped to protect the connection", LogStatus.INFO)
+            // The native side probed the qdiscs this device accepts and picked
+            // the best of at least two. Fewer than two (or none) never reach
+            // here: that case keeps the kernel default and logs MQROOT above.
+            line.startsWith("SHAPER") -> {
+                val parts = line.removePrefix("SHAPER ").trim().split(' ')
+                val iface = parts.getOrNull(0).orEmpty()
+                val kind = parts.getOrNull(1).orEmpty()
+                log.add("Applied $kind on $iface (auto-selected from the qdiscs this device supports, mode: $activity)", LogStatus.SUCCESS)
+            }
             line.startsWith("QDISCFAIL") -> log.add("Traffic control: kernel rejected every shaper on ${line.removePrefix("QDISCFAIL ").trim()}", LogStatus.FAILED)
             line.startsWith("CAKE") -> log.add("Applied CAKE on ${line.removePrefix("CAKE ")} (mode: $activity)")
             line.startsWith("FQ ") -> log.add("Applied fq on ${line.removePrefix("FQ ")} (mode: $activity)")

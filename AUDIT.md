@@ -67,7 +67,7 @@ case addressed by the final review fix.
 | Shell/firewall/banner | Split shell markers produced false exit 127; firewall verification accepted missing family/profile rules; banner replacement could destroy the old image before validation. | Production Kotlin fixtures and persisted Android regressions. |
 | UI | Invalid speed limits became unlimited; system filter included user apps; icon cache ignored resolution; enumeration/root retry/diagnostic state transitions were incorrect. | Kotlin extraction checks and persisted Android regressions. |
 | Website | Root routing, missing icons, inaccessible carousel/mobile controls, no-JS navigation, 404 recovery, and vulnerable selector parser dependency. | 6 regression tests, 3 Chromium browser tests, production build; npm audit reports 0 vulnerabilities. |
-| Traffic control | Enabling Traffic control replaced the driver's multiqueue (`mq`) or `noqueue` root qdisc on the live default interface with a single classless shaper, leaving Wi-Fi and mobile data unable to pass traffic until the toggle was turned off or the phone restarted. Driver-owned roots are now never replaced (`MQROOT`); on `mq` devices each hardware queue receives its own `fq_codel`/`fq` leaf instead, and mark filters are attached only to the classful `prio` tree. The root kind is read from the whole `tc qdisc show` dump, because the 2017-era iproute2 shipped on the affected ROM rejects a `root` argument. | Four Rust regressions RED then GREEN, portable suite 65/65; Kotlin `MQROOT` regression and Android suite 38/38; lint 0 errors/69 warnings; three ABIs rebuilt, APK natives verified. |
+| Traffic control | Enabling Traffic control replaced the driver's multiqueue (`mq`) or `noqueue` root qdisc on the live default interface with a single classless shaper, leaving Wi-Fi and mobile data unable to pass traffic until the toggle was turned off or the phone restarted. Driver-owned roots are now never replaced (`MQROOT`) and mark filters are attached only to the classful `prio` tree. On `mq` devices the native side probes which scheduler qdiscs the device accepts and grafts the best-ranked of at least two of them onto each hardware queue; with none or only one accepted it leaves the system default and logs an INFO skip. The root kind is read from the whole `tc qdisc show` dump, because the 2017-era iproute2 shipped on the affected ROM rejects a `root` argument. | Five Rust regressions RED then GREEN, portable suite 68/68; Kotlin `MQROOT`/`SHAPER` regressions and Android suite 39/39; lint 0 errors/69 warnings; three ABIs rebuilt, APK natives verified. |
 
 ### Traffic control connectivity regression (CI #138)
 
@@ -96,12 +96,17 @@ Fix:
 - `cmd_tc` reads the current root kind first and never replaces `mq`, `multiq`
   or `noqueue`; single-queue roots (`pfifo_fast` and the like) keep their shaper.
 - On `mq` devices shaping moves one level down: every per-queue class taken from
-  the dump (`parent :N` on an `mq 0:` root is addressed as `parent 0:N`) gets its
-  own `fq_codel` leaf (`handle N0:`), with `fq` as the fallback. The `mq` root is
-  never modified, so a refused or partial install cannot collapse the transmit
-  path. When no leaf can be installed the command prints `MQROOT <iface>`, which
-  Kotlin logs as INFO ("keeps the driver's multiqueue qdisc; shaping skipped to
-  protect the connection").
+  the dump (`parent :N` on an `mq 0:` root is addressed as `parent 0:N`) gets a
+  leaf, and the `mq` root is never modified, so a refused or partial install
+  cannot collapse the transmit path. The leaf scheduler is not hardcoded: the
+  native side probes which of `cake`, `fq_codel`, `fq` and `sfq` the device
+  accepts (one temporary leaf on the last queue, deleted immediately) and
+  installs the best-ranked one that is supported when at least two options work.
+  Fewer than two supported qdiscs - including none - install nothing, keep the
+  kernel default, and print `MQROOT <iface>`, which Kotlin logs as INFO ("keeps
+  the driver's multiqueue qdisc; shaping skipped to protect the connection").
+  When a choice is installed the command prints `SHAPER <iface> <kind>` and the
+  log names the selected scheduler.
 - Mark filters are attached only to the classful `prio` tree; under classless
   cake/fq_codel a `flowid 1:1` filter could never classify anything.
 - The root kind is read from the whole `tc qdisc show dev X` dump (`root_line`:
@@ -124,12 +129,25 @@ Follow-up (2026-12-16, mq leaves): the leaf install uses only `qdisc show`,
 the `root` keyword that ROM's `tc` rejects. On a kernel that still refuses both
 `fq_codel` and `fq`, `MQROOT` stays the logged result and nothing is changed.
 
+Follow-up (2026-12-16, universal shaper probe): hardcoding a single leaf
+scheduler made the feature useless on devices whose kernel rejects it, so the
+choice is now made at runtime. `cmd_tc` probes `cake`, `fq_codel`, `fq` and
+`sfq` on the last `mq` queue (add then delete one leaf, and only when the add
+succeeded, so a driver's own child is never removed), ranks them in that order,
+and installs the best one on every hardware queue only when at least two are
+accepted. With one or zero accepted the root and its default children stay
+exactly as the kernel set them. Install is a `replace`, so a toggle refresh is
+idempotent, and `cmd_tclear` recognises every candidate kind when removing the
+app's own leaves by handle.
+
 Verification: root-kind parsing, root-line selection, driver-root, mq-leaf
-targeting and clear-ownership regressions went RED (`E0425` missing helpers) then
-GREEN, portable suite **65/65**; `MQROOT` Kotlin regression plus the full Android
-suite **38/38**, lint **0 errors/69 warnings**; three ABIs rebuilt with verified
-LOAD alignment, all six APK native entries match the current artifacts
-(`629ee58569479ff29283c5319bd6abda1be49b1a1094854d531b3babd7bfe1c3`), and
+targeting, clear-ownership, shaper ranking (>=2 threshold), argument building
+and candidate leaf ownership regressions went RED (`E0425` missing helpers) then
+GREEN, portable suite **68/68**; `MQROOT` and `SHAPER` Kotlin regressions plus
+the full Android suite **39/39**, lint **0 errors/69 warnings**; three ABIs
+rebuilt with verified LOAD alignment, all six APK native entries match the
+current artifacts
+(`548491c852c5f0eaa721615cfeaf771d8dbcfefa3d8785752f5ffb6f9b8806ad`), and
 apksigner passes.
 
 Limitation: no live reproduction - the only reachable device denies rtnetlink

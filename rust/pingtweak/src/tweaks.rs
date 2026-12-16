@@ -504,70 +504,140 @@ fn mq_leaf_handle(minor: u32) -> String {
     format!("{minor:x}0:")
 }
 
+/// The classless shapers this app can graft, best first. The order is the
+/// preference used when a device accepts more than one of them.
+const SHAPER_CANDIDATES: [&str; 4] = ["cake", "fq_codel", "fq", "sfq"];
+
+/// Options that follow `tc qdisc <verb> ... <kind>` for one shaper.
+fn shaper_args(kind: &str, limit: &str, flows: &str, interval: &str, target: &str) -> Vec<String> {
+    match kind {
+        "fq_codel" => [
+            "quantum", "1514", "limit", limit, "flows", flows, "interval", interval, "target",
+            target, "noecn",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect(),
+        "fq" => vec!["limit".to_string(), limit.to_string()],
+        _ => Vec::new(),
+    }
+}
+
+/// Best shaper among the ones the device accepted, or None when the probe
+/// found fewer than two. A single accepted qdisc means there is no real
+/// choice to make, so the kernel default is left in place.
+fn pick_shaper(supported: &[&str]) -> Option<&'static str> {
+    let usable: Vec<&'static str> = SHAPER_CANDIDATES
+        .iter()
+        .copied()
+        .filter(|k| supported.contains(k))
+        .collect();
+    if usable.len() < 2 {
+        return None;
+    }
+    usable.first().copied()
+}
+
 /// True when a child line is a shaper leaf this app grafted onto mq class
 /// `minor`; the driver's own children keep handle 0: and are left alone.
 fn is_our_mq_leaf(line: &str, minor: u32) -> bool {
     let t = line.trim_start();
-    if !(t.starts_with("qdisc fq_codel ") || t.starts_with("qdisc fq ")) {
+    if !SHAPER_CANDIDATES
+        .iter()
+        .any(|k| t.starts_with(&format!("qdisc {k} ")))
+    {
         return false;
     }
     t.split_whitespace().nth(2) == Some(mq_leaf_handle(minor).as_str())
 }
 
-/// Graft one classless shaper as the leaf of every mq hardware-queue class,
-/// leaving the driver's root untouched (replacing that root is what took the
-/// link down on vendor kernels). `tc ... replace` is idempotent, so a repeated
-/// toggle only refreshes the parameters. Returns false when no leaf could be
-/// installed, i.e. there is nothing to report but the MQROOT skip.
-fn install_mq_leaves(
+/// Try one shaper on one mq queue class, then remove it again. The delete only
+/// runs when the add succeeded, so a driver child is never touched. The probe
+/// uses the same classid/handle the install would use, which also means a
+/// failed delete leaves a leaf `is_our_mq_leaf` still recognises.
+fn probe_leaf(iface: &str, classid: &str, handle: &str, kind: &str, args: &[String]) -> bool {
+    let mut cmd = vec![
+        "qdisc", "add", "dev", iface, "parent", classid, "handle", handle, kind,
+    ];
+    cmd.extend(args.iter().map(String::as_str));
+    if !tc(&cmd) {
+        return false;
+    }
+    let _ = tc(&["qdisc", "del", "dev", iface, "parent", classid, "handle", handle]);
+    true
+}
+
+/// Qdisc kinds this device actually accepts as an mq leaf. Probing writes one
+/// leaf on the last hardware queue and removes it again; the driver's root is
+/// never touched, so a refusal costs nothing.
+fn supported_shapers(
     iface: &str,
     dump: &str,
     limit: &str,
     flows: &str,
     interval: &str,
     target: &str,
-) -> bool {
+) -> Vec<&'static str> {
     let Some(major) = root_line(dump).and_then(root_major) else {
-        return false;
+        return Vec::new();
     };
-    let minors = mq_minors(dump);
-    // fq_codel first (AQM per queue); plain fq as the alternative for kernels
-    // that ship it without fq_codel. Partial coverage is still useful: each
-    // queue keeps its own scheduler, and a refused class simply keeps the
-    // driver's default child.
-    for kind in ["fq_codel", "fq"] {
-        let mut installed = 0;
-        for minor in &minors {
-            let classid = mq_classid(major, *minor);
-            let handle = mq_leaf_handle(*minor);
-            let mut cmd = vec![
-                "qdisc",
-                "replace",
-                "dev",
-                iface,
-                "parent",
-                classid.as_str(),
-                "handle",
-                handle.as_str(),
-                kind,
-            ];
-            if kind == "fq_codel" {
-                cmd.extend_from_slice(&[
-                    "quantum", "1514", "limit", limit, "flows", flows, "interval", interval,
-                    "target", target, "noecn",
-                ]);
-            } else {
-                cmd.extend_from_slice(&["limit", limit]);
-            }
-            if tc(&cmd) {
-                installed += 1;
-            }
-        }
-        if installed > 0 {
-            return true;
+    let Some(minor) = mq_minors(dump).last().copied() else {
+        return Vec::new();
+    };
+    let classid = mq_classid(major, minor);
+    let handle = mq_leaf_handle(minor);
+    let mut found = Vec::new();
+    for kind in SHAPER_CANDIDATES {
+        let args = shaper_args(kind, limit, flows, interval, target);
+        if probe_leaf(iface, &classid, &handle, kind, &args) {
+            found.push(kind);
         }
     }
-    false
+    found
+}
+
+/// Pick the best shaper this device supports and graft one leaf per mq
+/// hardware queue, leaving the driver's root untouched (replacing that root is
+/// what took the link down on vendor kernels). Returns the chosen kind, or
+/// None when the device supports fewer than two candidates - in that case the
+/// kernel default is kept.
+fn install_mq_shaper(
+    iface: &str,
+    dump: &str,
+    limit: &str,
+    flows: &str,
+    interval: &str,
+    target: &str,
+) -> Option<&'static str> {
+    let supported = supported_shapers(iface, dump, limit, flows, interval, target);
+    let kind = pick_shaper(&supported)?;
+    let major = root_line(dump).and_then(root_major)?;
+    let args = shaper_args(kind, limit, flows, interval, target);
+    let mut installed = 0;
+    for minor in mq_minors(dump) {
+        let classid = mq_classid(major, minor);
+        let handle = mq_leaf_handle(minor);
+        let mut cmd = vec![
+            "qdisc",
+            "replace",
+            "dev",
+            iface,
+            "parent",
+            classid.as_str(),
+            "handle",
+            handle.as_str(),
+            kind,
+        ];
+        cmd.extend(args.iter().map(String::as_str));
+        if tc(&cmd) {
+            installed += 1;
+        }
+    }
+    if installed > 0 {
+        Some(kind)
+    } else {
+        None
+    }
 }
 
 /// True when the root line is a shaper tree this app grafted (handle `1:`).
@@ -657,11 +727,12 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         .unwrap_or_default();
     let root_now = root_kind(&dump);
     if root_must_be_left_alone(root_now) {
-        if root_now == Some("mq")
-            && install_mq_leaves(ifr, &dump, &limit_s, &flows_s, interval, target)
-        {
-            println!("FQCODEL {iface} {limit_s} {target}");
-            return 0;
+        if root_now == Some("mq") {
+            if let Some(kind) = install_mq_shaper(ifr, &dump, &limit_s, &flows_s, interval, target)
+            {
+                println!("SHAPER {iface} {kind}");
+                return 0;
+            }
         }
         println!("MQROOT {iface}");
         return 0;
@@ -1183,5 +1254,53 @@ mod tests {
         assert!(is_our_mq_leaf("qdisc fq 20: parent :2 limit 1000p", 2));
         assert!(!is_our_mq_leaf("qdisc fq_codel 0: parent :1 limit 1000p", 1));
         assert!(!is_our_mq_leaf("qdisc pfifo_fast 10: parent :1 bands 3", 1));
+    }
+
+    #[test]
+    fn shaper_candidates_are_ranked_best_first() {
+        // The list is the only place a shaper is named: probing discovers
+        // what this device accepts and the first supported entry wins.
+        assert_eq!(SHAPER_CANDIDATES, ["cake", "fq_codel", "fq", "sfq"]);
+        assert_eq!(pick_shaper(&["fq", "fq_codel"]), Some("fq_codel"));
+        assert_eq!(pick_shaper(&["sfq", "fq"]), Some("fq"));
+        assert_eq!(pick_shaper(&["cake", "sfq"]), Some("cake"));
+        // A single supported qdisc is not a choice: keep the system default
+        // instead of hardcoding one shaper per device.
+        assert_eq!(pick_shaper(&[]), None);
+        assert_eq!(pick_shaper(&["fq"]), None);
+        // Non-candidates (pfifo_fast and friends) never count as support.
+        assert_eq!(pick_shaper(&["pfifo_fast", "unknown"]), None);
+        assert_eq!(pick_shaper(&["pfifo_fast", "sfq"]), None);
+    }
+
+    #[test]
+    fn shaper_args_match_the_kind() {
+        let fq_codel = shaper_args("fq_codel", "1000", "1024", "100ms", "5ms").join(" ");
+        assert!(fq_codel.contains("quantum 1514"));
+        assert!(fq_codel.contains("limit 1000"));
+        assert!(fq_codel.contains("flows 1024"));
+        assert!(fq_codel.contains("interval 100ms"));
+        assert!(fq_codel.contains("target 5ms"));
+        assert!(fq_codel.contains("noecn"));
+        // Plain fq has no quantum/flows/interval knobs.
+        assert_eq!(
+            shaper_args("fq", "1000", "1024", "100ms", "5ms").join(" "),
+            "limit 1000"
+        );
+        // Classless kinds without tunables add no options at all.
+        assert!(shaper_args("cake", "1000", "1024", "100ms", "5ms").is_empty());
+        assert!(shaper_args("sfq", "1000", "1024", "100ms", "5ms").is_empty());
+        assert!(shaper_args("pfifo_fast", "1000", "1024", "100ms", "5ms").is_empty());
+    }
+
+    #[test]
+    fn our_mq_leaves_include_every_candidate_kind() {
+        // Whatever probing finally installs stays recognisable on restore.
+        assert!(is_our_mq_leaf("qdisc cake 10: parent :1 diffserv4", 1));
+        assert!(is_our_mq_leaf("qdisc fq 20: parent :2 limit 1000p", 2));
+        assert!(is_our_mq_leaf("qdisc sfq 30: parent :3 perturb 10", 3));
+        // Vendor children keep handle 0: and are never ours.
+        assert!(!is_our_mq_leaf("qdisc cake 0: parent :1 diffserv4", 1));
+        assert!(!is_our_mq_leaf("qdisc pfifo_fast 30: parent :3 bands 3", 3));
     }
 }
