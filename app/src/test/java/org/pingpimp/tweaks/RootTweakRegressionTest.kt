@@ -234,6 +234,31 @@ class RootTweakRegressionTest {
         assertEquals("old.example", store.runtime("dns_original_specifier"))
     }
 
+    @Test fun driverMultiqueueRootIsReportedAsASkipNotAFailure() = runBlocking {
+        // On Android the default interface usually carries the driver's mq
+        // root. The native side refuses to replace it and prints MQROOT when
+        // fewer than two per-queue qdiscs are supported; that must read as an
+        // intentional skip, never as "Traffic control failed".
+        shell.commandResults["tc"] = ShellResult(0, "MQROOT ccmni0")
+        kernel.initTrafficControl("default")
+        val text = log.exportText()
+        assertTrue(text.contains("ccmni0 keeps the driver's multiqueue qdisc"))
+        assertTrue(text.contains("| INFO"))
+        assertFalse(text.contains("Traffic control failed"))
+    }
+
+    @Test fun autoSelectedShaperIsReportedByName() = runBlocking {
+        // The native side probes which qdiscs the device accepts and prints
+        // "SHAPER <iface> <kind>" only when at least two were accepted, so the
+        // log names what was actually installed instead of a hardcoded shaper.
+        shell.commandResults["tc"] = ShellResult(0, "SHAPER wlan0 fq_codel")
+        kernel.initTrafficControl("default")
+        val text = log.exportText()
+        assertTrue(text.contains("Applied fq_codel on wlan0"))
+        assertTrue(text.contains("| SUCCESS"))
+        assertFalse(text.contains("Traffic control failed"))
+    }
+
     /** In-memory Android command boundary: no su, sysctl, or firewall is executed. */
     private class DeviceShell : Shell {
         val commands = mutableListOf<String>()

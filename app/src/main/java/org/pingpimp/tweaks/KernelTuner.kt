@@ -453,14 +453,18 @@ class KernelTuner(
     /** CAKE, then root fq_codel, then plain fq; surface kernel refusals and rollbacks on failure.
      * The native side verifies the grafted qdisc and the link before committing to it: a virtual
      * (framework-managed) default-route interface is refused, and a shaper that silences the
-     * link is rolled back to the kernel default - both land in the log, never as a dead network. */
+     * link is rolled back to the kernel default - both land in the log, never as a dead network.
+     * A driver-owned multiqueue (`mq`) root is never replaced: the native side probes which
+     * qdiscs the device accepts and grafts the best of at least two per hardware queue, keeping
+     * the kernel default when there is no real choice. */
     suspend fun initTrafficControl(activity: String, fqLimit: Int = 1000, fqFlows: Int = 1024) {
         val out = scripts.run("tc", activity, fqLimit.toString(), fqFlows.toString(), timeoutMs = 30_000L).output
         // "FQ " carries the trailing space on purpose: FQCODEL must not match it.
         val line = out.lineSequence().firstOrNull {
             it.startsWith("CAKE") || it.startsWith("FQCODEL") || it.startsWith("FQ ") ||
                 it.startsWith("NOIFACE") || it.startsWith("QDISCFAIL") ||
-                it.startsWith("NOTSHAPABLE") || it.startsWith("QDISCROLLBACK")
+                it.startsWith("NOTSHAPABLE") || it.startsWith("QDISCROLLBACK") ||
+                it.startsWith("MQROOT") || it.startsWith("SHAPER")
         }
         when {
             line == null -> log.add("Traffic control failed", LogStatus.FAILED)
@@ -474,10 +478,25 @@ class KernelTuner(
                 "Traffic control: shaping broke connectivity on ${line.removePrefix("QDISCROLLBACK ").trim()}; rolled back to the kernel default",
                 LogStatus.FAILED,
             )
+            // The kernel/driver owns this root. Its `mq` per-queue classes were
+            // probed too, but fewer than two qdiscs were accepted, so keeping
+            // the kernel default is the intentional result - never an error.
+            line.startsWith("MQROOT") -> log.add(
+                "Traffic control: ${line.removePrefix("MQROOT ").trim()} keeps the driver's multiqueue qdisc; shaping skipped to protect the connection",
+                LogStatus.INFO,
+            )
+            // The native side probed this device and installed the best of at
+            // least two supported qdiscs on every hardware queue.
+            line.startsWith("SHAPER") -> {
+                val parts = line.removePrefix("SHAPER ").trim().split(' ')
+                val iface = parts.getOrNull(0).orEmpty()
+                val kind = parts.getOrNull(1).orEmpty()
+                log.add("Applied $kind on $iface (auto-selected from the qdiscs this device supports, mode: $activity)", LogStatus.SUCCESS)
+            }
             line.startsWith("QDISCFAIL") -> log.add("Traffic control: kernel rejected every shaper on ${line.removePrefix("QDISCFAIL ").trim()}", LogStatus.FAILED)
             line.startsWith("CAKE") -> log.add("Applied CAKE on ${line.removePrefix("CAKE ")} (mode: $activity)")
-            line.startsWith("FQ ") -> log.add("Applied fq on ${line.removePrefix("FQ ")} (mode: $activity)")
-            else -> log.add("Applied fq_codel on ${line.removePrefix("FQCODEL ")} (mode: $activity)")
+            line.startsWith("FQCODEL") -> log.add("Applied fq_codel on ${line.removePrefix("FQCODEL ")} (mode: $activity)")
+            else -> log.add("Applied fq on ${line.removePrefix("FQ ")} (mode: $activity)")
         }
     }
 
