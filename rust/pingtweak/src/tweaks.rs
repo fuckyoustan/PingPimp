@@ -514,6 +514,23 @@ fn root_must_be_left_alone(kind: Option<&str>) -> bool {
     matches!(kind, Some("mq") | Some("multiq") | Some("noqueue"))
 }
 
+/// What the toggle may do with the root it found.
+#[derive(Debug, PartialEq)]
+enum ShaperTarget {
+    /// Single-queue root: the fixed CAKE -> fq_codel -> fq chain may replace it.
+    RootChain,
+    /// Driver-owned root: no write at all, not even a temporary probe leaf.
+    SkipDriverRoot,
+}
+
+fn shaper_target(root_kind: Option<&str>) -> ShaperTarget {
+    if root_must_be_left_alone(root_kind) {
+        ShaperTarget::SkipDriverRoot
+    } else {
+        ShaperTarget::RootChain
+    }
+}
+
 fn root_is_ours(iface: &str, kind: &str) -> bool {
     run_quiet("tc", &["qdisc", "show", "dev", iface])
         .map(|(_, output)| root_ours_kind(&output) == Some(kind))
@@ -584,39 +601,10 @@ fn mq_leaf_handle(minor: u32) -> String {
     format!("{minor:x}0:")
 }
 
-/// The classless shapers this app can graft, best first. The order is the
-/// preference used when a device accepts more than one of them.
+/// Classless shapers earlier builds may have grafted under mq. The root is
+/// never written to any more, so this list is only used to recognise (and
+/// remove) leaves left behind by those versions on restore.
 const SHAPER_CANDIDATES: [&str; 4] = ["cake", "fq_codel", "fq", "sfq"];
-
-/// Options that follow `tc qdisc <verb> ... <kind>` for one shaper.
-fn shaper_args(kind: &str, limit: &str, flows: &str, interval: &str, target: &str) -> Vec<String> {
-    match kind {
-        "fq_codel" => [
-            "quantum", "1514", "limit", limit, "flows", flows, "interval", interval, "target",
-            target, "noecn",
-        ]
-        .iter()
-        .map(|s| s.to_string())
-        .collect(),
-        "fq" => vec!["limit".to_string(), limit.to_string()],
-        _ => Vec::new(),
-    }
-}
-
-/// Best shaper among the ones the device accepted, or None when the probe
-/// found fewer than two. A single accepted qdisc means there is no real
-/// choice to make, so the kernel default is left in place.
-fn pick_shaper(supported: &[&str]) -> Option<&'static str> {
-    let usable: Vec<&'static str> = SHAPER_CANDIDATES
-        .iter()
-        .copied()
-        .filter(|k| supported.contains(k))
-        .collect();
-    if usable.len() < 2 {
-        return None;
-    }
-    usable.first().copied()
-}
 
 /// True when a child line is a shaper leaf this app grafted onto mq class
 /// `minor`; the driver's own children keep handle 0: and are left alone.
@@ -629,97 +617,6 @@ fn is_our_mq_leaf(line: &str, minor: u32) -> bool {
         return false;
     }
     t.split_whitespace().nth(2) == Some(mq_leaf_handle(minor).as_str())
-}
-
-/// Try one shaper on one mq queue class, then remove it again. The delete only
-/// runs when the add succeeded, so a driver child is never touched. The probe
-/// uses the same classid/handle the install would use, which also means a
-/// failed delete leaves a leaf `is_our_mq_leaf` still recognises.
-fn probe_leaf(iface: &str, classid: &str, handle: &str, kind: &str, args: &[String]) -> bool {
-    let mut cmd = vec![
-        "qdisc", "add", "dev", iface, "parent", classid, "handle", handle, kind,
-    ];
-    cmd.extend(args.iter().map(String::as_str));
-    if !tc(&cmd) {
-        return false;
-    }
-    let _ = tc(&[
-        "qdisc", "del", "dev", iface, "parent", classid, "handle", handle,
-    ]);
-    true
-}
-
-/// Qdisc kinds this device actually accepts as an mq leaf. Probing writes one
-/// leaf on the last hardware queue and removes it again; the driver's root is
-/// never touched, so a refusal costs nothing.
-fn supported_shapers(
-    iface: &str,
-    dump: &str,
-    limit: &str,
-    flows: &str,
-    interval: &str,
-    target: &str,
-) -> Vec<&'static str> {
-    let Some(major) = root_line(dump).and_then(root_major) else {
-        return Vec::new();
-    };
-    let Some(minor) = mq_minors(dump).last().copied() else {
-        return Vec::new();
-    };
-    let classid = mq_classid(major, minor);
-    let handle = mq_leaf_handle(minor);
-    let mut found = Vec::new();
-    for kind in SHAPER_CANDIDATES {
-        let args = shaper_args(kind, limit, flows, interval, target);
-        if probe_leaf(iface, &classid, &handle, kind, &args) {
-            found.push(kind);
-        }
-    }
-    found
-}
-
-/// Pick the best shaper this device supports and graft one leaf per mq
-/// hardware queue, leaving the driver's root untouched (replacing that root is
-/// what took the link down on vendor kernels). Returns the chosen kind, or
-/// None when the device supports fewer than two candidates - in that case the
-/// kernel default is kept.
-fn install_mq_shaper(
-    iface: &str,
-    dump: &str,
-    limit: &str,
-    flows: &str,
-    interval: &str,
-    target: &str,
-) -> Option<&'static str> {
-    let supported = supported_shapers(iface, dump, limit, flows, interval, target);
-    let kind = pick_shaper(&supported)?;
-    let major = root_line(dump).and_then(root_major)?;
-    let args = shaper_args(kind, limit, flows, interval, target);
-    let mut installed = 0;
-    for minor in mq_minors(dump) {
-        let classid = mq_classid(major, minor);
-        let handle = mq_leaf_handle(minor);
-        let mut cmd = vec![
-            "qdisc",
-            "replace",
-            "dev",
-            iface,
-            "parent",
-            classid.as_str(),
-            "handle",
-            handle.as_str(),
-            kind,
-        ];
-        cmd.extend(args.iter().map(String::as_str));
-        if tc(&cmd) {
-            installed += 1;
-        }
-    }
-    if installed > 0 {
-        Some(kind)
-    } else {
-        None
-    }
 }
 
 fn add_mark_filters(iface: &str) {
@@ -798,20 +695,12 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
         .map(|(_, s)| s)
         .unwrap_or_default();
     let root_now = root_kind(&dump);
-    if root_must_be_left_alone(root_now) {
-        // A driver-owned root is never replaced: grafting one classless qdisc
-        // over it is what took the link down on vendor kernels. An `mq` root
-        // still has shapeable per-queue classes, so probe which qdiscs this
-        // device accepts and graft the best of at least two there; with fewer
-        // than two the kernel default stays exactly as it is.
-        if root_now == Some("mq") {
-            if let Some(kind) =
-                install_mq_shaper(iface.as_str(), &dump, &limit_s, &flows_s, interval, target)
-            {
-                println!("SHAPER {iface} {kind}");
-                return 0;
-            }
-        }
+    if shaper_target(root_now) == ShaperTarget::SkipDriverRoot {
+        // Not replaced, and not probed either: a temporary leaf on a live mq
+        // class is already a write to the driver's queue structure, and a
+        // vendor kernel stalled the link after one (field report 2026-12-16,
+        // where the log said MQROOT while the probe had written). The kernel
+        // default stays exactly as it is.
         println!("MQROOT {iface}");
         return 0;
     }
@@ -1246,6 +1135,21 @@ mod tests {
     }
 
     #[test]
+    fn driver_owned_roots_never_receive_a_shaper_plan() {
+        // A driver root is left alone in the strongest sense: not replaced,
+        // and not probed with temporary leaves either. Probes are visible to
+        // the driver, and a vendor mq class stalled the link after one (field
+        // report 2026-12-16): the log said MQROOT while the probe had already
+        // written to the live queue.
+        assert_eq!(shaper_target(Some("mq")), ShaperTarget::SkipDriverRoot);
+        assert_eq!(shaper_target(Some("multiq")), ShaperTarget::SkipDriverRoot);
+        assert_eq!(shaper_target(Some("noqueue")), ShaperTarget::SkipDriverRoot);
+        assert_eq!(shaper_target(Some("pfifo_fast")), ShaperTarget::RootChain);
+        assert_eq!(shaper_target(Some("fq_codel")), ShaperTarget::RootChain);
+        assert_eq!(shaper_target(None), ShaperTarget::RootChain);
+    }
+
+    #[test]
     fn root_kind_picks_the_root_line_not_a_child() {
         // Some kernels print children before the root; the root is the line
         // carrying the `root` token, never simply the first one.
@@ -1307,45 +1211,9 @@ mod tests {
     }
 
     #[test]
-    fn shaper_candidates_are_ranked_best_first() {
-        // The list is the only place a shaper is named: probing discovers
-        // what this device accepts and the first supported entry wins.
-        assert_eq!(SHAPER_CANDIDATES, ["cake", "fq_codel", "fq", "sfq"]);
-        assert_eq!(pick_shaper(&["fq", "fq_codel"]), Some("fq_codel"));
-        assert_eq!(pick_shaper(&["sfq", "fq"]), Some("fq"));
-        assert_eq!(pick_shaper(&["cake", "sfq"]), Some("cake"));
-        // A single supported qdisc is not a choice: keep the system default
-        // instead of hardcoding one shaper per device.
-        assert_eq!(pick_shaper(&[]), None);
-        assert_eq!(pick_shaper(&["fq"]), None);
-        // Non-candidates (pfifo_fast and friends) never count as support.
-        assert_eq!(pick_shaper(&["pfifo_fast", "unknown"]), None);
-        assert_eq!(pick_shaper(&["pfifo_fast", "sfq"]), None);
-    }
-
-    #[test]
-    fn shaper_args_match_the_kind() {
-        let fq_codel = shaper_args("fq_codel", "1000", "1024", "100ms", "5ms").join(" ");
-        assert!(fq_codel.contains("quantum 1514"));
-        assert!(fq_codel.contains("limit 1000"));
-        assert!(fq_codel.contains("flows 1024"));
-        assert!(fq_codel.contains("interval 100ms"));
-        assert!(fq_codel.contains("target 5ms"));
-        assert!(fq_codel.contains("noecn"));
-        // Plain fq has no quantum/flows/interval knobs.
-        assert_eq!(
-            shaper_args("fq", "1000", "1024", "100ms", "5ms").join(" "),
-            "limit 1000"
-        );
-        // Classless kinds without tunables add no options at all.
-        assert!(shaper_args("cake", "1000", "1024", "100ms", "5ms").is_empty());
-        assert!(shaper_args("sfq", "1000", "1024", "100ms", "5ms").is_empty());
-        assert!(shaper_args("pfifo_fast", "1000", "1024", "100ms", "5ms").is_empty());
-    }
-
-    #[test]
     fn our_mq_leaves_include_every_candidate_kind() {
-        // Whatever probing finally installs stays recognisable on restore.
+        // Older builds grafted these; restore must still recognise them so an
+        // upgrade can remove what the root is never allowed to carry now.
         assert!(is_our_mq_leaf("qdisc cake 10: parent :1 diffserv4", 1));
         assert!(is_our_mq_leaf("qdisc fq 20: parent :2 limit 1000p", 2));
         assert!(is_our_mq_leaf("qdisc sfq 30: parent :3 perturb 10", 3));
