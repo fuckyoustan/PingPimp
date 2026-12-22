@@ -45,3 +45,15 @@ test('mobile screenshot viewer control has an accessible name', async () => {
     assert.equal(await page.getByRole('button', { name: 'View all screenshots', exact: true }).count(), 1);
   } finally { await page.close(); }
 });
+
+test('the React motion island hydrates without browser console errors', async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-motion-smoke="hydrated"]').waitFor({ state: 'attached' });
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});

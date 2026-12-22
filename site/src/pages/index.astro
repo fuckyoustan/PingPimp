@@ -10,6 +10,7 @@ import Faq from '../components/Faq.astro';
 import Cta from '../components/Cta.astro';
 import Footer from '../components/Footer.astro';
 import Viewer from '../components/Viewer.astro';
+import MotionSmoke from '../components/MotionSmoke.jsx';
 import main from '../scripts/main.js?raw';
 ---
 <Layout>
@@ -27,6 +28,7 @@ import main from '../scripts/main.js?raw';
   </main>
   <Footer />
   <Viewer />
+  <MotionSmoke client:load />
 </Layout>
 
 <script is:inline set:html={main}></script>

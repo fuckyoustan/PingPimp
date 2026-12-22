@@ -17,6 +17,11 @@ test('the build does not publish the base64 source sidecars', async () => {
   await assert.rejects(access(new URL('b64/manifest.json', output)), { code: 'ENOENT' });
 });
 
+test('the homepage server-renders the React motion smoke island', async () => {
+  const html = await readFile(new URL('index.html', output), 'utf8');
+  assert.match(html, /data-motion-smoke="server-rendered"/);
+});
+
 test('the 404 recovery link returns to the website and its skip link reaches content', async () => {
   const html = await readFile(new URL('404.html', output), 'utf8');
   const button = html.match(/<a\b[^>]*class="btn p"[^>]*href="([^"]+)"/);

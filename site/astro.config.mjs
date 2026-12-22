@@ -1,7 +1,8 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import react from '@astrojs/react';
 
-// PingPimp marketing site - static, zero client framework.
+// PingPimp marketing site - static-first, with React islands for motion.
 //
 // `site` is the GitHub Pages project page, so canonical and Open Graph URLs
 // come out absolute. Assets use relative URLs in the page, so the static
@@ -12,6 +13,7 @@ import { defineConfig } from 'astro/config';
 // add a public/CNAME when moving to a custom domain. Styles are inlined
 // into the page, like the original single-file design.
 export default defineConfig({
+  integrations: [react()],
   site: process.env.SITE_URL || 'https://fuckyoustan.github.io/PingPimp/',
   base: '/',
   output: 'static',
