@@ -263,6 +263,37 @@ test('hero headline, description, and download links become visible after hydrat
   } finally { await page.close(); }
 });
 
+test('hero screenshots remain visible without JavaScript', async () => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.goto(url);
+    const phones = page.locator('#hero .ph');
+    assert.equal(await phones.count(), 3);
+    for (const phone of await phones.all()) {
+      assert.equal(await phone.evaluate(el => getComputedStyle(el).opacity), '1');
+      assert.equal(await phone.locator('img').isVisible(), true);
+    }
+  } finally { await page.close(); }
+});
+
+test('hero calls to action retain button styling and touch size with and without JavaScript', async () => {
+  for (const javaScriptEnabled of [false, true]) {
+    const page = await browser.newPage({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
+    try {
+      await page.goto(url);
+      if (javaScriptEnabled) {
+        await page.waitForFunction(() => document.querySelectorAll('#hero .row a').length === 2);
+      }
+      const actions = page.locator('#hero .row a');
+      assert.equal(await actions.count(), 2);
+      for (const action of await actions.all()) {
+        assert.match(await action.getAttribute('class'), /\bbtn\b/);
+        assert.ok((await action.boundingBox()).height >= 44);
+      }
+    } finally { await page.close(); }
+  }
+});
+
 test('hero pop has no transform under reduced motion', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   try {

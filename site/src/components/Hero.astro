@@ -10,8 +10,8 @@ import { MotionLink, Reveal } from './MotionPrimitives.jsx';
     </Reveal>
     <Reveal as="p" className="lead" client:visible>{hero.lead}</Reveal>
     <Reveal className="row" client:visible>
-      <MotionLink class="btn p" href={urls.releases}><span class="ms" aria-hidden="true">download</span>{hero.cta.primary}</MotionLink>
-      <MotionLink class="btn t" href={urls.repo}><span class="ms" aria-hidden="true">code</span>{hero.cta.secondary}</MotionLink>
+      <MotionLink className="btn p" href={urls.releases}><span class="ms" aria-hidden="true">download</span>{hero.cta.primary}</MotionLink>
+      <MotionLink className="btn t" href={urls.repo}><span class="ms" aria-hidden="true">code</span>{hero.cta.secondary}</MotionLink>
     </Reveal>
   </div>
   <div class="stage" id="stage">
