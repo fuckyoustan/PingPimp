@@ -1,34 +1,29 @@
 ---
 import { faqs } from '../data/site.js';
+import FaqMotion from './FaqMotion';
+import { Reveal } from './MotionPrimitives';
 ---
 <section id="faq" aria-labelledby="h-faq">
   <div class="wrap faqw">
-    <div class="rv">
+    <Reveal className="faq-intro" client:visible>
       <h2 id="h-faq">Questions, answered.</h2>
       <p class="lead" style="margin-top:16px">Something missing? Ask in the Telegram group.</p>
-    </div>
-    <div class="faq">
-      {faqs.map((f) => (
-        <details class="rv">
-          <summary>{f.q}<span class="ms" aria-hidden="true">expand_more</span></summary>
-          <p><Fragment set:html={f.a} /></p>
-        </details>
-      ))}
-    </div>
+    </Reveal>
+    <FaqMotion faqs={faqs} client:load />
   </div>
 </section>
 
-<style>
+<style is:global>
 /* faq: native details, radius grows from 24px to 32px when open */
-.faqw{display:grid;grid-template-columns:1fr 1.7fr;gap:56px}
-.faq{display:grid;gap:8px}
-details{background:var(--surface);border-radius:24px;transition:border-radius .35s var(--spatial)}
-details[open]{border-radius:32px}
-summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 28px;font-weight:900;font-size:17px;border-radius:inherit}
-summary::-webkit-details-marker{display:none}
-summary .ms{transition:transform .4s var(--spatial);flex:none}
-details[open] summary .ms{transform:rotate(180deg)}
-details p{padding:0 28px 24px;color:var(--muted)}
-@media(max-width:800px){.faqw{grid-template-columns:1fr;gap:28px}}
+#faq .faqw{display:grid;grid-template-columns:1fr 1.7fr;gap:56px}
+#faq .faq{display:grid;gap:8px}
+#faq details{background:var(--surface);border-radius:24px}
+#faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 28px;font-weight:900;font-size:17px;border-radius:inherit}
+#faq summary::-webkit-details-marker{display:none}
+#faq summary .ms{flex:none}
+#faq .faq-answer{overflow:hidden}
+#faq .faq-answer p{padding:0 28px 24px;color:var(--muted)}
+html:not(.js) #faq .faq-answer{height:auto!important;opacity:1!important;overflow:visible!important}
+@media(max-width:800px){#faq .faqw{grid-template-columns:1fr;gap:28px}}
 
 </style>

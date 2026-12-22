@@ -1,19 +1,20 @@
 ---
 import { cta } from '../data/site.js';
+import { Reveal, MotionLink } from './MotionPrimitives.jsx';
 ---
 <section id="community" aria-labelledby="h-community">
   <div class="wrap">
-    <div class="cta rv">
+    <Reveal client:visible><div class="cta">
       <div>
         <h2 id="h-community">{cta.heading}</h2>
         <p>{cta.lead}</p>
       </div>
       <div class="row">
         {cta.buttons.map((b) => (
-          <a class="btn w" href={b.href}><span class="ms" aria-hidden="true">{b.icon}</span>{b.label}</a>
+          <MotionLink client:visible className="btn w" href={b.href}><span class="ms" aria-hidden="true">{b.icon}</span>{b.label}</MotionLink>
         ))}
       </div>
-    </div>
+    </div></Reveal>
   </div>
 </section>
 
