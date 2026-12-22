@@ -51,7 +51,35 @@ function HeroPhone({ phone, index, popped, onToggle, reduced }) {
 
 export default function HeroMotion({ phones }) {
   const [popped, setPopped] = useState(-1);
+  const fan = useRef(null);
   const reduced = useReducedMotion();
+
+  useEffect(() => {
+    const fitFan = () => {
+      const node = fan.current;
+      if (!node) return;
+      const frame = node.getBoundingClientRect();
+      if (frame.width < 2) return;
+      const current = parseFloat(node.style.getPropertyValue('--fs')) || 1;
+      const phones = [...node.querySelectorAll('.ph')].map(phone => phone.getBoundingClientRect());
+      const min = Math.min(...phones.map(rect => rect.left));
+      const max = Math.max(...phones.map(rect => rect.right));
+      const center = (frame.left + frame.right) / 2;
+      const allowed = Math.min(window.innerWidth - 8 - center, center - 8);
+      const half = Math.max(1, (max - min) / 2 / current);
+      node.style.setProperty('--fs', Math.min(1, allowed / half).toFixed(4));
+    };
+    fitFan();
+    window.addEventListener('resize', fitFan, { passive: true });
+    window.addEventListener('load', fitFan);
+    const observer = 'ResizeObserver' in window ? new ResizeObserver(fitFan) : null;
+    if (observer) observer.observe(fan.current.closest('#hero'));
+    return () => {
+      window.removeEventListener('resize', fitFan);
+      window.removeEventListener('load', fitFan);
+      observer?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const settleOutside = event => {
@@ -69,7 +97,7 @@ export default function HeroMotion({ phones }) {
   }, []);
 
   return (
-    <motion.div className="fan" variants={fanVariants} initial={reduced ? false : 'hidden'} animate="visible">
+    <motion.div ref={fan} className="fan" variants={fanVariants} initial={reduced ? false : 'hidden'} animate="visible">
       {phones.map((phone, index) => (
         <HeroPhone
           key={phone.file}

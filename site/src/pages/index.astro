@@ -9,7 +9,6 @@ import Install from '../components/Install.astro';
 import Faq from '../components/Faq.astro';
 import Cta from '../components/Cta.astro';
 import Footer from '../components/Footer.astro';
-import Viewer from '../components/Viewer.astro';
 import main from '../scripts/main.js?raw';
 ---
 <Layout>
@@ -26,7 +25,6 @@ import main from '../scripts/main.js?raw';
     <Cta />
   </main>
   <Footer />
-  <Viewer />
 </Layout>
 
 <script is:inline set:html={main}></script>

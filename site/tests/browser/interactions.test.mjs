@@ -17,10 +17,19 @@ after(async () => {
   await server?.stop();
 });
 
+async function waitForScreensHydration(page) {
+  await page.locator('#screens astro-island[component-export="default"]').waitFor({ state: 'attached' });
+  await page.waitForFunction(() => {
+    const island = document.querySelector('#screens astro-island[component-export="default"]');
+    return island && !island.hasAttribute('ssr');
+  });
+}
+
 test('carousel keeps keyboard navigation working after the focused screenshot leaves view', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' });
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await waitForScreensHydration(page);
     await page.locator('#cv .lg').first().focus();
     await page.keyboard.press('ArrowRight');
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -42,7 +51,86 @@ test('mobile screenshot viewer control has an accessible name', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
-    assert.equal(await page.getByRole('button', { name: 'View all screenshots', exact: true }).count(), 1);
+    assert.equal(await page.getByRole('link', { name: 'View all screenshots', exact: true }).count(), 1);
+  } finally { await page.close(); }
+});
+
+test('carousel controls and keyboard move between the first and last screenshot groups', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  try {
+    await page.goto(url);
+    await waitForScreensHydration(page);
+    const carousel = page.locator('#cv');
+    await page.locator('#next').click();
+    assert.equal(await page.locator('#cnt').textContent(), '2 to 4 of 6');
+    await page.locator('#prev').click();
+    assert.equal(await page.locator('#cnt').textContent(), '1 to 3 of 6');
+    await carousel.focus();
+    await page.keyboard.press('End');
+    assert.equal(await page.locator('#cnt').textContent(), '4 to 6 of 6');
+    await page.keyboard.press('Home');
+    assert.equal(await page.locator('#cnt').textContent(), '1 to 3 of 6');
+    assert.equal(await carousel.evaluate(el => el.contains(document.activeElement)), true);
+  } finally { await page.close(); }
+});
+
+test('carousel drag changes the selected group without opening the viewer', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  try {
+    await page.goto(url);
+    await waitForScreensHydration(page);
+    const carousel = page.locator('#cv');
+    await carousel.scrollIntoViewIfNeeded();
+    const box = await carousel.boundingBox();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.2, box.y + 100, { steps: 4 });
+    await page.mouse.up();
+    assert.notEqual(await page.locator('#cnt').textContent(), '1 of 6');
+    assert.equal(await page.locator('#vw').evaluate(el => el.open), false);
+  } finally { await page.close(); }
+});
+
+test('viewer is a hydrated Framer Motion island and restores focus after Escape', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  try {
+    await page.goto(url);
+    const island = page.locator('#screens astro-island[component-export="default"]');
+    await island.waitFor({ state: 'attached' });
+    await page.waitForFunction(() => {
+      const node = document.querySelector('#screens astro-island[component-export="default"]');
+      return node && !node.hasAttribute('ssr');
+    });
+    const opener = page.locator('#cv .it').first();
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.locator('#vw');
+    await dialog.waitFor({ state: 'visible' });
+    assert.equal(await dialog.evaluate(el => el.open), true);
+    assert.equal(await dialog.evaluate(el => el.contains(document.activeElement)), true);
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('#vcount').textContent(), '2 of 6');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await opener.evaluate(el => document.activeElement === el), true);
+  } finally { await page.close(); }
+});
+
+test('viewer previous, next, thumbnail selection, and backdrop close retain labels', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  try {
+    await page.goto(url);
+    await waitForScreensHydration(page);
+    await page.getByRole('link', { name: 'View all screenshots' }).click();
+    const dialog = page.locator('#vw');
+    assert.equal(await dialog.evaluate(el => getComputedStyle(el).borderRadius), '36px');
+    assert.equal(await page.locator('#vtitle').textContent(), 'Home');
+    await page.getByRole('button', { name: 'Next screenshot', exact: true }).click();
+    assert.equal(await page.locator('#vtitle').textContent(), 'Tweaks');
+    await page.locator('#vthumbs button').nth(4).click();
+    assert.equal(await page.locator('#vtitle').textContent(), 'Apps');
+    await page.locator('#vw').evaluate(el => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    await page.locator('#vw').waitFor({ state: 'hidden' });
   } finally { await page.close(); }
 });
 
@@ -58,6 +146,36 @@ test('Framer Motion section island hydrates without browser console errors', asy
       const island = document.querySelector('#install astro-island[component-export="Reveal"]');
       return island && !island.hasAttribute('ssr');
     });
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
+test('screenshots offer full-size links without JavaScript', async () => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.goto(url);
+    const link = page.getByRole('link', { name: 'View all screenshots', exact: true });
+    assert.equal(await link.count(), 1);
+    assert.equal(await link.getAttribute('href'), await page.locator('#cv .it').first().getAttribute('href'));
+    assert.equal(await page.locator('#cv .it').count(), 6);
+  } finally { await page.close(); }
+});
+
+test('reduced-motion islands hydrate and viewer opens without console errors or spatial motion', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(url);
+    await waitForScreensHydration(page);
+    await page.getByRole('link', { name: 'View all screenshots' }).click();
+    await page.locator('#vw').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#vimg').evaluate(el => getComputedStyle(el).transform), 'none');
+    await page.keyboard.press('Escape');
+    await page.locator('#vw').waitFor({ state: 'hidden' });
+    await page.locator('#h-install').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('#install astro-island[component-export="Reveal"]').hasAttribute('ssr'));
     assert.deepEqual(errors, []);
   } finally { await page.close(); }
 });
