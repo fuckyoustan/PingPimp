@@ -12,7 +12,12 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "^7.4.14"
+    "@astrojs/react": "^7.1.11",
+    "@studio-freight/lenis": "^1.0.42",
+    "astro": "^7.4.14",
+    "gsap": "^3.15.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "overrides": {
     "css-what": "^8.1.0"
