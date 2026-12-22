@@ -1,0 +1,15 @@
+@scope (.announcement-and-navigation-root) { section { padding: 0; } }
+@scope (.ai-notetaking-hero-root) {
+  section { padding: 0; }
+  h1 { font-family: inherit; }
+}
+@scope (.meeting-capture-and-root) { section { padding: 0; } }
+@scope (.move-work-forward-faster-root) { section { padding: 0; } }
+@scope (.fathom-for-teams-and-root) { section { padding: 0; } }
+@scope (.clarity-momentum-and-ease-root) { section { padding: 0; } }
+@scope (.fathom-teams-work-smarter-root) { section { padding: 0; } }
+@scope (.make-your-team-unstoppable-root) { section { padding: 0; } }
+@scope (.works-where-you-meet-root) { section { padding: 0; } }
+@scope (.every-team-in-flow-root) { section { padding: 0; } }
+@scope (.start-today-for-free-root) { section { padding: 0; } }
+@scope (.footer-root) { section { padding: 0; } }
