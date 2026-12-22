@@ -188,7 +188,21 @@ test('below-fold content stays readable without JavaScript', async () => {
       const element = page.locator(selector).first();
       assert.equal(await element.isVisible(), true);
       assert.equal(await element.evaluate(el => getComputedStyle(el).opacity), '1');
+      assert.equal(await element.evaluate(el => {
+        const reveal = el.closest('[data-motion-reveal]');
+        return reveal ? getComputedStyle(reveal).opacity : '1';
+      }), '1');
     }
+  } finally { await page.close(); }
+});
+
+test('404 recovery content is readable without JavaScript', async () => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.goto(`${url}/404.html`);
+    const content = page.locator('.nf-content');
+    assert.equal(await content.evaluate(el => getComputedStyle(el).opacity), '1');
+    assert.equal(await content.evaluate(el => getComputedStyle(el).transform), 'none');
   } finally { await page.close(); }
 });
 
@@ -250,4 +264,70 @@ test('hero pop has no transform under reduced motion', async () => {
     assert.equal(await phone.evaluate(el => getComputedStyle(el).transform), restingTransform);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   } finally { await page.close(); }
+});
+
+test('FAQ keeps native disclosure semantics and the open icon is not CSS-transitioned', async () => {
+  const page = await browser.newPage({ reducedMotion: 'no-preference' });
+  try {
+    await page.goto(url);
+    const disclosure = page.locator('#faq details').first();
+    const summary = disclosure.locator('summary');
+    await summary.click();
+    assert.equal(await disclosure.evaluate(el => el.open), true);
+    assert.equal(await disclosure.locator('p').isVisible(), true);
+    assert.equal(await summary.locator('.ms').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+    await summary.click();
+    await page.waitForFunction(() => !document.querySelector('#faq details').open);
+    assert.equal(await disclosure.evaluate(el => el.open), false);
+  } finally { await page.close(); }
+});
+
+test('FAQ disclosure still opens natively without JavaScript', async () => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.goto(url);
+    const disclosure = page.locator('#faq details').first();
+    await disclosure.locator('summary').click();
+    assert.equal(await disclosure.evaluate(el => el.open), true);
+    assert.equal(await disclosure.locator('p').isVisible(), true);
+  } finally { await page.close(); }
+});
+
+test('FAQ columns collapse without horizontal overflow on a phone', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(url);
+    const faq = page.locator('#faq .faqw');
+    assert.ok(await faq.evaluate(el => el.getBoundingClientRect().right <= window.innerWidth));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  } finally { await page.close(); }
+});
+
+test('mobile menu opens, closes on Escape, and restores focus to its trigger', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(url);
+    const menu = page.locator('#menu');
+    const links = page.getByRole('navigation', { name: 'Main' });
+    await menu.click();
+    assert.equal(await menu.getAttribute('aria-expanded'), 'true');
+    assert.equal(await links.getByRole('link', { name: 'Features' }).isVisible(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+    assert.equal(await menu.evaluate(el => el === document.activeElement), true);
+  } finally { await page.close(); }
+});
+
+test('404 shape has no endless animation or motion under reduced preference', async () => {
+  const regular = await browser.newPage({ reducedMotion: 'no-preference' });
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  try {
+    await regular.goto(`${url}/404.html`);
+    assert.equal(await regular.locator('.blob').evaluate(el => getComputedStyle(el).animationName), 'none');
+    await page.goto(`${url}/404.html`);
+    const blob = page.locator('.blob');
+    assert.equal(await blob.evaluate(el => getComputedStyle(el).animationName), 'none');
+    assert.equal(await blob.evaluate(el => getComputedStyle(el).transform), 'none');
+    assert.match(await page.getByRole('link', { name: 'Back to the site' }).getAttribute('href'), /\/PingPimp\/$/);
+  } finally { await regular.close(); await page.close(); }
 });

@@ -24,7 +24,7 @@ test('the homepage server-renders scroll-reveal content from its motion island',
 
 test('the 404 recovery link returns to the website and its skip link reaches content', async () => {
   const html = await readFile(new URL('404.html', output), 'utf8');
-  const button = html.match(/<a\b[^>]*class="btn p"[^>]*href="([^"]+)"/);
+  const button = html.match(/<a\b(?=[^>]*class="btn p")(?=[^>]*href="([^"]+)")[^>]*>/);
   assert.ok(button);
   assert.equal(new URL(button[1]).hostname, new URL(html.match(/rel="canonical" href="([^"]+)"/)[1]).hostname);
   assert.match(html, /<main\b[^>]*id="main"/);
