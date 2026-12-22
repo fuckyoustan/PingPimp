@@ -119,4 +119,3 @@
 - [ ] **Step 3: Replace any remaining animation behavior** with Framer Motion and adjust only test allowlists for non-motion behavior that is explicitly justified.
 - [ ] **Step 4: Run** `npm test` and `npm run test:browser` from `site/`; both must pass.
 - [ ] **Step 5: Inspect at desktop/mobile, light/dark, and reduced-motion settings**; verify no horizontal overflow, visible keyboard focus, and no browser console errors.
-
