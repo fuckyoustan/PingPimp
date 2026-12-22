@@ -1,13 +1,11 @@
 /* PingPimp site interactions.
-   Theme, menu, reveal-on-scroll, hero parallax and tilt (one
-   lerp-smoothed rAF engine that sleeps when settled), sticky stacking
-   panels, the M3 multi-browse carousel, the 3D hero screenshot popup
-   and the screenshot viewer. The .js class on <html> (set by an inline
+   Theme, menu, sticky stacking panels, the M3 multi-browse carousel
+   and screenshot viewer. Hero and section motion belong to Framer Motion.
+   The .js class on <html> (set by an inline
    head script, together with the saved theme) gates the JS-only
    layout, so the page still works without JavaScript. */
 (function () {
   var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var fine = matchMedia('(pointer:fine)').matches;
   var root = document.documentElement;
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)) }
 
@@ -36,17 +34,9 @@
 
   var hd = document.getElementById('hd');
 
-  /* reveal on scroll */
-  var hero = document.getElementById('hero');
-  requestAnimationFrame(function () { hero.classList.add('in') });
-
-  /* scroll + hero: one lerp engine. The header surface flips instantly,
-     while the hero parallax, the pointer tilt and the stacking-panel
-     scale ease toward their targets every frame; the engine sleeps once
-     everything has settled (battery friendly, frame-continuous). */
-  var stage = document.getElementById('stage');
+  /* Keep the screenshot fan inside the window. This is layout measurement,
+     not animation; Framer Motion owns the fan's entrance and transforms. */
   var phs = [].slice.call(document.querySelectorAll('.ph'));
-  var sps = [].slice.call(document.querySelectorAll('.sp'));
   var fan = document.querySelector('.fan');
 
   /* keep the screenshot fan inside the window: on mid-size screens the
@@ -75,51 +65,8 @@
   window.addEventListener('load', function () { fitFan(); setTimeout(fitFan, 2000) });
   if ('ResizeObserver' in window) new ResizeObserver(function () { fitFan() }).observe(document.getElementById('hero'));
 
-  var st = { sy: 0, px: 0, py: 0 }, tg = { sy: 0, px: 0, py: 0 }, live = false;
-  function apply() {
-    phs.forEach(function (p, i) {
-      var d = i === 2 ? 1 : 1.6;
-      p.style.setProperty('--py', (-st.sy * parseFloat(p.dataset.speed) * 3).toFixed(1) + 'px');
-      p.style.setProperty('--ry', (st.px * 10 * d).toFixed(2) + 'deg');
-      p.style.setProperty('--rx', (-st.py * 8 * d).toFixed(2) + 'deg');
-    });
-    sps.forEach(function (p, i) {
-      if (i === sps.length - 1) return;
-      var r = p.getBoundingClientRect(), nr = sps[i + 1].getBoundingClientRect();
-      var d = nr.top - r.top;
-      var t = clamp((r.height - d) / Math.max(1, r.height - 18), 0, 1);
-      if (r.top > 200) t = 0;
-      p.style.transform = t ? 'scale(' + (1 - t * .06).toFixed(4) + ')' : '';
-    });
-  }
-  function step() {
-    tg.sy = Math.min(window.scrollY, 1500);
-    st.sy += (tg.sy - st.sy) * .085;
-    st.px += (tg.px - st.px) * .1;
-    st.py += (tg.py - st.py) * .1;
-    var settled = Math.abs(tg.sy - st.sy) < .25
-      && Math.abs(tg.px - st.px) < .002 && Math.abs(tg.py - st.py) < .002;
-    if (settled) { st.sy = tg.sy; st.px = tg.px; st.py = tg.py; live = false }
-    apply();
-    if (!live) return;
-    requestAnimationFrame(step);
-  }
-  function kick() { if (rm || live) return; live = true; requestAnimationFrame(step) }
-  function onScroll() {
-    hd.classList.toggle('scrolled', window.scrollY > 8);
-    kick();
-  }
+  function onScroll() { hd.classList.toggle('scrolled', window.scrollY > 8) }
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  if (!rm && fine && stage) {
-    stage.addEventListener('pointermove', function (e) {
-      var r = stage.getBoundingClientRect();
-      tg.px = (e.clientX - r.left) / r.width - .5;
-      tg.py = (e.clientY - r.top) / r.height - .5;
-      kick();
-    });
-    stage.addEventListener('pointerleave', function () { tg.px = 0; tg.py = 0; kick() });
-  }
-  apply();
 
   /* M3 multi-browse carousel: large items, one medium, one small, 8px gaps, 28px corners.
      Hero layout (large + small) on narrow screens. Items clip instead of scaling. */
@@ -261,66 +208,4 @@
   });
   vw.addEventListener('close', function () { go(posFor(vi)) });
 
-  /* the hero phones are buttons: press dips one toward the glass, a
-     click pops it out toward the camera in 3D (scale + z-travel + a
-     light pitch) and holds it there as a popup - the screenshot stays
-     in the fan and the fullscreen viewer never opens from the hero. A
-     second click, a pointer down anywhere else, or Escape settles the
-     phone back. Reduced motion toggles the popped state without the
-     flight. */
-  phs.forEach(function (p) {
-    var popped = false, raf = 0, k = 0;
-    function paint(v) {
-      k = v;
-      p.style.setProperty('--pk', (1 + .2 * v).toFixed(4));
-      p.style.setProperty('--pz', Math.round(140 * v) + 'px');
-      p.style.setProperty('--prx', (-7 * v).toFixed(2) + 'deg');
-    }
-    function rest() {
-      p.style.removeProperty('--pk');
-      p.style.removeProperty('--pz');
-      p.style.removeProperty('--prx');
-      p.classList.remove('pop');
-    }
-    p.addEventListener('pointerdown', function () {
-      if (!rm && !popped) p.classList.add('prs');
-    });
-    function unpress() { p.classList.remove('prs') }
-    p.addEventListener('pointerup', unpress);
-    p.addEventListener('pointercancel', unpress);
-    p.addEventListener('pointerleave', unpress);
-    function setPop(to) {
-      popped = to;
-      p.setAttribute('aria-pressed', to ? 'true' : 'false');
-      if (to) p.classList.add('pop');
-      if (rm) {
-        paint(to);
-        if (!to) rest();
-        return;
-      }
-      if (raf) cancelAnimationFrame(raf);
-      var t0 = performance.now(), from = k, D = to ? 560 : 460;
-      (function anim(now) {
-        var u = Math.min(1, (now - t0) / D);
-        var e = to
-          ? 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2)  /* easeOutBack */
-          : 1 - Math.pow(1 - u, 3);                                            /* easeOutCubic */
-        paint(from + (to - from) * e);
-        if (u < 1) raf = requestAnimationFrame(anim);
-        else {
-          raf = 0; paint(to);
-          if (!to) rest();
-        }
-      })(t0);
-    }
-    p.addEventListener('click', function () { unpress(); setPop(!popped) });
-    p.ppSettle = function () { if (popped) setPop(0) };
-  });
-  /* a pointer down away from the fan (or Escape) settles any popped phone */
-  document.addEventListener('pointerdown', function (e) {
-    phs.forEach(function (p) { if (p.ppSettle && !p.contains(e.target)) p.ppSettle() });
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') phs.forEach(function (p) { if (p.ppSettle) p.ppSettle() });
-  });
 })();

@@ -103,3 +103,33 @@ test('motion links preserve navigation and animate hover without CSS transitions
     assert.equal(await link.evaluate(el => getComputedStyle(el).transitionDuration), '0s');
   } finally { await page.close(); }
 });
+
+test('hero phone pop toggles accessibly and settles on Escape or outside press', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'no-preference' });
+  try {
+    await page.goto(url);
+    const phone = page.locator('#hero .ph').nth(1);
+    await phone.evaluate(el => el.click());
+    assert.equal(await phone.getAttribute('aria-pressed'), 'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await phone.getAttribute('aria-pressed'), 'false');
+    await phone.evaluate(el => el.click());
+    assert.equal(await phone.getAttribute('aria-pressed'), 'true');
+    await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+    assert.equal(await phone.getAttribute('aria-pressed'), 'false');
+  } finally { await page.close(); }
+});
+
+test('hero pop has no transform under reduced motion', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  try {
+    await page.goto(url);
+    const phone = page.locator('#hero .ph').nth(1);
+    const restingTransform = await phone.evaluate(el => getComputedStyle(el).transform);
+    await phone.evaluate(el => el.click());
+    assert.equal(await phone.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await phone.evaluate(el => [el.style.getPropertyValue('--pk'), el.style.getPropertyValue('--pz'), el.style.getPropertyValue('--prx')]), ['', '', '']);
+    assert.equal(await phone.evaluate(el => getComputedStyle(el).transform), restingTransform);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  } finally { await page.close(); }
+});
