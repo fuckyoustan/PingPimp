@@ -5,11 +5,11 @@ import { MotionLink, Reveal } from './MotionPrimitives.jsx';
 ---
 <div class="hero" id="hero">
   <div>
-    <Reveal as="h1"><span class="w">Stop</span> <span class="w">blaming</span> <span class="w"><em>lag.</em></span>
+    <Reveal as="h1" client:visible><span class="w">Stop</span> <span class="w">blaming</span> <span class="w"><em>lag.</em></span>
       <span class="tag">{hero.tag}</span>
     </Reveal>
-    <Reveal as="p" class="lead">{hero.lead}</Reveal>
-    <Reveal class="row">
+    <Reveal as="p" className="lead" client:visible>{hero.lead}</Reveal>
+    <Reveal className="row" client:visible>
       <MotionLink class="btn p" href={urls.releases}><span class="ms" aria-hidden="true">download</span>{hero.cta.primary}</MotionLink>
       <MotionLink class="btn t" href={urls.repo}><span class="ms" aria-hidden="true">code</span>{hero.cta.secondary}</MotionLink>
     </Reveal>
@@ -38,7 +38,7 @@ import { MotionLink, Reveal } from './MotionPrimitives.jsx';
    one CSS transform chain so layout, parallax and pop compose together. */
 .stage{position:relative;height:min(640px,78vh);display:grid;place-items:center}
 @supports (height:1svh){.stage{height:min(640px,78svh)}}
- /* the fan wrapper: main.js measures the real fan extent and scales it
+ /* the fan wrapper: HeroMotion measures the real fan extent and scales it
    (var --fs) so the wide spread always fits the window on mid-size
    screens. The perspective lives here (flat context) so the phones'
    tilt and pop transforms keep their 3D look while hit-testing and

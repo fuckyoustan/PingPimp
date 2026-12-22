@@ -252,6 +252,17 @@ test('hero phone pop toggles accessibly and settles on Escape or outside press',
   } finally { await page.close(); }
 });
 
+test('hero headline, description, and download links become visible after hydration', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url);
+    await page.waitForFunction(() => [...document.querySelectorAll('#hero [data-motion-reveal]')].every(el => Number.parseFloat(getComputedStyle(el).opacity) > .999), { timeout: 5000 });
+    assert.ok(Number(await page.locator('#hero h1').evaluate(el => getComputedStyle(el).opacity)) > .999);
+    assert.ok(Number(await page.locator('#hero .lead').evaluate(el => getComputedStyle(el).opacity)) > .999);
+    assert.equal(await page.locator('#hero .row a').count(), 2);
+  } finally { await page.close(); }
+});
+
 test('hero pop has no transform under reduced motion', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   try {

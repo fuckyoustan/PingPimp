@@ -77,7 +77,7 @@ code{font:14px var(--mono);background:var(--bg);padding:2px 8px;border-radius:8p
 .btn.t{background:var(--soft);color:var(--on-soft)}
 .btn.s{height:44px;padding:0 20px;font-size:14px}
 .btn.w{background:var(--on-accent);color:var(--accent)}
-.ibtn{width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:var(--text);display:grid;place-items:center;transition:border-radius .35s var(--spatial),background-color .2s,opacity .2s}
+.ibtn{width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:var(--text);display:grid;place-items:center}
 .ibtn:hover:not(:disabled){background:var(--surface);border-radius:16px}
 .ibtn.tn{background:var(--soft);color:var(--on-soft)}
 .ibtn.tn:hover:not(:disabled){background:var(--soft);border-radius:16px}
