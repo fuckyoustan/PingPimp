@@ -1,15 +1,16 @@
 ---
 import { specs } from '../data/site.js';
+import { Stagger } from './MotionPrimitives.jsx';
 ---
-<div class="specs">
+<Stagger client:visible><div class="specs">
   {specs.map((s, i) => (
-    <div class="spec rv" style={`--i:${i}`}>
+    <div class="spec" data-stagger-item>
       <small>{s.small}</small>
       <strong>{s.strong}</strong>
       <span>{s.span}</span>
     </div>
   ))}
-</div>
+</div></Stagger>
 
 <style>
 /* spec row: 4 facts, divided by a 2px border, no cards */

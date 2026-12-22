@@ -68,14 +68,10 @@ code{font:14px var(--mono);background:var(--bg);padding:2px 8px;border-radius:8p
   .lead{font-size:16px;line-height:24px}
 }
 
-/* reveal on scroll (class .js is set on <html> by the inline head script) */
-.js .rv{opacity:0;transform:translateY(32px);transition:opacity .5s var(--effects),transform .7s var(--spatial);transition-delay:calc(var(--i,0)*70ms)}
-.js .rv.in{opacity:1;transform:none}
-
 /* buttons: pill at rest, squarer on hover and press (M3E shape morph) */
-.btn{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 28px;border-radius:999px;border:0;font:700 16px var(--font);text-decoration:none;transition:border-radius .35s var(--spatial),transform .35s var(--spatial),background-color .2s}
+.btn{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 28px;border-radius:28px;border:0;font:700 16px var(--font);text-decoration:none}
 .btn:hover{border-radius:20px}
-.btn:active{border-radius:12px;transform:scale(.96)}
+.btn:active{border-radius:12px}
 .btn.p{background:var(--accent);color:var(--on-accent)}
 .btn.t{background:var(--soft);color:var(--on-soft)}
 .btn.s{height:44px;padding:0 20px;font-size:14px}
@@ -89,5 +85,5 @@ code{font:14px var(--mono);background:var(--bg);padding:2px 8px;border-radius:8p
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}
-  .js .rv,.js .hero h1 .w{opacity:1;transform:none}
+  .js [data-motion-reveal],.js [data-stagger-item],.js .hero h1 .w{opacity:1;transform:none}
 }

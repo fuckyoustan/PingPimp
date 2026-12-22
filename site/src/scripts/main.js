@@ -39,10 +39,6 @@
   /* reveal on scroll */
   var hero = document.getElementById('hero');
   requestAnimationFrame(function () { hero.classList.add('in') });
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }) }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
-    document.querySelectorAll('.rv').forEach(function (el) { io.observe(el) });
-  } else { document.querySelectorAll('.rv').forEach(function (el) { el.classList.add('in') }) }
 
   /* scroll + hero: one lerp engine. The header surface flips instantly,
      while the hero parallax, the pointer tilt and the stacking-panel
@@ -124,15 +120,6 @@
     stage.addEventListener('pointerleave', function () { tg.px = 0; tg.py = 0; kick() });
   }
   apply();
-
-  /* magnetic primary button */
-  if (!rm && fine) {
-    document.querySelectorAll('.mag').forEach(function (b) {
-      b.addEventListener('pointermove', function (e) { var r = b.getBoundingClientRect();
-        b.style.transform = 'translate(' + (((e.clientX - r.left) / r.width - .5) * 10).toFixed(1) + 'px,' + (((e.clientY - r.top) / r.height - .5) * 8).toFixed(1) + 'px)' });
-      b.addEventListener('pointerleave', function () { b.style.transform = '' });
-    });
-  }
 
   /* M3 multi-browse carousel: large items, one medium, one small, 8px gaps, 28px corners.
      Hero layout (large + small) on narrow screens. Items clip instead of scaling. */

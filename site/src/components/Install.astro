@@ -1,18 +1,19 @@
 ---
 import { steps } from '../data/site.js';
+import { Reveal, Stagger } from './MotionPrimitives.jsx';
 ---
 <section id="install" aria-labelledby="h-install">
   <div class="wrap">
-    <h2 id="h-install" class="rv">Three steps to a lower ping.</h2>
-    <ol class="steps">
+    <Reveal client:visible><h2 id="h-install">Three steps to a lower ping.</h2></Reveal>
+    <Stagger client:visible><ol class="steps">
       {steps.map((s, i) => (
-        <li class="rv" style={`--i:${i}`}>
+        <li data-stagger-item>
           <b>{s.title}</b>
           <span><Fragment set:html={s.body} /></span>
         </li>
       ))}
-    </ol>
-    <p class="need rv"><span class="ms" aria-hidden="true">lock_open</span><span>PingPimp needs a rooted device. Tweaks back up the values they change and restore them when you switch them off.</span></p>
+    </ol></Stagger>
+    <p class="need"><span class="ms" aria-hidden="true">lock_open</span><span>PingPimp needs a rooted device. Tweaks back up the values they change and restore them when you switch them off.</span></p>
   </div>
 </section>
 

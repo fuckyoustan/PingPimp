@@ -46,14 +46,60 @@ test('mobile screenshot viewer control has an accessible name', async () => {
   } finally { await page.close(); }
 });
 
-test('the React motion island hydrates without browser console errors', async () => {
+test('Framer Motion section island hydrates without browser console errors', async () => {
   const page = await browser.newPage();
   const errors = [];
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('pageerror', error => errors.push(error.message));
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
-    await page.locator('[data-motion-smoke="hydrated"]').waitFor({ state: 'attached' });
+    await page.locator('#h-install').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const island = document.querySelector('#install astro-island[component-export="Reveal"]');
+      return island && !island.hasAttribute('ssr');
+    });
     assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
+test('below-fold content stays readable without JavaScript', async () => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.goto(url);
+    for (const selector of ['#h-features', '#h-install', '#h-community', '.spec']) {
+      const element = page.locator(selector).first();
+      assert.equal(await element.isVisible(), true);
+      assert.equal(await element.evaluate(el => getComputedStyle(el).opacity), '1');
+    }
+  } finally { await page.close(); }
+});
+
+test('section fades and grouped facts reveal on scroll with Framer Motion', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'no-preference' });
+  try {
+    await page.goto(url);
+    const reveal = page.locator('#install [data-motion-reveal]');
+    await reveal.waitFor({ state: 'attached', timeout: 5000 });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#install [data-motion-reveal]')).opacity === '0');
+    await reveal.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#install [data-motion-reveal]')).opacity === '1');
+    const group = page.locator('[data-motion-stagger]').first();
+    await group.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => [...document.querySelectorAll('.spec')].every(el => getComputedStyle(el).opacity === '1'));
+  } finally { await page.close(); }
+});
+
+test('motion links preserve navigation and animate hover without CSS transitions', async () => {
+  const page = await browser.newPage({ reducedMotion: 'no-preference' });
+  try {
+    await page.goto(url);
+    const link = page.locator('#community a').first();
+    await link.scrollIntoViewIfNeeded();
+    const href = await link.getAttribute('href');
+    assert.ok(href.startsWith('https://'));
+    assert.ok((await link.innerText()).trim());
+    await link.hover();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#community a')).transform !== 'none');
+    assert.equal(await link.evaluate(el => getComputedStyle(el).transitionDuration), '0s');
   } finally { await page.close(); }
 });
