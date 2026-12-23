@@ -25,7 +25,7 @@ let url;
 
 before(async () => {
   server = await preview({ root: fileURLToPath(new URL('../../', import.meta.url)), logLevel: 'silent', server: { host: '127.0.0.1', port: 0 } });
-  url = `http://127.0.0.1:${server.port}`;
+  url = `http://127.0.0.1:${server.port}/PingPimp/`;
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
 });
 
