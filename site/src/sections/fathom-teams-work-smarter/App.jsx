@@ -96,28 +96,28 @@ export default function App() {
   useLayoutEffect(() => {
     const media = gsap.matchMedia();
     let disposed = false;
-    document.fonts.ready.then(() => {
-      if(disposed) return;
-      media.add('(min-width: 992px)',() => {
-        const cards = [...section.current.querySelectorAll('.stat-column')];
-        const circles = cards.map(card => card.querySelector('.stat-circle'));
-        const trails = cards.map(card => card.querySelector('.stat-trail'));
-        const distances = () => circles.map(circle => trigger.current.getBoundingClientRect().bottom-circle.getBoundingClientRect().bottom);
-        const offsets = distances();
-        cards.forEach((card,i) => {
-          gsap.set(card,{opacity:0});
-          gsap.set(circles[i],{y:offsets[i],opacity:0});
-          gsap.set(trails[i],{scaleY:0,opacity:0,transformOrigin:'center bottom'});
-        });
-        const sequence = gsap.timeline({defaults:{ease:'power3.out'},scrollTrigger:{trigger:trigger.current,start:'top top',end:'+=200%',scrub:1,pin:true,anticipatePin:1,invalidateOnRefresh:true}});
-        cards.forEach((card,i) => {
-          const start = i*.27;
-          sequence.to(card,{opacity:1,duration:.001},start)
-            .to(trails[i],{scaleY:1,opacity:.3,duration:.9},start)
-            .to(circles[i],{y:0,opacity:1,duration:.9},start);
-        });
+    media.add('(min-width: 992px)',() => {
+      const cards = [...section.current.querySelectorAll('.stat-column')];
+      const circles = cards.map(card => card.querySelector('.stat-circle'));
+      const trails = cards.map(card => card.querySelector('.stat-trail'));
+      const distances = () => circles.map(circle => trigger.current.getBoundingClientRect().bottom-circle.getBoundingClientRect().bottom);
+      const offsets = distances();
+      cards.forEach((card,i) => {
+        gsap.set(card,{opacity:0});
+        gsap.set(circles[i],{y:offsets[i],opacity:0});
+        gsap.set(trails[i],{scaleY:0,opacity:0,transformOrigin:'center bottom'});
       });
-      ScrollTrigger.refresh();
+      const sequence = gsap.timeline({defaults:{ease:'power3.out'},scrollTrigger:{trigger:trigger.current,start:'top top',end:'+=200%',scrub:1,pin:true,invalidateOnRefresh:true}});
+      cards.forEach((card,i) => {
+        const start = i*.27;
+        sequence.to(card,{opacity:1,duration:.001},start)
+          .to(trails[i],{scaleY:1,opacity:.3,duration:.9},start)
+          .to(circles[i],{y:0,opacity:1,duration:.9},start);
+      });
+    });
+    ScrollTrigger.refresh();
+    document.fonts.ready.then(() => {
+      if(!disposed) ScrollTrigger.refresh();
     });
     return () => {disposed=true;media.revert();};
   },[]);

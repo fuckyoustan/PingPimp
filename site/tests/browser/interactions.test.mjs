@@ -83,8 +83,11 @@ test('offscreen ambient animations pause and resume when the hero returns', asyn
     await page.waitForTimeout(400);
     const second = await page.locator('.ai-notetaking-hero-root .stars canvas').first().evaluate(canvas => canvas.style.transform);
     assert.equal(second, first, 'hero starfield kept animating offscreen');
-    await page.evaluate(() => scrollTo(0, 0));
-    await page.waitForTimeout(500);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForFunction(previous => {
+      const canvas = document.querySelector('.ai-notetaking-hero-root .stars canvas');
+      return canvas && canvas.style.transform !== previous;
+    }, second);
     const resumed = await page.locator('.ai-notetaking-hero-root .stars canvas').first().evaluate(canvas => canvas.style.transform);
     assert.notEqual(resumed, second, 'hero starfield did not resume when visible');
   } finally { await page.close(); }
@@ -111,6 +114,61 @@ test('community caption keeps spaces between every word', async () => {
     assert.equal(await caption.getAttribute('aria-label'), 'Win the match, then tell us.');
     const wordSpacing = await caption.locator('.word').evaluateAll(words => words.map(word => word.textContent.endsWith(' ')));
     assert.deepEqual(wordSpacing, [true, true, true, true, true, false]);
+  } finally { await page.close(); }
+});
+
+test('teams statistics prepare before delayed web fonts finish', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.route('**/assets.21st.dev/**', async route => {
+      await new Promise(resolve => setTimeout(resolve, 2500));
+      await route.continue().catch(() => {});
+    });
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.fathom-teams-work-smarter-root .scroll-stage');
+    await page.waitForFunction(() => document.fonts.status === 'loading');
+    const state = await page.locator('.fathom-teams-work-smarter-root .stat-column').first().evaluate(element => ({
+      opacity: getComputedStyle(element).opacity,
+      pinned: Boolean(element.closest('.pin-spacer')),
+    }));
+    assert.equal(state.opacity, '0');
+    assert.equal(state.pinned, true);
+  } finally { await page.close(); }
+});
+
+test('teams scroll pin waits for its start during fast scrolling', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.fathom-teams-work-smarter-root .scroll-stage');
+    const start = await page.evaluate(() => {
+      const stage = document.querySelector('.fathom-teams-work-smarter-root .scroll-stage');
+      return stage.getBoundingClientRect().top + scrollY;
+    });
+    await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), start - 650);
+    await page.waitForTimeout(100);
+    await page.evaluate(() => {
+      window.__pinSamples = [];
+      window.__samplePin = true;
+      const sample = () => {
+        if (!window.__samplePin) return;
+        const stage = document.querySelector('.fathom-teams-work-smarter-root .scroll-stage');
+        window.__pinSamples.push({ scrollY, position: getComputedStyle(stage).position });
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    for (let step = 0; step < 4; step++) {
+      await page.mouse.wheel(0, 200);
+      await page.waitForTimeout(20);
+    }
+    await page.waitForTimeout(100);
+    const samples = await page.evaluate(() => {
+      window.__samplePin = false;
+      return window.__pinSamples;
+    });
+    const early = samples.find(sample => sample.scrollY < start - 20 && sample.position === 'fixed');
+    assert.equal(early, undefined, `teams stage pinned early: ${JSON.stringify(early)}`);
   } finally { await page.close(); }
 });
 
