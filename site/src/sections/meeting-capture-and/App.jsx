@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {drawStar, visibilityLoop} from '../../lib/ambient.js';
 
 const slides = [
   {image:'img/s2.webp', text:<>Presets you can read,<br/><strong>TCP you can change.</strong></>},
@@ -13,7 +14,7 @@ function Stars({section}) {
   const canvases=useRef([]);
   useEffect(()=>{
     const wrap=section.current;
-    let width=wrap.clientWidth, frame, started=performance.now(), pointer=null;
+    let width=wrap.clientWidth, started=performance.now(), pointer=null;
     const offsets=[{x:0,y:0},{x:0,y:0},{x:0,y:0}];
     const layers=[{count:120,min:.6,max:1.4},{count:90,min:.8,max:1.8},{count:60,min:1,max:2.2}];
     let seed=23123;
@@ -24,8 +25,7 @@ function Stars({section}) {
       canvases.current.forEach((canvas,i)=>{
         canvas.width=width;canvas.height=4003;
         const ctx=canvas.getContext('2d');
-        ctx.shadowBlur=8;ctx.shadowColor='rgba(190,230,255,.35)';
-        stars[i].forEach(s=>{ctx.beginPath();ctx.arc(s.x*width,s.y*4003,s.r,0,Math.PI*2);ctx.fillStyle=s.blue?'#bfe8ff':'rgba(250,245,245,.45)';ctx.fill()});
+        stars[i].forEach(s=>drawStar(ctx,s.x*width,s.y*4003,s.r,s.blue?'#bfe8ff':'rgba(250,245,245,.45)'));
       });
     }
     paint();
@@ -49,10 +49,9 @@ function Stars({section}) {
           c.style.transform=`translate3d(${offsets[i].x}px,${offsets[i].y}px,0)`;
         });
       }else canvases.current.forEach(c=>c.style.transform='none');
-      frame=requestAnimationFrame(animate);
     }
-    frame=requestAnimationFrame(animate);wrap.addEventListener('pointermove',onMove);
-    return()=>{cancelAnimationFrame(frame);resize.disconnect();wrap.removeEventListener('pointermove',onMove)};
+    const stopLoop=visibilityLoop(wrap,animate);wrap.addEventListener('pointermove',onMove);
+    return()=>{stopLoop();resize.disconnect();wrap.removeEventListener('pointermove',onMove)};
   },[]);
   return <div className="stars" aria-hidden="true">{[0,1,2].map(i=><canvas key={i} ref={e=>canvases.current[i]=e}/>)}</div>;
 }
@@ -77,9 +76,9 @@ export default function App(){
     measure();const ro=new ResizeObserver(measure);ro.observe(section.current);return()=>ro.disconnect();
   },[]);
   const go=i=>setActive(Math.max(0,Math.min(3,i)));
-  function down(e){if(e.button!==0)return;drag.current={x:e.clientX,time:performance.now()};setDragging(true);e.currentTarget.setPointerCapture(e.pointerId);}
-  function move(e){if(!drag.current)return;let d=e.clientX-drag.current.x;if((active===0&&d>0)||(active===3&&d<0))d=Math.sign(d)*Math.pow(Math.abs(d),.85);setDelta(d);}
-  function up(){if(!drag.current)return;const duration=performance.now()-drag.current.time;if(Math.abs(delta)>(duration<300?5:layout.slide*.5))go(active+(delta<0?1:-1));drag.current=null;setDelta(0);setDragging(false);}
+  function down(e){if(e.button!==0)return;drag.current={x:e.clientX,time:performance.now(),delta:0};setDragging(true);e.currentTarget.setPointerCapture(e.pointerId);}
+  function move(e){if(!drag.current)return;let d=e.clientX-drag.current.x;if((active===0&&d>0)||(active===3&&d<0))d=Math.sign(d)*Math.pow(Math.abs(d),.85);drag.current.delta=d;setDelta(d);}
+  function up(e){if(!drag.current)return;const {time,delta:currentDelta}=drag.current;const duration=performance.now()-time;const threshold=duration<300?Math.max(12,layout.slide*.05):Math.max(40,layout.slide*.18);if(Math.abs(currentDelta)>threshold)go(active+(currentDelta<0?1:-1));if(e?.pointerId!=null&&e.currentTarget.hasPointerCapture?.(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);drag.current=null;setDelta(0);setDragging(false);}
   return <div><section id="features" className="meeting-capture" ref={section} aria-label="Four jobs, one app">
     <div className="blue-glow"/><Stars section={section}/>
     <div className={`carousel ${dragging?'dragging':''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>

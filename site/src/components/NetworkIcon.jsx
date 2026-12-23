@@ -8,7 +8,7 @@ const shapes = {
   tuning: <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#111318"/><circle cx="15" cy="12" r="2" fill="#111318"/><circle cx="8" cy="18" r="2" fill="#111318"/></>,
   auto: <><path d="M4 12h4l2.2-6 3.6 12L16 12h4"/><circle cx="12" cy="12" r="9"/></>,
   saving: <><path d="M5 3h12l3 3v15H4V4a1 1 0 0 1 1-1Z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></>,
-  merge: <><path d="M5 4v4a4 4 0 0 0 4 4h6a4 4 0 0 1 4 4v4M5 20v-4a4 4 0 0 1 4-4M15 4h4M16 2l3 2-3 2M16 18l3 2-3 2"/></>,
+  merge: <><path d="M4 5h3a5 5 0 0 1 5 5v2M4 19h3a5 5 0 0 0 5-5v-2M12 12h8M17 9l3 3-3 3"/></>,
   speed: <><path d="M4 17a9 9 0 1 1 16 0"/><path d="m12 14 4-5M6 17h12"/><circle cx="12" cy="14" r="1" fill="currentColor" stroke="none"/></>,
   pause: <><circle cx="12" cy="12" r="9"/><path d="M9 8v8m6-8v8" strokeWidth="2.5"/></>,
   boot: <><path d="M12 3v9m-5.5-5.5a8 8 0 1 0 11 0"/><path d="M18 4h3v3"/></>,

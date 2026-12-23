@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { drawStar, visibilityLoop } from '../../lib/ambient.js';
 import './style.css';
 
 // The source star field covers a larger page wrapper. This component renders
@@ -9,7 +10,7 @@ function Stars({ section }) {
     const el = canvas.current;
     const host = section.current;
     const ctx = el.getContext('2d');
-    let frame, width, height, start = performance.now(), pointer = false;
+    let width, height, start = performance.now(), pointer = false;
     let position = { x: 0, y: 0 }, target = { x: 0, y: 0 };
     let moveStart = 0, from = { x: 0, y: 0 };
     let seed = 4832;
@@ -45,16 +46,11 @@ function Stars({ section }) {
         }
       } else position = { x: 0, y: 0 };
       for (const s of stars) {
-        ctx.beginPath();
-        ctx.shadowBlur = 8; ctx.shadowColor = 'rgba(190,230,255,.35)';
-        ctx.fillStyle = s.blue ? '#bfe8ff' : 'rgba(250,245,245,.45)';
-        ctx.arc(s.u * width + position.x * s.depth, s.v * height + position.y * s.depth, s.radius, 0, Math.PI * 2);
-        ctx.fill();
+        drawStar(ctx, s.u * width + position.x * s.depth, s.v * height + position.y * s.depth, s.radius, s.blue ? '#bfe8ff' : 'rgba(250,245,245,.45)');
       }
-      frame = requestAnimationFrame(draw);
     }
-    frame = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); host.removeEventListener('pointermove', move); };
+    const stopLoop = visibilityLoop(host, draw);
+    return () => { stopLoop(); observer.disconnect(); host.removeEventListener('pointermove', move); };
   }, [section]);
   return <canvas className="stars" ref={canvas} aria-hidden="true" />;
 }

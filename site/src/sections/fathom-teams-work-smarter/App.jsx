@@ -1,7 +1,7 @@
 import {useEffect, useLayoutEffect, useRef} from 'react';
 import gsap from 'gsap';
 import {ScrollTrigger} from 'gsap/ScrollTrigger';
-import Lenis from '@studio-freight/lenis';
+import {observeVisibility} from '../../lib/ambient.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -19,7 +19,7 @@ function PointerGrid({sectionRef}) {
     const canvas = canvasRef.current;
     const context = canvas.getContext('2d');
     const cells = new Map();
-    let width, height, gradient, frame, active = false, lastCell = '', point = null;
+    let width, height, gradient, frame = 0, active = false, lastCell = '', point = null, visible = true, idleTimer;
     const resize = () => {
       width = section.clientWidth;
       height = section.clientHeight;
@@ -38,12 +38,15 @@ function PointerGrid({sectionRef}) {
       const bounds = section.getBoundingClientRect();
       point = {x:event.clientX-bounds.left,y:event.clientY-bounds.top};
       active = true;
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {active = false;}, 180);
+      start();
     };
-    const leave = () => {active = false;};
+    const leave = () => {active = false; clearTimeout(idleTimer);};
     section.addEventListener('mousemove',move);
     section.addEventListener('mouseleave',leave);
     const draw = () => {
-      frame = requestAnimationFrame(draw);
+      frame = 0;
       context.clearRect(0,0,width,height);
       if (active && point && width >= 992) {
         const column = Math.floor(point.x/80), row = Math.floor(point.y/80);
@@ -66,9 +69,23 @@ function PointerGrid({sectionRef}) {
         context.strokeRect(cell.x,cell.y,80,80);
       });
       context.globalAlpha=1;
+      if (visible && (active || cells.size > 0)) frame = requestAnimationFrame(draw);
     };
-    resize();draw();
-    return () => {cancelAnimationFrame(frame);observer.disconnect();section.removeEventListener('mousemove',move);section.removeEventListener('mouseleave',leave);};
+    const start = () => {
+      if (visible && !frame && (active || cells.size > 0)) frame = requestAnimationFrame(draw);
+    };
+    const disconnect = observeVisibility(section, value => {
+      visible = value;
+      if (value) {
+        draw();
+        start();
+      } else if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    });
+    resize();
+    return () => {if (frame) cancelAnimationFrame(frame);clearTimeout(idleTimer);disconnect();observer.disconnect();section.removeEventListener('mousemove',move);section.removeEventListener('mouseleave',leave);};
   },[sectionRef]);
   return <canvas className="pointer-grid" ref={canvasRef} aria-hidden="true"/>;
 }
@@ -82,10 +99,6 @@ export default function App() {
     document.fonts.ready.then(() => {
       if(disposed) return;
       media.add('(min-width: 992px)',() => {
-        const lenis = new Lenis();
-        let frame;
-        const tick = time => {lenis.raf(time); frame=requestAnimationFrame(tick);};
-        frame=requestAnimationFrame(tick);
         const cards = [...section.current.querySelectorAll('.stat-column')];
         const circles = cards.map(card => card.querySelector('.stat-circle'));
         const trails = cards.map(card => card.querySelector('.stat-trail'));
@@ -103,7 +116,6 @@ export default function App() {
             .to(trails[i],{scaleY:1,opacity:.3,duration:.9},start)
             .to(circles[i],{y:0,opacity:1,duration:.9},start);
         });
-        return () => {cancelAnimationFrame(frame);lenis.destroy();};
       });
       ScrollTrigger.refresh();
     });

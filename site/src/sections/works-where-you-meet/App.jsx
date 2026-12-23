@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import NetworkIcon from '../../components/NetworkIcon.jsx';
+import {drawStar,visibilityLoop} from '../../lib/ambient.js';
 
 const apps = [
   {name:'Wi-Fi', icon:'wifi', x:321.296875,y:268.59375,h:40.875, line:[503.85,290.29,674.25,352.31]},
@@ -14,15 +15,13 @@ function Stars({section}) {
   const layers=useRef([]);
   useEffect(()=>{
     const wrap=section.current;
-    let motion=null,frame,offset={x:0,y:0},from={x:0,y:0},target={x:0,y:0},pointerUsed=false;
+    let motion=null,offset={x:0,y:0},from={x:0,y:0},target={x:0,y:0},pointerUsed=false;
     const started=performance.now();
     const stars=[120,90,60].map((count,i)=>Array.from({length:count},()=>({u:Math.random(),v:Math.random(),r:[.6,.8,1][i]+Math.random()*[.8,1,1.2][i],blue:Math.random()>.8})));
     const draw=()=>layers.current.forEach((cv,i)=>{
       cv.width=wrap.clientWidth;cv.height=wrap.clientHeight;
       const ctx=cv.getContext('2d');
-      ctx.shadowBlur=8;ctx.shadowColor='rgba(190,230,255,.35)';
-      stars[i].forEach(s=>{ctx.beginPath();ctx.arc(s.u*cv.width,s.v*cv.height,s.r,0,Math.PI*2);ctx.fillStyle=s.blue?'#bfe8ff':'rgba(250,245,245,.45)';ctx.fill()});
-      ctx.shadowBlur=0;
+      stars[i].forEach(s=>drawStar(ctx,s.u*cv.width,s.v*cv.height,s.r,s.blue?'#bfe8ff':'rgba(250,245,245,.45)'));
       for(let n=0;n<Math.max(4,Math.floor(stars[i].length*.05));n++){
         const x=Math.random()*cv.width,y=Math.random()*cv.height,r=(.6+Math.random()*1.7)*2.2;
         const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.6)');g.addColorStop(.5,'rgba(160,220,255,.35)');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
@@ -41,9 +40,9 @@ function Stars({section}) {
         else if(motion!==null){const t=Math.min(1,(now-motion)/600),ease=1-(1-t)**2;offset={x:from.x+(target.x-from.x)*ease,y:from.y+(target.y-from.y)*ease};}
         layers.current.forEach((cv,i)=>cv.style.transform=`translate3d(${offset.x*(i+1)}px,${offset.y*(i+1)}px,0)`);
       }else layers.current.forEach(cv=>cv.style.transform='none');
-      frame=requestAnimationFrame(tick);
-    };frame=requestAnimationFrame(tick);
-    return()=>{ro.disconnect();cancelAnimationFrame(frame);wrap.removeEventListener('pointermove',move)};
+    };
+    const stopLoop=visibilityLoop(wrap,tick);
+    return()=>{stopLoop();ro.disconnect();wrap.removeEventListener('pointermove',move)};
   },[section]);
   return <div className="stars" aria-hidden="true">{[0,1,2].map(i=><canvas key={i} ref={e=>layers.current[i]=e}/>)}</div>;
 }

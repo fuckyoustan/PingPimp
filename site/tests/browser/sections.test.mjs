@@ -167,7 +167,7 @@ test('marquee uses decorative rocket marks and product screenshots keep their pr
 
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      const screenshots = page.locator('#features .slide img, #install .circle img, #install .mobile-art, .make-your-team-unstoppable-root .overview, #faq .card-art');
+      const screenshots = page.locator('#features .slide img, #install .circle img, #install .mobile-art, #faq .card-art');
       const info = await screenshots.evaluateAll(images => images.map(image => {
         const box = image.getBoundingClientRect();
         return {loaded: image.complete && image.naturalWidth > 0, width: box.width, height: box.height, fit: getComputedStyle(image).objectFit};
@@ -175,9 +175,97 @@ test('marquee uses decorative rocket marks and product screenshots keep their pr
       assert.ok(info.length > 0, `no product screenshots found at ${width}px`);
       assert.ok(info.every(image => image.loaded && image.width > 0 && image.height > 0), `product screenshot failed to render at ${width}px: ${JSON.stringify(info)}`);
       assert.equal(await page.locator('#install .circle img').first().evaluate(image => getComputedStyle(image).objectFit), 'contain');
-      assert.equal(await page.locator('.make-your-team-unstoppable-root .overview').evaluate(image => getComputedStyle(image).objectFit), 'contain');
       assert.equal(await page.locator('#faq .card-art').first().evaluate(image => getComputedStyle(image).objectFit), 'contain');
     }
+  } finally {
+    await page.close();
+  }
+});
+
+test('footer download label fits inside its button at every layout width', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(url, { waitUntil: 'networkidle' });
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bounds = await page.locator('.footer-root .try-button').evaluate(button => {
+        const label = button.querySelector('.button-text').getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        return {labelLeft: label.left, labelRight: label.right, buttonLeft: box.left, buttonRight: box.right};
+      });
+      assert.ok(bounds.labelLeft >= bounds.buttonLeft && bounds.labelRight <= bounds.buttonRight, `footer label overflows at ${width}px: ${JSON.stringify(bounds)}`);
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test('FAQ screenshot sits inside its Android frame like other mockups', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(url, { waitUntil: 'networkidle' });
+    const bounds = await page.locator('#faq .card-device').first().evaluate(frame => {
+      const art = frame.querySelector('.card-art').getBoundingClientRect();
+      const box = frame.getBoundingClientRect();
+      return {
+        artLeft: art.left, artRight: art.right, artWidth: art.width,
+        frameLeft: box.left, frameRight: box.right, frameWidth: box.width,
+        transform: getComputedStyle(frame.querySelector('.card-art')).transform,
+      };
+    });
+    assert.ok(bounds.artLeft >= bounds.frameLeft && bounds.artRight <= bounds.frameRight, `FAQ screenshot escapes frame: ${JSON.stringify(bounds)}`);
+    assert.ok(Math.abs((bounds.artLeft + bounds.artRight) / 2 - (bounds.frameLeft + bounds.frameRight) / 2) < 2, `FAQ screenshot is off-center: ${JSON.stringify(bounds)}`);
+  } finally {
+    await page.close();
+  }
+});
+
+test('install screens show active screenshots without the gradient box', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(url, { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('#install .gradient').count(), 0);
+    const desktop = await page.locator('#install .install-frame.visible img').evaluate(image => ({
+      opacity: Number(getComputedStyle(image).opacity),
+      width: image.getBoundingClientRect().width,
+      height: image.getBoundingClientRect().height,
+    }));
+    assert.ok(desktop.opacity > 0.9 && desktop.width > 0 && desktop.height > 0, `active install screenshot is hidden: ${JSON.stringify(desktop)}`);
+    await page.setViewportSize({ width: 390, height: 900 });
+    const mobile = await page.locator('#install .mobile-frame .mobile-art').first().evaluate(image => ({
+      opacity: Number(getComputedStyle(image).opacity),
+      width: image.getBoundingClientRect().width,
+      height: image.getBoundingClientRect().height,
+    }));
+    assert.ok(mobile.opacity > 0.9 && mobile.width > 0 && mobile.height > 0, `mobile install screenshot is hidden: ${JSON.stringify(mobile)}`);
+  } finally {
+    await page.close();
+  }
+});
+
+test('merge feature uses a valid merge icon', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.getByRole('tab', { name: 'Merge' }).click();
+    await page.waitForFunction(() => document.querySelector('#tab-Merge')?.getAttribute('aria-selected') === 'true');
+    const path = await page.locator('.plans-section .feature').filter({ hasText: 'Joins Wi-Fi' }).locator('svg[data-icon="merge"] path').getAttribute('d');
+    assert.equal(path, 'M4 5h3a5 5 0 0 1 5 5v2M4 19h3a5 5 0 0 0 5-5v-2M12 12h8M17 9l3 3-3 3');
+  } finally {
+    await page.close();
+  }
+});
+
+test('tuning section starts at presets without the removed intro or overview screenshot', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(url, { waitUntil: 'networkidle' });
+    const section = page.locator('.make-your-team-unstoppable-root');
+    assert.equal(await section.locator('.overview').count(), 0);
+    assert.equal(await section.getByText('Network tuning with control').count(), 0);
+    assert.equal(await section.getByText('Tweak your network. Keep control.').count(), 0);
+    assert.match(await section.locator('.passage').first().getAttribute('aria-label'), /^Choose a ready-made preset/);
+    assert.equal(await section.locator('.scroll-story').count(), 1);
   } finally {
     await page.close();
   }
@@ -192,7 +280,6 @@ test('PingPimp screenshots use consistent Android frames and network features us
       '#features .slide img',
       '#install .circle img',
       '#install .mobile-art',
-      '.make-your-team-unstoppable-root .overview',
       '#faq .card-art',
     ];
     for (const selector of screenshotSelectors) {

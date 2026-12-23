@@ -45,6 +45,51 @@ test('meeting features carousel advances with its accessible next control', asyn
   } finally { await page.close(); }
 });
 
+test('meeting features carousel can be dragged without using its controls', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' });
+  try {
+    await page.goto(url, { waitUntil: 'networkidle' });
+    const carousel = page.locator('#features .carousel');
+    await carousel.scrollIntoViewIfNeeded();
+    const box = await carousel.boundingBox();
+    const y = box.y + Math.min(220, box.height / 2);
+    const startX = box.x + box.width * 0.72;
+    await page.mouse.move(startX, y);
+    await page.mouse.down();
+    await page.mouse.move(startX - 120, y, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('#features [aria-current="true"]')?.getAttribute('aria-label') === 'Go to slide 2');
+    assert.equal(await page.locator('#features [aria-current="true"]').getAttribute('aria-label'), 'Go to slide 2');
+
+    await page.mouse.move(startX, y);
+    await page.mouse.down();
+    await page.mouse.move(startX - 20, y, { steps: 2 });
+    await page.waitForTimeout(350);
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('#features [aria-current="true"]')?.getAttribute('aria-label') === 'Go to slide 2');
+    assert.equal(await page.locator('#features [aria-current="true"]').getAttribute('aria-label'), 'Go to slide 2');
+  } finally { await page.close(); }
+});
+
+test('offscreen ambient animations pause and resume when the hero returns', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.ai-notetaking-hero-root .stars canvas');
+    await page.waitForTimeout(300);
+    await page.locator('.footer-root').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    const first = await page.locator('.ai-notetaking-hero-root .stars canvas').first().evaluate(canvas => canvas.style.transform);
+    await page.waitForTimeout(400);
+    const second = await page.locator('.ai-notetaking-hero-root .stars canvas').first().evaluate(canvas => canvas.style.transform);
+    assert.equal(second, first, 'hero starfield kept animating offscreen');
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(500);
+    const resumed = await page.locator('.ai-notetaking-hero-root .stars canvas').first().evaluate(canvas => canvas.style.transform);
+    assert.notEqual(resumed, second, 'hero starfield did not resume when visible');
+  } finally { await page.close(); }
+});
+
 test('PingPimp feature tabs update the accessible tab panel', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
   try {
