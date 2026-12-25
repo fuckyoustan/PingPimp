@@ -3,13 +3,10 @@ use std::io;
 use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::unix::{fs::MetadataExt, net::UnixStream};
 use std::path::Path;
-use std::process::Command;
 
 fn output(cmd: &str, args: &[&str]) -> Option<String> {
-    let out = Command::new(cmd).args(args).output().ok()?;
-    out.status
-        .success()
-        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+    let (exit, out) = crate::daemon::execute(Path::new(cmd), args);
+    (exit == 0).then_some(out)
 }
 
 fn installed(user: &str, uid: u32) -> Option<()> {
@@ -17,8 +14,6 @@ fn installed(user: &str, uid: u32) -> Option<()> {
         "/system/bin/pm",
         &["list", "packages", "-U", "--user", user, "org.pingpimp"],
     )?;
-    let expected = format!("package:org.pingpimp uid:{uid}");
-    info.lines().any(|l| l.trim() == expected).then_some(())?;
     let apk = output("/system/bin/pm", &["path", "--user", user, "org.pingpimp"])?;
     let path = apk.strip_prefix("package:")?;
     if !path.starts_with("/data/app/") || !path.ends_with("/base.apk") || path.contains('\n') {
@@ -26,7 +21,7 @@ fn installed(user: &str, uid: u32) -> Option<()> {
     }
     let pin = fs::read_to_string("/data/adb/modules/pingtweakd/apk.sha256").ok()?;
     let hash = output("/system/bin/sha256sum", &[path])?;
-    (pin.trim().len() == 64 && hash.split_whitespace().next()? == pin.trim()).then_some(())
+    crate::daemon::identity(uid, &info, pin.trim(), hash.split_whitespace().next()?).then_some(())
 }
 
 pub fn connect(path: &Path) -> io::Result<File> {

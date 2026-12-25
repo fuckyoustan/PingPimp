@@ -7,6 +7,8 @@ mod backup;
 mod observe;
 #[path = "daemon/policy.rs"]
 mod policy;
+#[path = "daemon/protocol.rs"]
+mod protocol;
 use std::io::{BufRead, Read};
 
 fn frame(reader: &mut impl BufRead) -> io::Result<String> {
@@ -21,7 +23,7 @@ fn frame(reader: &mut impl BufRead) -> io::Result<String> {
 fn hello(line: &str) -> bool {
     let mut fields = line.splitn(4, ' ');
     fields.next() == Some("HELLO")
-        && fields.next() == Some("2")
+        && fields.next() == Some("3")
         && fields.next().is_some_and(|v| !v.is_empty())
         && fields
             .next()
@@ -57,7 +59,7 @@ fn parse_cmd(line: &str) -> Option<Cmd> {
         "settings" | "restore-dns" => 2..=3,
         "firewall" => 3..=3,
         "wifi" => 2..=2,
-        "policy" | "tuning" => 1..=1,
+        "policy" => 1..=1,
         "fg" | "hwtweak" => 0..=1,
         "nic" | "wifips" | "ifstat" | "wifilink" | "ksoft" | "rtboost" | "irq" | "ipv6opt"
         | "getprop" => 1..=1,
@@ -117,74 +119,68 @@ fn load_settings(path: &Path, boot: &str) -> io::Result<Settings> {
     Ok(s)
 }
 
-#[derive(Clone)]
-struct Config(Object);
-impl Config {
-    fn load(path: &Path) -> io::Result<Self> {
-        let mut cfg=Self(Parser(r#"{"userspace":true,"tcp":false,"ipv6":false,"dns":false,"appfirewall":[],"smartauto":{"interval":30,"saved":false,"tweaks":{}}}"#).object().unwrap());
-        match fs::read_to_string(path) {
-            Ok(data) => cfg.merge(Parser(&data).object().ok_or_else(invalid)?)?,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                persist(path, &Value::Map(cfg.0.clone()).json())?
-            }
-            Err(e) => return Err(e),
-        }
-        Ok(cfg)
-    }
-
-    fn merge(&mut self, changes: Object) -> io::Result<()> {
-        use Value::*;
-        let Some(Map(mut auto)) = self.0.remove("smartauto") else {
-            return Err(invalid());
-        };
-        for (key, value) in changes {
-            match (key.as_str(), &value) {
-                ("userspace" | "tcp" | "ipv6" | "dns" | "res", Bool(_))
-                | ("appfirewall", List(_)) => {
-                    self.0.insert(key, value);
-                }
-                ("smartauto", Bool(_)) => {
-                    auto.insert("saved".into(), value);
-                }
-                ("smartauto", Map(fields)) => auto.extend(fields.clone()),
-                ("tweaks", Map(_)) => {
-                    auto.insert(key, value);
-                }
-                _ => return Err(invalid()),
-            }
-        }
-        if auto.len() != 3
-            || !matches!(auto.get("interval"), Some(Number(1..=3600)))
-            || !matches!(auto.get("saved"), Some(Bool(_)))
-            || !matches!(auto.get("tweaks"), Some(Map(_)))
-        {
-            return Err(invalid());
-        }
-        self.0.insert("smartauto".into(), Map(auto));
-        Ok(())
-    }
-
-    fn update(&mut self, path: &Path, changes: Object) -> io::Result<()> {
-        let mut next = self.clone();
-        next.merge(changes)?;
-        if next.0 != self.0 {
-            persist(path, &Value::Map(next.0.clone()).json())?;
-            *self = next;
-        }
-        Ok(())
-    }
-}
-
 type ResultLine = (i32, String);
 
-fn execute(program: &Path, args: &[&str]) -> ResultLine {
-    match std::process::Command::new(program).args(args).output() {
-        Ok(out) => (
-            out.status.code().unwrap_or(1),
-            String::from_utf8_lossy(&out.stdout).trim_end().into(),
-        ),
-        Err(_) => (127, String::new()),
+pub(crate) fn identity(uid: u32, packages: &str, pin: &str, hash: &str) -> bool {
+    pin.len() == 64
+        && pin.bytes().all(|b| b.is_ascii_hexdigit())
+        && pin == hash
+        && packages
+            .lines()
+            .any(|l| l.trim() == format!("package:org.pingpimp uid:{uid}"))
+}
+
+pub(crate) fn execute(program: &Path, args: &[&str]) -> ResultLine {
+    use std::{
+        process::{Command, Stdio},
+        thread,
+        time::{Duration, Instant},
+    };
+    let Ok(mut child) = Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return (127, String::new());
+    };
+    let stdout = child.stdout.take().unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if stdout.take(2_097_153).read_to_end(&mut bytes).is_ok() && bytes.len() <= 2_097_152 {
+            let _ = tx.send(bytes);
+        }
+    });
+    let deadline = Instant::now()
+        + Duration::from_secs(
+            if matches!(
+                args.first(),
+                Some(&"health" | &"ipv6check" | &"mtu-search" | &"uninstall")
+            ) {
+                30
+            } else {
+                10
+            },
+        );
+    if let Ok(bytes) = rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+        while Instant::now() < deadline {
+            match child.try_wait() {
+                Ok(Some(status)) => {
+                    return (
+                        status.code().unwrap_or(1),
+                        String::from_utf8_lossy(&bytes).trim_end().into(),
+                    )
+                }
+                Ok(None) => thread::sleep(Duration::from_millis(10)),
+                Err(_) => break,
+            }
+        }
     }
+    let _ = child.kill();
+    let _ = child.wait();
+    (124, String::new())
 }
 
 fn firewall(action: &str, kind: &str, uid: &str) -> ResultLine {
@@ -663,11 +659,6 @@ fn restored(verb: &str, result: &ResultLine) -> bool {
     true
 }
 
-fn restore(cfg: &mut Config, path: &Path) -> io::Result<()> {
-    cfg.update(path,Parser(r#"{"smartauto":false,"res":false,"tcp":false,"ipv6":false,"dns":false,"appfirewall":[],"tweaks":{}}"#).object().unwrap())?;
-    undo_actions(path, |_| true)
-}
-
 fn undo_actions(path: &Path, select: impl Fn(&str) -> bool) -> io::Result<()> {
     undo_with(path, select, invoke)
 }
@@ -720,67 +711,6 @@ fn profile(class: &str, foreground: bool, rate: u64, downloading: bool) -> &str 
     } else {
         class
     }
-}
-
-#[derive(Default)]
-struct TuningLease(bool);
-
-impl TuningLease {
-    fn background(&self, resume: bool) -> bool {
-        resume && !self.0
-    }
-    fn update(&mut self, line: &str) {
-        let Some(body) = line
-            .splitn(3, ' ')
-            .nth(2)
-            .filter(|body| body.starts_with("tuning "))
-        else {
-            return;
-        };
-        if let Some(cmd) = parse_cmd(body) {
-            self.0 = cmd.args[0] == "start";
-        }
-    }
-}
-
-fn handle(line: &str, cfg: &mut Config, path: &Path) -> String {
-    let Some((id, body)) = line.strip_prefix("REQ ").and_then(|s| s.split_once(' ')) else {
-        return "RES 0 64 {}".into();
-    };
-    let Ok(id) = id.parse::<u64>() else {
-        return "RES 0 64 {}".into();
-    };
-    let Some(cmd) = parse_cmd(body) else {
-        return format!("RES {id} 127 {{}}");
-    };
-    let (exit, out) = match cmd.verb.as_str() {
-        "tuning" => (
-            if matches!(cmd.args[0].as_str(), "start" | "stop") {
-                0
-            } else {
-                64
-            },
-            String::new(),
-        ),
-        "ping" => {
-            return format!(
-                "RES {id} 0 {{\"version\":\"{}\"}}",
-                env!("CARGO_PKG_VERSION")
-            )
-        }
-        "config" => (
-            cfg.update(path, cmd.set.unwrap()).is_err() as i32,
-            String::new(),
-        ),
-        "status" => return format!("RES {id} 0 {}", Value::Map(cfg.0.clone()).json()),
-        "restore" | "uninstall" => (restore(cfg, path).is_err() as i32, String::new()),
-        verb => tracked(
-            path,
-            verb,
-            &cmd.args.iter().map(String::as_str).collect::<Vec<_>>(),
-        ),
-    };
-    format!("RES {id} {exit} {{\"output\":{}}}", quote(&out))
 }
 
 #[cfg(unix)]
@@ -1077,33 +1007,86 @@ mod tests {
     }
 
     #[test]
-    fn vpn_only_session_keeps_tuning_until_service_claims_it() {
-        let mut owner = TuningLease::default();
-        assert!(owner.background(true));
-        assert!(!owner.background(false));
-        owner.update("REQ 8 softap {}");
-        assert!(owner.background(true));
-        owner.update("REQ 9 tuning {\"args\":[\"start\"]}");
-        assert!(!owner.background(true));
-        owner.update("REQ 10 tuning {\"args\":[\"stop\"]}");
-        assert!(owner.background(true));
+    fn ticks_without_manager_and_slow_peer_does_not_pause_ticks() {
+        for stalled in [false, true] {
+            let (send, recv) = std::sync::mpsc::sync_channel(1);
+            let mut s = protocol::State::open(Path::new("unused"), setup(r#"{"res":true}"#));
+            s.cfg.running = true;
+            let mut ticks = 0;
+            for now in [0, 1, 30000, 60000] {
+                if s.due(now) {
+                    ticks += 1;
+                    s.next = now + 30000;
+                }
+                if stalled {
+                    let _ = send.try_send(s.status());
+                }
+            }
+            drop(recv);
+            assert_eq!(ticks, 3);
+        }
     }
 
     #[test]
-    fn legacy_dns_restore_cannot_create_another_undo_or_change_other_settings() {
-        let path = std::env::temp_dir().join(format!("dns-{}.json", std::process::id()));
-        let mut cfg = Config::load(&path).unwrap();
-        let line = r#"REQ 1 restore-dns {"args":["delete","private_dns_mode"]}"#;
-        let cmd = parse_cmd(line.splitn(3, ' ').last().unwrap()).unwrap();
-        capture(&path, &cmd.verb, &["delete", "private_dns_mode"]).unwrap();
-        assert!(originals(&path).unwrap().is_empty());
-        assert!(handle(
-            &line.replace("private_dns_mode", "netstats_enabled"),
-            &mut cfg,
-            &path
-        )
-        .starts_with("RES 1 64 "));
-        fs::remove_file(path).unwrap();
+    fn remote_is_feature_only_and_paused_reconnect() {
+        use protocol::*;
+        let path = std::env::temp_dir().join(format!("v3-{}.json", std::process::id()));
+        let _ = fs::remove_file(&path);
+        let mut s = State::open(&path, load_settings(&path, "one").unwrap());
+        let original = s.cfg.encode();
+        for cmd in [
+            "tuning",
+            "sysctl-write",
+            "restore-dns",
+            "settings",
+            "firewall",
+            "sh",
+            "daemon",
+            "shutdown",
+            "softap",
+        ] {
+            assert!(dispatch(&format!("REQ 77 {cmd} {{}}"), &mut s).starts_with("RES 77 127 "));
+        }
+        for cmd in [
+            "config {",
+            "apply {\"args\":[]}",
+            "config {\"set\":{\"apps\":{}}}",
+            "diagnostic {\"name\":\"shell\"}",
+        ] {
+            assert!(dispatch(&format!("REQ 77 {cmd}"), &mut s).starts_with("RES 77 64 "));
+        }
+        assert_eq!(original, s.cfg.encode());
+        assert!(dispatch("REQ 5 config {\"set\":{\"res\":true}}", &mut s).starts_with("RES 5 0 "));
+        assert!(dispatch("REQ 6 status {}", &mut s).contains("\"active\":false"));
+        assert!(!load_settings(&path, "one").unwrap().running);
+        assert!(dispatch("REQ 7 apply {}", &mut s).contains("\"active\":true"));
+        assert!(load_settings(&path, "one").unwrap().running);
+        assert!(dispatch("REQ 8 restore {}", &mut s).starts_with("RES 8 0 "));
+        assert!(!load_settings(&path, "two").unwrap().running);
+        fs::remove_file(&path).unwrap();
+        fs::remove_file(path.with_extension("undo")).unwrap();
+    }
+    #[test]
+    fn identity_requires_uid_and_hash() {
+        let pin = "a".repeat(64);
+        assert!(identity(
+            10001,
+            "package:org.pingpimp uid:10001",
+            &pin,
+            &pin
+        ));
+        assert!(!identity(
+            10002,
+            "package:org.pingpimp uid:10001",
+            &pin,
+            &pin
+        ));
+        assert!(!identity(
+            10001,
+            "package:org.pingpimp uid:10001",
+            &pin,
+            &"b".repeat(64)
+        ));
     }
 
     #[test]
@@ -1135,7 +1118,8 @@ mod tests {
 
     #[test]
     fn bounded_protocol_requires_handshake_and_complete_lines() {
-        let mut input = &b"HELLO 2 12.15.0 {}\nREQ 88 ping {}\nREQ 89 incomplete"[..];
+        let mut input = &b"HELLO 3 12.15.1 {}\nREQ 88 ping {}\nREQ 89 incomplete"[..];
+        assert!(!hello("HELLO 2 12.15.0 {}"));
         assert!(hello(&frame(&mut input).unwrap()));
         assert!(!hello("HELLO 1 12.15.0 {}"));
         assert!(!hello("REQ 1 ping {}"));
@@ -1144,96 +1128,19 @@ mod tests {
         assert!(frame(&mut vec![b'x'; 65537].as_slice()).is_err());
     }
 
-    #[test]
-    fn restore_disables_workers_and_survives_reload() {
-        let path = std::env::temp_dir().join(format!("restore-{}.json", std::process::id()));
-        let mut cfg = Config::load(&path).unwrap();
-        assert!(handle(
-            r#"REQ 1 config {"set":{"smartauto":true,"res":true}}"#,
-            &mut cfg,
-            &path
-        )
-        .starts_with("RES 1 0 "));
-        assert!(handle("REQ 2 restore", &mut cfg, &path).starts_with("RES 2 0 "));
-        let saved = Value::Map(Config::load(&path).unwrap().0).json();
-        assert!(saved.contains("\"saved\":false") && !saved.contains("\"res\":true"));
-        fs::remove_file(path).unwrap();
-    }
-
     #[cfg(unix)]
     #[test]
     fn socketpair_hello_and_ping() {
         use std::os::unix::net::UnixStream;
         let (mut app, daemon) = UnixStream::pair().unwrap();
-        app.write_all(b"HELLO 2 12.15.0 {}\nREQ 8 ping {}\n")
+        app.write_all(b"HELLO 3 12.15.1 {}\nREQ 8 ping {}\n")
             .unwrap();
         app.shutdown(std::net::Shutdown::Write).unwrap();
-        let mut cfg = Config(Object::new());
-        let _ = session(daemon, &mut cfg, Path::new(""));
+        let (tx, _rx) = std::sync::mpsc::sync_channel(1);
+        let _ = session(daemon, &tx, &Default::default());
         let mut reader = io::BufReader::new(app);
         assert!(hello(&frame(&mut reader).unwrap()));
         assert!(frame(&mut reader).unwrap().starts_with("RES 8 0 "));
-    }
-
-    #[test]
-    fn request_ids_and_privileged_boundaries() {
-        let mut c = Config(Object::new());
-        let mut request = |line: &str| handle(line, &mut c, Path::new(""));
-        assert_eq!(
-            request("REQ 13 ping {}"),
-            format!("RES 13 0 {{\"version\":\"{}\"}}", env!("CARGO_PKG_VERSION"))
-        );
-        for verb in ["shutdown", "sh", "unknown", "daemon"] {
-            assert!(request(&format!("REQ 77 {verb}")).starts_with("RES 77 127 "));
-        }
-        for line in [
-            r#"REQ 6 settings {"args":["put","other","1"]}"#,
-            r#"REQ 6 firewall {"args":["ensure","isolate","-1"]}"#,
-            r#"REQ 6 health {"args":["999999","999999","-h"]}"#,
-            r#"REQ 6 sysctl-write {"args":["/proc/sys/kernel/other=1"]}"#,
-        ] {
-            assert!(request(line).starts_with("RES 6 64 "), "{line}");
-        }
-    }
-
-    #[test]
-    fn config_persists_only_valid_updates() {
-        let path = std::env::temp_dir().join(format!("pingpimp-{}.json", std::process::id()));
-        let _ = std::fs::remove_file(&path);
-        let mut config = Config::load(&path).unwrap();
-        let before = std::fs::metadata(&path).expect("first boot creates config");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            assert_eq!(before.permissions().mode() & 0o777, 0o600);
-        }
-        config
-            .update(
-                &path,
-                Parser(r#"{"tweaks":{"tcp":true},"appfirewall":["com.x"]}"#)
-                    .object()
-                    .unwrap(),
-            )
-            .unwrap();
-        assert!(std::fs::read_to_string(&path)
-            .unwrap()
-            .contains("\"saved\":false"));
-        config
-            .update(&path, Parser(r#"{"smartauto":true}"#).object().unwrap())
-            .unwrap();
-        let saved = std::fs::read_to_string(&path).unwrap();
-        assert!(
-            saved.contains(r#""interval":30,"saved":true,"tweaks":{"tcp":true}"#),
-            "{saved}"
-        );
-        assert!(
-            std::fs::metadata(&path).unwrap().modified().unwrap() >= before.modified().unwrap()
-        );
-        assert!(config
-            .update(&path, Parser(r#"{"smartauto":"yes"}"#).object().unwrap())
-            .is_err());
-        assert_eq!(config.0, Config::load(&path).unwrap().0);
-        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

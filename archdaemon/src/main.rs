@@ -25,7 +25,7 @@ fn run() -> i32 {
     let rest: Vec<&str> = argv.iter().skip(1).map(|s| s.as_str()).collect();
     match cmd {
         "daemon" => daemon::run(&rest),
-        "--version" => { println!("PingPimp {} protocol 2", env!("CARGO_PKG_VERSION")); 0 }
+        "--version" => { println!("PingPimp {} protocol 3", env!("CARGO_PKG_VERSION")); 0 }
         "selftest" => {
             println!("OK 1");
             0
