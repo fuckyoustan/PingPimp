@@ -17,14 +17,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import org.pingpimp.ipc.DaemonException
+import org.json.JSONObject
+import org.pingpimp.tweaks.parseIpv6Check
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.pingpimp.merge.Engine
 import org.pingpimp.merge.MergeVpnService
 import org.pingpimp.tweaks.AppRule
-import org.pingpimp.tweaks.AppClassifier
-import org.pingpimp.tweaks.daemonConfig
 import org.pingpimp.tweaks.BannerStore
 import org.pingpimp.tweaks.Ipv6CheckResult
 import org.pingpimp.tweaks.Ipv6Mode
@@ -32,7 +31,6 @@ import org.pingpimp.tweaks.Language
 import org.pingpimp.tweaks.LogStatus
 import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
-import org.pingpimp.tweaks.TweakService
 import java.io.File
 import java.text.Collator
 import java.util.Locale
@@ -61,12 +59,14 @@ data class Ipv6CheckUi(
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
-    private val engine = (app as PingPimpApp).engine
-    private val daemon = (app as PingPimpApp).daemon
-    private val store = engine.store
+    private val manager = app as PingPimpApp
+    private val remote = manager.remote
+    private val daemon = manager.daemon
+    private val store = manager.store
+    private val log = store.log
 
     val config = store.config
-    val status = engine.status
+    val status = remote.status
     val mergePhase = Engine.phase
     val mergeStats = Engine.stats
     val evenSplit = Engine.evenSplit
@@ -98,46 +98,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // when the VPN actually starts, not on every app launch.
         Engine.loadPrefs(app)
         viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(daemon.connected, uninstalling) { connected, stopping ->
-                if (stopping) null else connected
-            }.collectLatest { connected ->
-                if (connected == null) return@collectLatest
-                if (!connected) kotlinx.coroutines.delay(if (_root.value == RootState.GRANTED) 30_000L else 1500L)
-                val ok = connected && engine.hasRoot()
-                _root.value = if (ok) RootState.GRANTED else RootState.MISSING
-                if (ok) {
-                    ensureTcpLoaded()
-                    withContext(Dispatchers.IO) { syncDaemon(app) }
+            daemon.connected.collectLatest { connected ->
+                remote.disconnect()
+                if (!connected) {
+                    if (_root.value == RootState.CHECKING) kotlinx.coroutines.delay(1500)
+                    _root.value = RootState.MISSING
+                    return@collectLatest
                 }
-            }
-        }
-    }
-
-    private suspend fun syncDaemon(app: Application) {
-        while (!uninstalling.value) {
-            try {
-                engine.reconcile(daemon.request("status"))
-                break
-            } catch (_: DaemonException) { kotlinx.coroutines.delay(5000) }
-        }
-        withContext(Dispatchers.Main) {
-            if (!uninstalling.value && config.value.runInBackground && hostStarted) TweakService.start(app)
-        }
-        val classes by lazy {
-            val classifier = AppClassifier(app)
-            app.packageManager.getInstalledApplications(0).associate { it.packageName to classifier.classify(it.packageName) }
-                .filterValues { it != Preset.DEFAULT }
-        }
-        config.collectLatest { current ->
-            val payload = current.daemonConfig(if (current.autoMode) classes else emptyMap())
-            while (!uninstalling.value) {
-                try {
-                    daemon.request("config", payload)
-                    break
-                } catch (e: DaemonException) {
-                    engine.log.add("Daemon config failed (${e.exit})", LogStatus.FAILED)
-                    if (e.exit == 64 || e.exit == 127) break
-                    kotlinx.coroutines.delay(5000)
+                while (!withContext(Dispatchers.IO) { remote.refresh() }) {
+                    _root.value = RootState.MISSING
+                    kotlinx.coroutines.delay(10_000)
+                }
+                _root.value = RootState.GRANTED
+                ensureTcpLoaded()
+                withContext(Dispatchers.IO) {
+                    daemon.events.collect { if (it.type == "state") remote.event(it.body) }
                 }
             }
         }
@@ -154,7 +129,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         tcpLoading = true
         viewModelScope.launch {
             try {
-                _tcp.value = engine.availableTcp()
+                _tcp.value = remote.diagnostic("tcp")?.lineSequence()
+                    ?.firstOrNull { it.startsWith("V /proc/sys/net/ipv4/tcp_available_congestion_control ") }
+                    ?.substringAfter("control ")?.split(Regex("\\s+"))?.filter { it.isNotBlank() }.orEmpty()
             } finally {
                 tcpLoading = false
             }
@@ -179,9 +156,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Called when the activity stops: free the app list and icons the daemon does not need. */
     fun onHostStopped() {
         hostStarted = false
-        // Let the daemon drop to its cheaper background cadence even if the
-        // screen stays on (the user switched to another app).
-        engine.setHostVisible(false)
         // An in-flight enumeration must not repopulate the list after it clears.
         appsJob?.cancel()
         appsJob = null
@@ -193,10 +167,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Called when the activity starts again; the Apps tab reloads on demand. */
     fun onHostStarted() {
         hostStarted = true
-        if (!uninstalling.value && _root.value == RootState.GRANTED && config.value.runInBackground) {
-            TweakService.start(getApplication())
-        }
-        engine.setHostVisible(true)
         if (appsScreenVisible) ensureAppsLoaded()
     }
 
@@ -222,12 +192,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun recheckRoot() = viewModelScope.launch {
         if (_root.value == RootState.CHECKING) return@launch
         _root.value = RootState.CHECKING
-        val ok = engine.hasRoot()
+        val ok = withContext(Dispatchers.IO) { remote.refresh() }
         _root.value = if (ok) RootState.GRANTED else RootState.MISSING
-        if (ok) {
-            ensureTcpLoaded()
-            if (config.value.runInBackground) TweakService.start(getApplication())
-        }
+        if (ok) ensureTcpLoaded()
     }
 
     /**
@@ -250,39 +217,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setPreset(p: Preset) = viewModelScope.launch { engine.setPreset(p) }
-    fun setToggle(t: Toggle, on: Boolean) = viewModelScope.launch { engine.setToggle(t, on) }
-    fun setIpv6Mode(mode: Ipv6Mode) = viewModelScope.launch { engine.setIpv6Mode(mode) }
-    fun setTcp(algo: String) = viewModelScope.launch { engine.setTcp(algo) }
-    fun setAutoMode(on: Boolean) = viewModelScope.launch { engine.setAutoMode(on) }
+    private fun edit(action: suspend () -> Boolean) = viewModelScope.launch {
+        if (uninstalling.value) return@launch
+        val ok = withContext(Dispatchers.IO) { action() }
+        if (!ok) android.widget.Toast.makeText(getApplication(),
+            if (status.value.ready) R.string.tweak_failed else R.string.install_magisk_module,
+            android.widget.Toast.LENGTH_LONG).show()
+    }
+    private fun set(key: String, value: Any) = edit { remote.update(JSONObject().put(key, value)) }
+    fun setPreset(p: Preset) = set("preset", p.id)
+    fun setToggle(t: Toggle, on: Boolean) = set(t.key, on)
+    fun setIpv6Mode(mode: Ipv6Mode) = set("ipv6Mode", mode.id)
+    fun setTcp(algo: String) = set("tcpAlgo", algo)
+    fun setAutoMode(on: Boolean) = set("auto", on)
     fun setDns(manual: String? = null, wifi: String? = null, mobile: String? = null) =
-        viewModelScope.launch { engine.setDns(manual, wifi, mobile) }
-    fun setAppRule(rule: AppRule, pkg: String, on: Boolean) = viewModelScope.launch { engine.setAppRule(rule, pkg, on) }
+        edit { remote.update(JSONObject().put("dnsManual", manual).put("dnsWifi", wifi).put("dnsMobile", mobile)) }
+    fun setAppRule(rule: AppRule, pkg: String, on: Boolean) = edit { remote.appRule(rule, pkg, on) }
 
-    /**
-     * Runs the native IPv6 diagnostic for the Tweaks tab's check card. A
-     * second tap while one is in flight is ignored, not queued: the card
-     * keeps its RUNNING look until the shell round-trip returns.
-     */
     fun runIpv6Check() {
         if (_ipv6Check.value.phase == Ipv6CheckPhase.RUNNING) return
         _ipv6Check.value = _ipv6Check.value.copy(phase = Ipv6CheckPhase.RUNNING)
         viewModelScope.launch {
-            val result = engine.runIpv6Check()
+            val result = parseIpv6Check(remote.diagnostic("ipv6check").orEmpty())
             _ipv6Check.value = Ipv6CheckUi(phase = Ipv6CheckPhase.DONE, result = result)
         }
     }
 
-    fun setRunInBackground(on: Boolean) {
-        store.update { it.copy(runInBackground = on) }
-        val app = getApplication<Application>()
-        if (on) TweakService.start(app) else TweakService.stop(app)
-    }
-
-    /** Hides (or restores) the daemon's silent status notification while it runs. */
-    fun setHideNotification(on: Boolean) {
-        store.update { it.copy(hideNotification = on) }
-    }
+    fun setRunInBackground(on: Boolean) = set("res", on)
+    fun applyNow() = edit { remote.applyNow() }
+    fun importPreferences() = edit { remote.importPreferences() }
 
     fun setTheme(mode: org.pingpimp.tweaks.ThemeMode) = store.update { it.copy(theme = mode) }
     fun setDynamicColor(on: Boolean) = store.update { it.copy(dynamicColor = on) }
@@ -315,9 +278,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun startMerge() = MergeVpnService.start(getApplication())
     fun stopMerge() = MergeVpnService.stop(getApplication())
 
-    /** Root-gated shutdown, limited restore and package-manager uninstall. */
     suspend fun restoreBeforeUninstall(): UninstallRestoreResult = withContext(Dispatchers.IO) {
-        if (!engine.hasRoot()) return@withContext UninstallRestoreResult.ROOT_REQUIRED
+        if (!status.value.ready) return@withContext UninstallRestoreResult.ROOT_REQUIRED
         if (!uninstalling.compareAndSet(false, true)) return@withContext UninstallRestoreResult.STOP_FAILED
         try {
             stopAndRestore()
@@ -327,16 +289,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun stopAndRestore(): UninstallRestoreResult {
-        if (!TweakService.stopAndWait(getApplication())) return UninstallRestoreResult.STOP_FAILED
         if (!MergeVpnService.stopAndWait(getApplication())) return UninstallRestoreResult.STOP_FAILED
-        try {
-            daemon.awaitDaemon(10_000L)
-            daemon.request("ping", timeoutMs = 10_000L)
-        } catch (_: DaemonException) {
-            return UninstallRestoreResult.STOP_FAILED
-        }
-        if (!engine.restoreForUninstall()) return UninstallRestoreResult.RESTORE_FAILED
-        return if (!engine.uninstallSelf()) UninstallRestoreResult.RESTORE_FAILED else UninstallRestoreResult.SUCCESS
+        return if (remote.remove()) UninstallRestoreResult.SUCCESS else UninstallRestoreResult.RESTORE_FAILED
     }
     fun setEvenSplit(on: Boolean) = Engine.setEvenSplit(getApplication(), on)
     fun setUseAllNetworks(on: Boolean) = Engine.setUseAllNetworks(getApplication(), on)
@@ -355,7 +309,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * log is never lost to a picky MediaProvider.
      */
     suspend fun saveLog(context: Context): String? = withContext(Dispatchers.IO) {
-        val text = engine.log.exportText()
+        val text = log.exportText()
         if (Build.VERSION.SDK_INT >= 29) {
             try {
                 downloadUri(context, "PingPimp.log")?.let {
@@ -369,7 +323,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 null
             } catch (e: Exception) {
-                engine.log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+                log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
                 null
             }
         } else {
@@ -379,7 +333,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 file.writeText(text)
                 file.absolutePath
             } catch (e: Exception) {
-                engine.log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+                log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
                 null
             }
         }
@@ -425,7 +379,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return@runCatching null
             val written = runCatching {
                 resolver.openOutputStream(uri)?.use { out ->
-                    out.write(engine.log.exportText().toByteArray())
+                    out.write(log.exportText().toByteArray())
                     out.flush()
                 } != null
             }.getOrDefault(false)
@@ -442,9 +396,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Writes the export into a URI the system save dialog handed back. */
     suspend fun writeLogTo(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
         try {
-            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(engine.log.exportText().toByteArray()) } != null
+            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(log.exportText().toByteArray()) } != null
         } catch (e: Exception) {
-            engine.log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+            log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
             false
         }
     }
@@ -462,10 +416,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         try {
             val dir = File(context.cacheDir, "shared").apply { mkdirs() }
             val file = File(dir, "PingPimp.log")
-            file.writeText(engine.log.exportText())
+            file.writeText(log.exportText())
             file
         } catch (e: Exception) {
-            engine.log.add("Share log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+            log.add("Share log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
             null
         }
     }

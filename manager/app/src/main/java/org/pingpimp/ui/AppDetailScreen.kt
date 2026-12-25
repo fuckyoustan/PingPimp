@@ -41,6 +41,7 @@ fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
     val apps by vm.apps.collectAsState()
     val appsLoaded by vm.appsLoaded.collectAsState()
     val config by vm.config.collectAsState()
+    val status by vm.status.collectAsState()
     val app = remember(pkg, apps) { apps.find { it.packageName == pkg } }
     // Process recreation can land directly on this route, and the list is also
     // dropped when the app goes to the background: reload whenever it is missing.
@@ -63,6 +64,7 @@ fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
                                 title = R.string.apps_block,
                                 description = R.string.apps_block_desc,
                                 checked = blocked,
+                                enabled = status.ready,
                                 icon = R.drawable.ic_close,
                             ) { on ->
                                 vm.setAppRule(AppRule.ISOLATE, pkg, on)
@@ -73,6 +75,7 @@ fun AppDetailScreen(vm: MainViewModel, pkg: String, onBack: () -> Unit) {
                                 title = R.string.apps_boost,
                                 description = R.string.apps_boost_desc,
                                 checked = boosted,
+                                enabled = status.ready,
                                 icon = R.drawable.ic_bolt,
                             ) { on ->
                                 vm.setAppRule(AppRule.BOOST, pkg, on)

@@ -299,11 +299,10 @@ class MergeVpnService : VpnService() {
      * [refresh].
      */
     private fun checkTethering() {
-        val native = (application as? PingPimpApp)?.native ?: return
+        val remote = (application as? PingPimpApp)?.remote ?: return
         tetherScope.launch {
-            val result = native.run("softap", timeoutMs = 5_000L) ?: return@launch
-            if (!result.ok) return@launch
-            val softAp = result.output.lineSequence().any { it.trim().startsWith("AP ") }
+            val result = remote.diagnostic("softap", 5_000L) ?: return@launch
+            val softAp = result.lineSequence().any { it.trim().startsWith("AP ") }
             main.post {
                 val phase = Engine.phase.value
                 if (softAp) {

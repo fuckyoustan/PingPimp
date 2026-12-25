@@ -1,0 +1,129 @@
+package org.pingpimp.ipc
+
+import android.content.Context
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.pingpimp.tweaks.*
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class RemoteControllerTest {
+    private val context = RuntimeEnvironment.getApplication() as Context
+    private val prefs = context.getSharedPreferences("pingpimp", 0)
+    private val requests = mutableListOf<String>()
+    private val state = JSONObject("""{"settings":{"res":false,"irq":false},"seq":4,"active":false,"configured":true,"revision":1}""")
+    private var failure = ""
+    private var payload = JSONObject()
+    private val remote by lazy { RemoteController(SettingsStore(context)) { verb, body, timeout ->
+        requests.add(verb)
+        payload = body
+        if (verb == "diagnostic") assertEquals(5000L, timeout)
+        if (failure == verb) throw DaemonException("failed")
+        if (verb == "import") state.put("imported", true)
+        if (verb == "apply") state.put("active", true)
+        state
+    } }
+
+    @Test fun reconnectReadsBeforeWrites() = runBlocking {
+        prefs.edit().putString("preset", "game").commit()
+        remote.refresh()
+        assertEquals(listOf("status"), requests)
+        assertFalse(remote.status.value.offerImport)
+        remote.event(JSONObject(state.toString()).put("active",true).put("seq", 1))
+        assertFalse(remote.status.value.active)
+        remote.disconnect()
+        remote.update(JSONObject().put("irq", true))
+        remote.refresh()
+        assertEquals(listOf("status", "status"), requests)
+    }
+
+    @Test fun migrationWaitsForAck() = runBlocking {
+        prefs.edit().putString("rt_dns_original_saved","1").putString("rt_dns_original_mode","off")
+            .putString("rt_tcp_original","cubic").putString("rt_sc_done","1")
+            .putString("rt_sc_core_netdev_max_backlog","512").commit()
+        failure = "import"
+        assertFalse(remote.refresh())
+        remote.applyNow()
+        assertEquals(listOf("status","import"),requests)
+        failure = ""
+        assertTrue(remote.refresh())
+        val values = payload.getJSONObject("originals")
+        assertEquals("off",values.getString("private_dns_mode"))
+        assertEquals("cubic",values.getString("/proc/sys/net/ipv4/tcp_congestion_control"))
+        assertEquals("512",values.getString("/proc/sys/net/core/netdev_max_backlog"))
+        remote.refresh()
+        assertEquals(2,requests.count { it == "import" })
+    }
+
+    @Test fun originalFilesWinOverLaterPreferences() = runBlocking {
+        val dir = java.io.File(context.filesDir,"system_backup").apply { mkdirs() }
+        java.io.File(dir,"sysctl_backup.txt").writeText("/proc/sys/net/ipv4/tcp_adv_win_scale=-2")
+        java.io.File(dir,"tcp_backup.txt").writeText("tcp_congestion_control=reno")
+        prefs.edit().putString("rt_tcp_original","cubic").putString("rt_saver_original_saved","1")
+            .putString("rt_saver_original_policy","1").putString("rt_saver_original_ingress","-1")
+            .putString("rt_ct_max","2147483646").putString("rt_scan_always","0").commit()
+        remote.refresh()
+        val values = payload.getJSONObject("originals")
+        assertEquals("reno",values.getString("/proc/sys/net/ipv4/tcp_congestion_control"))
+        assertEquals("-2",values.getString("/proc/sys/net/ipv4/tcp_adv_win_scale"))
+        assertEquals("2147483646",values.getString("/proc/sys/net/netfilter/nf_conntrack_max"))
+        assertEquals("0",values.getString("set-scan-always-available"))
+        assertEquals("1",values.getString("policy"))
+        assertEquals("-1",values.getString("ingress_rate_limit_bytes_per_second"))
+    }
+
+    @Test fun onlyExplicitImportSendsPreferences() = runBlocking {
+        prefs.edit().putString("preset", "game").putBoolean("t_irq", false).commit()
+        state.put("configured",false)
+        remote.refresh()
+        assertTrue(remote.status.value.offerImport)
+        assertEquals(listOf("status"),requests)
+        remote.importPreferences()
+        val set = payload.getJSONObject("set")
+        assertEquals("game",set.getString("preset"))
+        assertFalse(set.getBoolean("irq"))
+        assertFalse(set.has("nic"))
+        assertFalse(set.has("tweaks"))
+    }
+
+    @Test fun pausedEditRequiresApply() = runBlocking {
+        remote.refresh()
+        remote.update(JSONObject().put("irq", true))
+        assertEquals(1,payload.getJSONObject("set").length())
+        assertFalse(remote.status.value.active)
+        remote.applyNow()
+        assertTrue(remote.status.value.active)
+    }
+
+    @Test fun partialResultIsNotAnEndlessPendingRequest() = runBlocking {
+        state.put("active", true).put("skipped", org.json.JSONArray().put("tc"))
+        remote.refresh()
+        assertTrue(remote.status.value.skipped)
+        assertFalse(remote.status.value.pending)
+        remote.event(state.put("seq", 5).put("failed", org.json.JSONArray().put("dns")))
+        assertTrue(remote.status.value.failed)
+        assertFalse(remote.status.value.pending)
+    }
+
+    @Test fun offlineMergeStillStarts() = runBlocking {
+        failure = "diagnostic"
+        assertNull(remote.diagnostic("softap",5000L))
+        assertTrue(org.pingpimp.merge.MergeVpnService::class.java in context.packageManager
+            .getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SERVICES)
+            .services.orEmpty().map { Class.forName(it.name) })
+        assertEquals(listOf("diagnostic"),requests)
+    }
+
+    @Test fun failedRestoreStopsRemoval() = runBlocking {
+        remote.refresh()
+        failure = "restore"
+        assertFalse(remote.remove())
+        assertFalse("uninstall" in requests)
+    }
+}

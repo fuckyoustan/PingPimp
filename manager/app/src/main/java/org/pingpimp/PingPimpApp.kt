@@ -9,20 +9,14 @@ import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
 import coil.memory.MemoryCache
 import java.io.File
-import org.pingpimp.root.NativeTweak
-import org.pingpimp.root.Scripts
 import org.pingpimp.ipc.DaemonClient
 import org.pingpimp.tweaks.SettingsStore
-import org.pingpimp.tweaks.TweakEngine
-import org.pingpimp.tweaks.TweakLog
+import org.pingpimp.ipc.RemoteController
 
 class PingPimpApp : Application(), ImageLoaderFactory {
     val daemon by lazy { DaemonClient(File(filesDir, "pingpimp.sock")) }
-    val native by lazy { NativeTweak(daemon) }
-
-    val engine: TweakEngine by lazy {
-        TweakEngine(this, native, Scripts(native), SettingsStore(this), TweakLog(File(filesDir, "pingpimp.log")))
-    }
+    val store by lazy { SettingsStore(this) }
+    val remote by lazy { RemoteController(store, daemon::request) }
 
     /**
      * Shared Coil loader for the home banner. The default memory cache can take

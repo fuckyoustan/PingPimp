@@ -33,6 +33,22 @@ fn result(ok: bool) -> Outcome {
         Fail
     }
 }
+pub(super) fn conntrack_limit(original: Option<&str>) -> Option<u32> {
+    original?
+        .parse::<u32>()
+        .ok()
+        .filter(|&n| n > 0)
+        .map(|n| n.saturating_mul(2).clamp(65536, i32::MAX as u32))
+}
+
+pub(super) fn driver_skipped(verb: &str, r: &ResultLine) -> bool {
+    verb == "tc"
+        && matches!(
+            r.1.split_whitespace().next(),
+            Some("MQROOT" | "NOTSHAPABLE" | "NOIFACE")
+        )
+}
+
 fn feature(path: &Path, a: &Action) -> io::Result<Outcome> {
     let value = a.value.as_str();
     let call = |verb: &str, args: &[&str]| {
@@ -198,17 +214,8 @@ fn feature(path: &Path, a: &Action) -> io::Result<Outcome> {
                     .map(|(_, v)| v.to_string()),
                 _ => crate::util::read_trim(key),
             };
-            let n = current
-                .and_then(|n| n.parse::<u32>().ok())
-                .filter(|n| *n > 0)
-                .ok_or_else(invalid)?;
-            result(call(
-                "sysctl-write",
-                &[&format!(
-                    "{key}={}",
-                    n.saturating_mul(2).clamp(65536, 2147483647)
-                )],
-            ))
+            let limit = conntrack_limit(current.as_deref()).ok_or_else(invalid)?;
+            result(call("sysctl-write", &[&format!("{key}={limit}")]))
         }
         "link" => {
             let iface = &a.iface;
@@ -232,7 +239,8 @@ fn feature(path: &Path, a: &Action) -> io::Result<Outcome> {
             } else {
                 ("1024", "1024")
             };
-            result(call(
+            let response = tracked(
+                path,
                 "tc",
                 &[
                     if value.ends_with("game") {
@@ -243,7 +251,12 @@ fn feature(path: &Path, a: &Action) -> io::Result<Outcome> {
                     limit,
                     flows,
                 ],
-            ))
+            );
+            if driver_skipped("tc", &response) {
+                Skip
+            } else {
+                result(restored("tc", &response) && !response.1.starts_with("QDISC"))
+            }
         }
         "hardware" => result(call("hwtweak", &[])),
         "nic" | "wifips" => result(call(a.id, &["off"])),

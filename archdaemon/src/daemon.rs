@@ -695,7 +695,16 @@ fn undo_with(
             return true;
         }
         let result = run(verb, &args.iter().map(String::as_str).collect::<Vec<_>>());
-        !restored(verb, &result)
+        if !restored(verb, &result) {
+            return true;
+        }
+        if verb == "settings"
+            && matches!(key.as_str(), "private_dns_mode" | "private_dns_specifier")
+        {
+            let (exit, actual) = run("settings", &["get", key]);
+            return exit != 0 || actual.trim() != args.get(2).map(String::as_str).unwrap_or("null");
+        }
+        false
     });
     let failed = actions.keys().any(|key| select(key));
     persist(&path.with_extension("undo"), &Value::Map(actions).json())?;
@@ -811,6 +820,51 @@ mod tests {
         );
     }
 
+    #[test]
+    fn dns_restore_verifies_readback_and_keeps_original_on_error() {
+        let path = std::env::temp_dir().join(format!("dns-check-{}.json", std::process::id()));
+        let original =
+            Parser(r#"{"private_dns_mode":"off","private_dns_specifier":"old.example"}"#)
+                .object()
+                .unwrap();
+        backup::import(&path, &original).unwrap();
+        assert!(undo_with(&path, |_| true, |_, _| (0, "null".into())).is_err());
+        assert_eq!(originals(&path).unwrap().len(), 2);
+        undo_with(
+            &path,
+            |_| true,
+            |_, a| {
+                (
+                    0,
+                    if a[1] == "private_dns_mode" {
+                        "off"
+                    } else {
+                        "old.example"
+                    }
+                    .into(),
+                )
+            },
+        )
+        .unwrap();
+        assert!(originals(&path).unwrap().is_empty());
+        for ext in ["undo", "legacy"] {
+            let _ = fs::remove_file(path.with_extension(ext));
+        }
+    }
+    #[test]
+    fn migrated_kernel_limits_and_driver_responses() {
+        assert_eq!(apply::conntrack_limit(None), None);
+        assert_eq!(apply::conntrack_limit(Some("0")), None);
+        assert_eq!(apply::conntrack_limit(Some("2147483646")), Some(2147483647));
+        assert_eq!(apply::conntrack_limit(Some("1024")), Some(65536));
+        assert_eq!(apply::conntrack_limit(Some("50000")), Some(100000));
+        assert!(apply::driver_skipped("tc", &(0, "MQROOT wlan0".into())));
+        assert!(!apply::driver_skipped("tc", &(1, "QDISCFAIL".into())));
+        for verb in ["ipv6", "ipv6opt", "sysctl-write", "firewall"] {
+            assert!(!restored(verb, &(1, "".into())));
+        }
+        assert!(!archconfig::hostname("192.168.0.1"));
+    }
     #[test]
     fn restore_deferred() {
         let path = std::env::temp_dir().join(format!("defer-{}.json", std::process::id()));

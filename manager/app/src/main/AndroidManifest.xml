@@ -58,15 +58,6 @@
             </intent-filter>
         </service>
 
-        <service
-            android:name=".tweaks.TweakService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Root network tuning daemon" />
-        </service>
-
         <!-- Shares the exported log as a real file instead of pasted text. -->
         <provider
             android:name="androidx.core.content.FileProvider"

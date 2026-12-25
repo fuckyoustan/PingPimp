@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,11 +49,36 @@ import org.pingpimp.tweaks.TweakConfig
 fun TweaksScreen(vm: MainViewModel, onOpenIpv6Check: () -> Unit, pad: PaddingValues) {
     val config by vm.config.collectAsState()
     val tcp by vm.availableTcp.collectAsState()
+    val status by vm.status.collectAsState()
     var dnsTarget by remember { mutableStateOf<DnsTarget?>(null) }
 
     LaunchedEffect(Unit) { vm.ensureTcpLoaded() }
 
     LazyColumn(contentPadding = contentPadding(pad)) {
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = ScreenMargin, vertical = 12.dp)) {
+                val label = when {
+                    status.failed -> R.string.tweak_failed
+                    !status.ready -> R.string.install_magisk_module
+                    status.pending -> R.string.tweak_pending
+                    !status.active -> R.string.tweak_paused
+                    status.skipped -> R.string.tweak_skipped
+                    else -> R.string.tweak_active
+                }
+                Text(stringResource(label), color = MaterialTheme.colorScheme.onSurface)
+                if (status.ready && status.offerImport) {
+                    androidx.compose.material3.TextButton(onClick = { vm.importPreferences() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.tweak_import))
+                    }
+                }
+                if (status.ready && (!status.active || status.failed)) {
+                    Button(onClick = { vm.applyNow() }, enabled = !status.pending, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.tweak_apply))
+                    }
+                }
+            }
+        }
+        if (!status.ready) return@LazyColumn
         // The tab reads top-down as four blocks: Smart Auto first (it governs
         // everything below), then the network trio — preset, TCP, DNS — in one
         // grouped card, then the IPv6 section (a check row that opens the

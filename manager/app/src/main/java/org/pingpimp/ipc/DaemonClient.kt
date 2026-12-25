@@ -19,11 +19,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.pingpimp.BuildConfig
-import org.pingpimp.root.ShellResult
 
 class DaemonException(message: String, val exit: Int = 127) : IOException(message)
 data class Evt(val type: String, val body: JSONObject)
@@ -40,7 +38,7 @@ internal object Protocol {
 
     fun hello(line: String): JSONObject {
         val f = fields(line, "HELLO", 4)
-        if ((f[1].toIntOrNull() ?: 0) < 2 || f[2].isBlank()) throw DaemonException("Incompatible daemon")
+        if (f[1] != "3" || f[2].isBlank()) throw DaemonException("Incompatible daemon")
         return json(f[3])
     }
 
@@ -58,18 +56,12 @@ internal object Protocol {
     fun event(line: String) = fields(line, "EVT", 3).let { Evt(it[1], json(it[2])) }
 }
 
-fun interface DaemonTransport {
-    val sessionId: Any? get() = this
-    suspend fun execute(cmd: String, args: List<String>, timeoutMs: Long): ShellResult
-}
-
-class DaemonClient(private val path: File) : DaemonTransport {
+class DaemonClient(private val path: File) {
     private class Session(val socket: LocalSocket, val caps: JSONObject) {
         @Volatile var pending: Pair<Long, CompletableDeferred<Response>>? = null
     }
 
     private val active = MutableStateFlow<Session?>(null)
-    override val sessionId: Any? get() = active.value?.caps
     private val updates = MutableSharedFlow<Evt>(extraBufferCapacity = 8)
     val events = updates.asSharedFlow()
     val connected = active.map { it != null }
@@ -90,7 +82,7 @@ class DaemonClient(private val path: File) : DaemonTransport {
                         }
                     }
                 } catch (e: IOException) {
-                    android.util.Log.w("PingPimp", "Cannot listen for pingtweakd", e)
+                    android.util.Log.w("PingPimp", "Cannot listen for PingPimp", e)
                     Thread.sleep(5000)
                 }
             }
@@ -101,10 +93,20 @@ class DaemonClient(private val path: File) : DaemonTransport {
         if (peer.peerCredentials.uid != 0) return
         peer.soTimeout = 10_000
         val input = peer.inputStream.bufferedReader()
-        fun read() = input.readLine() ?: throw DaemonException("Daemon disconnected")
-        peer.outputStream.write("HELLO 2 ${BuildConfig.VERSION_NAME} {}\n".toByteArray())
+        fun read(): String {
+            val line = StringBuilder()
+            while (line.length < 65536) {
+                when (val c = input.read()) {
+                    -1 -> throw DaemonException("Daemon disconnected")
+                    10 -> return line.toString()
+                    else -> line.append(c.toChar())
+                }
+            }
+            throw DaemonException("Oversized frame")
+        }
+        peer.outputStream.write("HELLO 3 ${BuildConfig.VERSION_NAME} {}\n".toByteArray())
         val session = Session(peer, Protocol.hello(read()))
-        peer.soTimeout = 0
+        peer.soTimeout = 30_000
         active.value = session
         try {
             while (true) {
@@ -151,10 +153,4 @@ class DaemonClient(private val path: File) : DaemonTransport {
             }
         }
 
-    override suspend fun execute(cmd: String, args: List<String>, timeoutMs: Long): ShellResult = try {
-        val response = request(cmd, JSONObject().put("args", JSONArray(args)), timeoutMs)
-        ShellResult(0, response.optString("output"))
-    } catch (e: DaemonException) {
-        ShellResult(e.exit, e.message.orEmpty())
-    }
 }

@@ -9,9 +9,6 @@ enum class Preset(val id: String) {
     BROWSING("browsing"),
     OUTDOOR("outdoor");
 
-    /** Browsing shares the Social sysctl table. */
-    internal val tableKey: Preset get() = if (this == BROWSING) SOCIAL else this
-
     companion object {
         /** Accepts ids from the old WebUI too ("social media"). */
         fun fromId(id: String?): Preset {
@@ -76,9 +73,7 @@ data class TweakConfig(
     val toggles: Map<Toggle, Boolean> = emptyMap(),
     val isolated: Set<String> = emptySet(),
     val boosted: Set<String> = emptySet(),
-    val runInBackground: Boolean = true,
-    /** Hide the tuning daemon's silent status notification while it runs. */
-    val hideNotification: Boolean = false,
+    val runInBackground: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     /** App language tag; [Language.SYSTEM] follows the device language. */

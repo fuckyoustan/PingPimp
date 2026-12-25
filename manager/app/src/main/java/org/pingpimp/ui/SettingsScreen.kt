@@ -60,6 +60,7 @@ import org.pingpimp.tweaks.ThemeMode
 @Composable
 fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValues) {
     val config by vm.config.collectAsState()
+    val status by vm.status.collectAsState()
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -221,19 +222,10 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                             R.string.settings_background,
                             R.string.settings_background_desc,
                             config.runInBackground,
+                            enabled = status.ready,
                             icon = R.drawable.ic_power,
                         ) {
                             vm.setRunInBackground(it)
-                        }
-                    },
-                    {
-                        SwitchRow(
-                            R.string.settings_hide_notif,
-                            R.string.settings_hide_notif_desc,
-                            config.hideNotification,
-                            icon = R.drawable.ic_close,
-                        ) {
-                            vm.setHideNotification(it)
                         }
                     },
                 ),
