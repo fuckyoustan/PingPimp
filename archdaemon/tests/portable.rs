@@ -1,5 +1,4 @@
-//! Safe host regression suite: compile directly with `rustc --test tests/portable.rs`.
-//! Only util/sys/IPv6 parsing tests run; no device commands are invoked by tests.
+//! Direct rustc builds on Windows require --extern archconfig=path/to/libarchconfig.rlib.
 #![allow(dead_code)]
 #[cfg(windows)]
 #[path = "../src/daemon.rs"] mod daemon;

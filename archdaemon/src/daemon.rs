@@ -1,4 +1,6 @@
-use std::collections::BTreeMap;
+use archconfig::{presets, quote, Activation, Object, Parser, Settings, Value};
+#[path = "daemon/backup.rs"]
+mod backup;
 use std::io::{BufRead, Read};
 
 fn frame(reader: &mut impl BufRead) -> io::Result<String> {
@@ -18,116 +20,6 @@ fn hello(line: &str) -> bool {
         && fields
             .next()
             .is_some_and(|caps| Parser(caps).object().is_some())
-}
-
-type Object = BTreeMap<String, Value>;
-
-#[derive(Clone, Debug, PartialEq)]
-enum Value {
-    Bool(bool),
-    Number(u64),
-    Text(String),
-    List(Vec<String>),
-    Map(Object),
-}
-
-struct Parser<'a>(&'a str);
-
-impl Parser<'_> {
-    fn take(&mut self, token: &str) -> bool {
-        self.0 = self.0.trim_start_matches([' ', '\t']);
-        if let Some(rest) = self.0.strip_prefix(token) {
-            self.0 = rest;
-            true
-        } else {
-            false
-        }
-    }
-
-    fn string(&mut self) -> Option<String> {
-        self.take("\"").then_some(())?;
-        let mut out = String::new();
-        while let Some(c) = self.0.chars().next() {
-            self.0 = &self.0[c.len_utf8()..];
-            match c {
-                '"' => return Some(out),
-                '\\' => {
-                    let escaped = self.0.chars().next()?;
-                    out.push(match escaped {
-                        '"' | '\\' | '/' => escaped,
-                        't' => '\t',
-                        _ => return None,
-                    });
-                    self.0 = &self.0[1..];
-                }
-                c if c.is_control() => return None,
-                c => out.push(c),
-            }
-        }
-        None
-    }
-
-    fn value(&mut self, depth: u8) -> Option<Value> {
-        if depth > 6 {
-            return None;
-        }
-        if self.take("true") {
-            return Some(Value::Bool(true));
-        }
-        if self.take("false") {
-            return Some(Value::Bool(false));
-        }
-        if self.take("{") {
-            let mut map = Object::new();
-            if !self.take("}") {
-                loop {
-                    let key = self.string()?;
-                    if !self.take(":") || map.insert(key, self.value(depth + 1)?).is_some() {
-                        return None;
-                    }
-                    if self.take("}") {
-                        break;
-                    }
-                    if !self.take(",") {
-                        return None;
-                    }
-                }
-            }
-            return Some(Value::Map(map));
-        }
-        if self.take("[") {
-            let mut list = vec![];
-            if !self.take("]") {
-                loop {
-                    list.push(self.string()?);
-                    if self.take("]") {
-                        break;
-                    }
-                    if !self.take(",") {
-                        return None;
-                    }
-                }
-            }
-            return Some(Value::List(list));
-        }
-        if self.0.starts_with('"') {
-            return self.string().map(Value::Text);
-        }
-        let len = self.0.bytes().take_while(u8::is_ascii_digit).count();
-        let (num, rest) = self.0.split_at(len);
-        if len > 1 && num.starts_with('0') {
-            return None;
-        }
-        self.0 = rest;
-        num.parse().ok().map(Value::Number)
-    }
-
-    fn object(&mut self) -> Option<Object> {
-        let Value::Map(map) = self.value(0)? else {
-            return None;
-        };
-        self.0.trim_matches([' ', '\t']).is_empty().then_some(map)
-    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -181,46 +73,6 @@ use std::{
     path::Path,
 };
 
-fn quote(s: &str) -> String {
-    let mut out = String::from("\"");
-    for c in s.chars() {
-        match c {
-            '"' | '\\' => {
-                out.push('\\');
-                out.push(c)
-            }
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c.is_control() => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
-}
-
-impl Value {
-    fn json(&self) -> String {
-        match self {
-            Self::Bool(b) => b.to_string(),
-            Self::Number(n) => n.to_string(),
-            Self::Text(s) => quote(s),
-            Self::List(items) => format!(
-                "[{}]",
-                items.iter().map(|s| quote(s)).collect::<Vec<_>>().join(",")
-            ),
-            Self::Map(map) => format!(
-                "{{{}}}",
-                map.iter()
-                    .map(|(key, v)| format!("{}:{}", quote(key), v.json()))
-                    .collect::<Vec<_>>()
-                    .join(",")
-            ),
-        }
-    }
-}
-
 fn invalid() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, "invalid config")
 }
@@ -241,6 +93,22 @@ fn persist(path: &Path, data: &str) -> io::Result<()> {
     #[cfg(unix)]
     fs::File::open(path.parent().ok_or_else(invalid)?)?.sync_all()?;
     Ok(())
+}
+
+fn load_settings(path: &Path, boot: &str) -> io::Result<Settings> {
+    let raw = match fs::read_to_string(path) {
+        Ok(data) => Parser(&data).object().ok_or_else(invalid)?,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Object::new(),
+        Err(e) => return Err(e),
+    };
+    let mut s = Settings::from_legacy(&raw)?;
+    s.running = Activation::resume(&s, boot).active;
+    s.boot_id = boot.into();
+    let encoded = s.encode();
+    if Value::Map(raw).json() != encoded {
+        persist(path, &encoded)?;
+    }
+    Ok(s)
 }
 
 #[derive(Clone)]
@@ -795,6 +663,9 @@ fn restore(cfg: &mut Config, path: &Path) -> io::Result<()> {
 }
 
 fn undo_actions(path: &Path, select: impl Fn(&str) -> bool) -> io::Result<()> {
+    if backup::conflict(path) {
+        return Err(invalid());
+    }
     let mut actions = originals(path)?;
     actions.retain(|key, value| {
         if !select(key) {
@@ -909,6 +780,91 @@ use runtime::session;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_and_defaults() {
+        let fresh = Settings::from_legacy(&Object::new()).unwrap();
+        assert!(!fresh.has_preferences);
+        let old = Parser(r#"{"res":true,"smartauto":{"saved":true,"tweaks":{"preset":"game","game":["bad"],"nic":true}}}"#).object().unwrap();
+        let mut s = Settings::from_legacy(&old).unwrap();
+        assert!(s.has_preferences && s.on("auto") && s.on("nic"));
+        assert!(!s.values.contains_key("game"));
+        assert_eq!(presets::row("browsing"), presets::row("social"));
+        for id in [
+            "default",
+            "game",
+            "download",
+            "streaming",
+            "social",
+            "browsing",
+            "outdoor",
+        ] {
+            assert_eq!(presets::row(id).unwrap().len(), 25);
+        }
+        assert!(s
+            .patch(&Parser(r#"{"preset":"bogus"}"#).object().unwrap())
+            .is_err());
+        assert!(s
+            .patch(
+                &Parser(r#"{"game":["/proc/sys/net/test=1"]}"#)
+                    .object()
+                    .unwrap()
+            )
+            .is_err());
+    }
+
+    #[test]
+    fn boot_paused() {
+        let mut s = Settings::from_legacy(
+            &Parser(r#"{"res":false,"smartauto":{"saved":true}}"#)
+                .object()
+                .unwrap(),
+        )
+        .unwrap();
+        let mut session = Activation::boot(&s);
+        s.patch(&Parser(r#"{"preset":"game"}"#).object().unwrap())
+            .unwrap();
+        assert!(!session.active);
+        session.apply_now();
+        assert!(session.active);
+        assert!(!Activation::boot(&s).active);
+    }
+
+    #[test]
+    fn originals_survive_replay() {
+        let dir = std::env::temp_dir().join(format!("import-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.json");
+        let prefs = r#"{"res":true}"#;
+        persist(&path, prefs).unwrap();
+        let data = Parser(
+            r#"{"private_dns_mode":"off","/proc/sys/net/ipv4/tcp_congestion_control":"reno"}"#,
+        )
+        .object()
+        .unwrap();
+        backup::import(&path, &data).unwrap();
+        let once = originals(&path).unwrap();
+        assert_eq!(once.len(), 2);
+        backup::import(&path, &data).unwrap();
+        assert_eq!(once, originals(&path).unwrap());
+        assert_eq!(fs::read_to_string(&path).unwrap(), prefs);
+        assert!(backup::import(
+            &path,
+            &Parser(r#"{"/proc/sys/net/bad":"1"}"#).object().unwrap()
+        )
+        .is_err());
+        assert!(backup::import(
+            &path,
+            &Parser(r#"{"private_dns_mode":"opportunistic"}"#)
+                .object()
+                .unwrap()
+        )
+        .is_err());
+        assert!(backup::conflict(&path));
+        assert_eq!(once, originals(&path).unwrap());
+        assert!(!load_settings(&path, "first").unwrap().running);
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn legacy_snapshots_register_before_any_new_write() {
