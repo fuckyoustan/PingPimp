@@ -11,19 +11,17 @@ import coil.memory.MemoryCache
 import java.io.File
 import org.pingpimp.root.NativeTweak
 import org.pingpimp.root.Scripts
-import org.pingpimp.root.SuShell
+import org.pingpimp.ipc.DaemonClient
 import org.pingpimp.tweaks.SettingsStore
 import org.pingpimp.tweaks.TweakEngine
 import org.pingpimp.tweaks.TweakLog
 
 class PingPimpApp : Application(), ImageLoaderFactory {
-    val shell: SuShell by lazy { SuShell() }
-
-    /** The Rust tweak binary: every tweak in the app runs inside it. */
-    val native: NativeTweak by lazy { NativeTweak(this, shell) }
+    val daemon by lazy { DaemonClient(File(filesDir, "pingpimp.sock")) }
+    val native by lazy { NativeTweak(daemon) }
 
     val engine: TweakEngine by lazy {
-        TweakEngine(this, shell, native, Scripts(native), SettingsStore(this), TweakLog(File(filesDir, "pingpimp.log")))
+        TweakEngine(this, native, Scripts(native), SettingsStore(this), TweakLog(File(filesDir, "pingpimp.log")))
     }
 
     /**

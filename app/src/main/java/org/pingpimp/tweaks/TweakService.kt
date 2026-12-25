@@ -21,22 +21,15 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import org.pingpimp.ipc.DaemonException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.pingpimp.MainActivity
 import org.pingpimp.PingPimpApp
 import org.pingpimp.R
-import org.pingpimp.WatchdogReceiver
 
-/**
- * Keeps the tweak daemon alive. At boot it also runs the boot sequence before
- * the daemon loop. While it runs it shows a silent status notification that
- * names the preset Smart Auto is on; the Settings tab can hide that
- * notification, in which case it moves to a min-importance channel (no
- * status bar icon) instead of leaving the foreground, so swiping the app
- * from recents cannot kill the tuning. A watchdog alarm restarts the
- * service if the process or the engine loop dies anyway.
- */
 class TweakService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
@@ -57,7 +50,6 @@ class TweakService : Service() {
         if (intent?.action == ACTION_STOP_AND_WAIT) {
             scope.launch {
                 TweakService.stopRequested = true
-                WatchdogReceiver.cancel(this@TweakService)
                 job?.cancelAndJoin()
                 job = null
                 notifyJob?.cancelAndJoin()
@@ -70,10 +62,7 @@ class TweakService : Service() {
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_STOP) {
-            // Deliberate stop (user turned "run in background" off): the
-            // watchdog must not fight the user and bring the daemon back.
             TweakService.stopRequested = true
-            WatchdogReceiver.cancel(this)
             stopSelfResult(startId)
             return START_NOT_STICKY
         }
@@ -103,21 +92,27 @@ class TweakService : Service() {
                 }
             }
         }
-        // Restart-on-death safety net: if the process or the engine loop is
-        // gone 15 minutes from now, the watchdog brings the service back.
-        WatchdogReceiver.schedule(this)
         return START_STICKY
     }
 
-    /** Starts (or restarts) the engine loop and tracks liveness for the watchdog. */
     private fun launchDaemon(boot: Boolean) {
-        val engine = (application as PingPimpApp).engine
+        val app = application as PingPimpApp
+        val engine = app.engine
         job = scope.launch {
             daemonRunning = true
+            val events = launch {
+                while (isActive) {
+                    val state = withTimeoutOrNull(5000L) { app.daemon.events.first { it.type == "state" }.body }
+                    try {
+                        engine.acceptState(state ?: app.daemon.request("status", timeoutMs = 5000L))
+                    } catch (_: DaemonException) { }
+                }
+            }
             try {
                 if (boot) engine.boot()
                 engine.runDaemon()
             } finally {
+                events.cancel()
                 daemonRunning = false
             }
         }
@@ -203,7 +198,6 @@ class TweakService : Service() {
         @Volatile private var stopWaiter: CompletableDeferred<Boolean>? = null
         @Volatile private var stopRequested = false
 
-        /** True while the engine loop runs; the watchdog restarts the service when it sees false. */
         @Volatile var daemonRunning = false
             private set
 

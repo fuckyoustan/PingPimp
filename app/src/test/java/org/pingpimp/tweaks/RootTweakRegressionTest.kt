@@ -9,7 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.pingpimp.root.NativeTweak
 import org.pingpimp.root.Scripts
-import org.pingpimp.root.Shell
+import org.pingpimp.ipc.DaemonTransport
 import org.pingpimp.root.ShellResult
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 class RootTweakRegressionTest {
     private lateinit var context: Application
     private lateinit var store: SettingsStore
-    private lateinit var shell: DeviceShell
+    private lateinit var shell: DeviceTransport
     private lateinit var native: NativeTweak
     private lateinit var log: TweakLog
     private lateinit var kernel: KernelTuner
@@ -29,14 +29,25 @@ class RootTweakRegressionTest {
         context = RuntimeEnvironment.getApplication()
         context.getSharedPreferences("pingpimp", 0).edit().clear().commit()
         File(context.filesDir, "system_backup").deleteRecursively()
-        val libDir = File(context.cacheDir, "native").apply { mkdirs() }
-        File(libDir, "libpingtweak.so").writeText("fixture; never executed")
-        context.applicationInfo.nativeLibraryDir = libDir.path
         store = SettingsStore(context)
-        shell = DeviceShell()
-        native = NativeTweak(context, shell)
+        shell = DeviceTransport()
+        native = NativeTweak(shell)
         log = TweakLog(File(context.cacheDir, "root-tweak-test.log").apply { delete() })
-        kernel = KernelTuner(shell, Scripts(native), store, log, native)
+        kernel = KernelTuner(Scripts(native), store, log, native)
+    }
+
+    @Test fun unavailableDaemonCanReconnectWithoutRestartingApp() = runBlocking {
+        shell.commandResults["selftest"] = ShellResult(127, "")
+        assertEquals(127, Scripts(native).run("snapshot").exitCode)
+        shell.commandResults.remove("selftest")
+        assertTrue(Scripts(native).run("snapshot").ok)
+    }
+
+    @Test fun failedDaemonRestoreBlocksUninstall() = runBlocking {
+        shell.commandResults["restore"] = ShellResult(1, "")
+        val engine = TweakEngine(context, native, Scripts(native), store, log)
+        assertFalse(engine.restoreForUninstall())
+        assertFalse("uninstall" in shell.commands)
     }
 
     @Test fun conntrackRestoresTheActualKernelLimit() = runBlocking {
@@ -95,13 +106,13 @@ class RootTweakRegressionTest {
         assertTrue(log.exportText().contains("restores failed | FAILED"))
     }
 
-    @Test fun dataSaverRejectsUntrustedIngressBeforeRootShellReplay() = runBlocking {
+    @Test fun dataSaverRejectsUntrustedIngressBeforeRestore() = runBlocking {
         for (original in listOf("1';reboot;#", "-1", "１２", "9999999999999999999999")) {
             store.putRuntime("saver_original_ingress", original)
             kernel.setDataSaver(false)
             val script = shell.commands.last()
             assertFalse(script.contains(original))
-            assertTrue(script.contains("cmd settings delete global ingress_rate_limit_bytes_per_second"))
+            assertEquals("settings delete ingress_rate_limit_bytes_per_second", script)
         }
         store.putRuntime("saver_original_ingress", "1234")
         kernel.setDataSaver(false)
@@ -149,13 +160,13 @@ class RootTweakRegressionTest {
         shell.sysctls[key] = "-31"
         kernel.applyPreset(Preset.GAME)
         assertEquals("1", shell.sysctls[key])
-        val restarted = KernelTuner(shell, Scripts(native), store, log, native)
+        val restarted = KernelTuner(Scripts(native), store, log, native)
         restarted.applyPreset(Preset.DEFAULT)
         assertEquals("-31", shell.sysctls[key])
     }
 
     @Test fun privateDnsRestoresAbsentSettings() = runBlocking {
-        val dns = DnsController(shell, NetworkProbe(Scripts(native), store, native), log, store)
+        val dns = DnsController(Scripts(native), NetworkProbe(Scripts(native), store, native), log, store)
         dns.apply("dns.google")
         assertEquals("hostname", shell.settings["private_dns_mode"])
         assertTrue(dns.restoreOriginal())
@@ -166,7 +177,7 @@ class RootTweakRegressionTest {
     @Test fun privateDnsPreservesSpecifierEvenWhenModeIsOff() = runBlocking {
         shell.settings["private_dns_mode"] = "off"
         shell.settings["private_dns_specifier"] = "old.example"
-        val dns = DnsController(shell, NetworkProbe(Scripts(native), store, native), log, store)
+        val dns = DnsController(Scripts(native), NetworkProbe(Scripts(native), store, native), log, store)
         dns.apply("dns.google")
         assertTrue(dns.restoreOriginal())
         assertEquals("off", shell.settings["private_dns_mode"])
@@ -181,7 +192,7 @@ class RootTweakRegressionTest {
     @Test fun defaultDnsSelectionRestoresOriginalProvider() = runBlocking {
         shell.settings["private_dns_mode"] = "hostname"
         shell.settings["private_dns_specifier"] = "old.example"
-        val dns = DnsController(shell, NetworkProbe(Scripts(native), store, native), log, store)
+        val dns = DnsController(Scripts(native), NetworkProbe(Scripts(native), store, native), log, store)
         dns.apply("dns.google")
         dns.apply(TweakConfig.DNS_DEFAULT)
         assertEquals("hostname", shell.settings["private_dns_mode"])
@@ -190,7 +201,7 @@ class RootTweakRegressionTest {
 
     @Test fun defaultDnsWithoutBackupLeavesSystemSettingsUntouched() = runBlocking {
         shell.settings["private_dns_mode"] = "off"
-        val dns = DnsController(shell, NetworkProbe(Scripts(native), store, native), log, store)
+        val dns = DnsController(Scripts(native), NetworkProbe(Scripts(native), store, native), log, store)
         dns.apply(TweakConfig.DNS_DEFAULT)
         assertEquals("off", shell.settings["private_dns_mode"])
     }
@@ -201,8 +212,11 @@ class RootTweakRegressionTest {
         store.putRuntime("dns_original_specifier", "old.example")
         shell.settings["private_dns_mode"] = "hostname"
         shell.settings["private_dns_specifier"] = "dns.google"
-        val engine = TweakEngine(context, shell, native, Scripts(native), store, log)
+        val engine = TweakEngine(context, native, Scripts(native), store, log)
         assertTrue(engine.restoreForUninstall())
+        assertTrue("restore" in shell.commands)
+        assertFalse(shell.commands.any { it.startsWith("settings put") || it.startsWith("settings delete") })
+        assertTrue("restore-dns put private_dns_specifier old.example" in shell.commands)
         assertEquals("hostname", shell.settings["private_dns_mode"])
         assertEquals("old.example", shell.settings["private_dns_specifier"])
     }
@@ -210,14 +224,14 @@ class RootTweakRegressionTest {
     @Test fun failedDnsReadCannotOverwriteOriginalSettings() = runBlocking {
         shell.settings["private_dns_mode"] = "off"
         shell.failSettingsReads = true
-        val dns = DnsController(shell, NetworkProbe(Scripts(native), store, native), log, store)
+        val dns = DnsController(Scripts(native), NetworkProbe(Scripts(native), store, native), log, store)
         dns.apply("dns.google")
         assertEquals("off", shell.settings["private_dns_mode"])
         assertNull(store.runtime("dns_original_saved"))
     }
 
     @Test fun failedDnsVerificationCannotReportRestoreSuccess() = runBlocking {
-        val dns = DnsController(shell, NetworkProbe(Scripts(native), store, native), log, store)
+        val dns = DnsController(Scripts(native), NetworkProbe(Scripts(native), store, native), log, store)
         dns.apply("dns.google")
         shell.failSettingsReads = true
         assertFalse(dns.restoreOriginal())
@@ -227,7 +241,7 @@ class RootTweakRegressionTest {
         shell.settings["private_dns_mode"] = "hostname"
         shell.settings["private_dns_specifier"] = "old.example"
         shell.softAp = true
-        val dns = DnsController(shell, NetworkProbe(Scripts(native), store, native), log, store)
+        val dns = DnsController(Scripts(native), NetworkProbe(Scripts(native), store, native), log, store)
         dns.sync(TweakConfig(dnsManual = "dns.google"))
         assertEquals("opportunistic", shell.settings["private_dns_mode"])
         assertEquals("hostname", store.runtime("dns_original_mode"))
@@ -246,8 +260,7 @@ class RootTweakRegressionTest {
         assertFalse(text.contains("Traffic control failed"))
     }
 
-    /** In-memory Android command boundary: no su, sysctl, or firewall is executed. */
-    private class DeviceShell : Shell {
+    private class DeviceTransport : DaemonTransport {
         val commands = mutableListOf<String>()
         val commandResults = mutableMapOf<String, ShellResult>()
         var writeResult: ShellResult? = null
@@ -255,32 +268,28 @@ class RootTweakRegressionTest {
         val settings = linkedMapOf<String, String>()
         var failSettingsReads = false
         var softAp = false
-        override suspend fun isRoot() = true
-        override suspend fun run(script: String, timeoutMs: Long): ShellResult {
-            commands += script
-            if (script.endsWith(" selftest")) return ShellResult(0, "OK 1")
-            commandResults.entries.firstOrNull { "'${it.key}'" in script }?.let { return it.value }
-            if ("'sysctl-read'" in script) {
-                return ShellResult(0, sysctls.filterKeys { "'$it'" in script }
+        override suspend fun execute(cmd: String, args: List<String>, timeoutMs: Long): ShellResult {
+            commands += (listOf(cmd) + args).joinToString(" ")
+            commandResults[cmd]?.let { return it }
+            if (cmd == "selftest") return ShellResult(0, "OK 1")
+            if (cmd == "sysctl-read") {
+                return ShellResult(0, sysctls.filterKeys { it in args }
                     .entries.joinToString("\n") { "V ${it.key} ${it.value}" })
             }
-            if ("'sysctl-write'" in script) {
+            if (cmd == "sysctl-write") {
                 writeResult?.let { return it }
-                Regex("'(/proc/sys/net/[^'=]+)=([^']*)'").findAll(script).forEach {
-                    sysctls[it.groupValues[1]] = it.groupValues[2]
-                }
+                args.forEach { sysctls[it.substringBefore('=')] = it.substringAfter('=') }
                 return ShellResult(0, "")
             }
-            if ("'qdisc'" in script) return ShellResult(0, "QDISC none")
-            if ("'softap'" in script) return ShellResult(0, if (softAp) "AP ap0" else "AP")
-            for (line in script.lines()) {
-                val fields = line.split(' ')
-                if (fields.take(3) == listOf("settings", "get", "global")) {
+            if (cmd == "qdisc") return ShellResult(0, "QDISC none")
+            if (cmd == "softap") return ShellResult(0, if (softAp) "AP ap0" else "AP")
+            if (cmd == "settings" || cmd == "restore-dns") {
+                if (args[0] == "get") {
                     if (failSettingsReads) return ShellResult(127, "")
-                    return ShellResult(0, settings[fields[3]] ?: "null")
+                    return ShellResult(0, settings[args[1]] ?: "null")
                 }
-                if (fields.take(3) == listOf("settings", "delete", "global")) settings.remove(fields[3])
-                if (fields.take(3) == listOf("settings", "put", "global")) settings[fields[3]] = fields[4].trim('\'')
+                if (args[0] == "delete") settings.remove(args[1])
+                if (args[0] == "put") settings[args[1]] = args[2]
             }
             return ShellResult(0, "")
         }

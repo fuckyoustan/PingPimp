@@ -294,17 +294,16 @@ class MergeVpnService : VpnService() {
      * Polls (every 30 s) whether a SoftAP / hotspot interface is live and
      * pauses or resumes the capture accordingly. Level-triggered: a capture
      * that turns ON while sharing is already active is also paused on the
-     * next check. Runs the shell probe off the main thread; the decision
+     * next check. Runs the probe off the main thread; the decision
      * itself stays on the main handler so it can never interleave with
      * [refresh].
      */
     private fun checkTethering() {
-        val shell = (application as? PingPimpApp)?.shell ?: return
+        val native = (application as? PingPimpApp)?.native ?: return
         tetherScope.launch {
-            val out = shell.run("iw dev 2>/dev/null", timeoutMs = 5_000L).output
-            val softAp = out.lineSequence()
-                .mapNotNull { Regex("^\\s*type\\s+(\\S+)\\s*$").find(it)?.groupValues?.get(1) }
-                .any { it == "AP" || it == "AP_VLAN" || it == "P2P-GO" }
+            val result = native.run("softap", timeoutMs = 5_000L) ?: return@launch
+            if (!result.ok) return@launch
+            val softAp = result.output.lineSequence().any { it.trim().startsWith("AP ") }
             main.post {
                 val phase = Engine.phase.value
                 if (softAp) {

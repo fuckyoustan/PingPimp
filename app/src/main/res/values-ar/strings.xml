@@ -136,7 +136,8 @@
     <string name="home_card_connection">الاتصال</string>
     <string name="home_card_connection_online">متصل</string>
     <string name="home_card_connection_offline">غير متصل</string>
-    <string name="home_card_root">صلاحية الروت</string>
+    <string name="home_card_root">خدمة PingPimp</string>
+    <string name="install_magisk_module">الخدمة غير متصلة. ثبّت وحدة Magisk المرفقة بملف APK هذا، ثم أعد تشغيل الجهاز.</string>
     <string name="home_card_root_ok">ممنوحة</string>
     <string name="home_card_root_missing">غير متوفرة</string>
     <string name="home_device_model">طراز الجهاز</string>

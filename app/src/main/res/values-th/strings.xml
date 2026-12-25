@@ -136,7 +136,8 @@
     <string name="home_card_connection">การเชื่อมต่อ</string>
     <string name="home_card_connection_online">ออนไลน์</string>
     <string name="home_card_connection_offline">ออฟไลน์</string>
-    <string name="home_card_root">สิทธิ์ root</string>
+    <string name="home_card_root">บริการ</string>
+    <string name="install_magisk_module">ยังไม่ได้เชื่อมต่อกับบริการ ติดตั้งโมดูล Magisk ที่มาพร้อมกับ APK นี้ แล้วรีสตาร์ทอุปกรณ์</string>
     <string name="home_card_root_ok">ได้รับอนุญาต</string>
     <string name="home_card_root_missing">ไม่พร้อมใช้</string>
     <string name="home_device_model">รุ่นอุปกรณ์</string>

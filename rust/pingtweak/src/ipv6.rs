@@ -1,6 +1,6 @@
 //! ipv6.sh, natively. Reversible by construction:
 //!  - the protocol of every APN row we rewrite is backed up once
-//!    (/data/local/tmp/pingpimp_apn_backup), and "on" restores those values
+//!    (/data/adb/pingpimp/apn_backup), and "on" restores those values
 //!    instead of blindly forcing IPV4V6 everywhere;
 //!  - IMS and emergency APNs are never rewritten, so VoLTE and emergency
 //!    registration survive on any carrier;
@@ -17,7 +17,7 @@ use std::fs;
 use std::thread::sleep;
 use std::time::Duration;
 
-const BACKUP: &str = "/data/local/tmp/pingpimp_apn_backup";
+const BACKUP: &str = "/data/adb/pingpimp/apn_backup";
 const DATA_APNS: &str =
     "type IS NOT NULL AND type NOT LIKE '%ims%' AND type NOT LIKE '%emergency%'";
 const EMPTY_APN_BACKUP: &str = "PINGPIMP_APN_BACKUP_V1\n";

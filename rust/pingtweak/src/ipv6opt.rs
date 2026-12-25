@@ -11,7 +11,7 @@
 //!      arrives quickly after a network change.
 //!
 //! Reversible by construction: the device's own values of every key are
-//! backed up once into /data/local/tmp/pingpimp_ipv6opt_backup (same pattern
+//! backed up once into /data/adb/pingpimp/ipv6opt_backup (same pattern
 //! as the APN backup in ipv6.rs), and "off" restores exactly those values -
 //! the tweak never invents kernel defaults. The backup is dropped after a
 //! clean restore, so the next "on" snapshots fresh values again.
@@ -23,7 +23,7 @@
 use crate::util::{path_exists, read_backup, read_trim, write_backup, write_sys};
 use std::fs;
 
-const BACKUP: &str = "/data/local/tmp/pingpimp_ipv6opt_backup";
+const BACKUP: &str = "/data/adb/pingpimp/ipv6opt_backup";
 
 /// (path, value) pairs exactly as ipv6.sh writes them, in script order.
 pub const TABLE: &[(&str, &str)] = &[

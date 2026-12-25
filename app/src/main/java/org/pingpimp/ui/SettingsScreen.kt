@@ -108,7 +108,7 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                         scope.launch {
                             when (vm.restoreBeforeUninstall()) {
                                 UninstallRestoreResult.SUCCESS -> showUninstallConfirm = false
-                                UninstallRestoreResult.ROOT_REQUIRED -> Toast.makeText(context, resources.getString(R.string.uninstall_root_required), Toast.LENGTH_LONG).show()
+                                UninstallRestoreResult.ROOT_REQUIRED -> Toast.makeText(context, resources.getString(R.string.install_magisk_module), Toast.LENGTH_LONG).show()
                                 UninstallRestoreResult.STOP_FAILED -> Toast.makeText(context, resources.getString(R.string.uninstall_stop_failed), Toast.LENGTH_LONG).show()
                                 UninstallRestoreResult.RESTORE_FAILED -> Toast.makeText(context, resources.getString(R.string.uninstall_restore_failed), Toast.LENGTH_LONG).show()
                             }

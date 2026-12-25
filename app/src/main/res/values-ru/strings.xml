@@ -136,7 +136,8 @@
     <string name="home_card_connection">Соединение</string>
     <string name="home_card_connection_online">В сети</string>
     <string name="home_card_connection_offline">Не в сети</string>
-    <string name="home_card_root">Root-доступ</string>
+    <string name="home_card_root">Служба</string>
+    <string name="install_magisk_module">Нет связи со службой. Установите модуль Magisk из комплекта этого APK и перезагрузите устройство.</string>
     <string name="home_card_root_ok">Предоставлен</string>
     <string name="home_card_root_missing">Недоступен</string>
     <string name="home_device_model">Модель устройства</string>

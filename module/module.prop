@@ -1,0 +1,8 @@
+id=pingtweakd
+name=PingPimp Daemon
+version=12.15.0
+versionCode=12150
+author=PingPimp
+description=Root tweak daemon for PingPimp (Smart Auto, TCP/IPv6/DNS/app firewall tweaks).
+minMagisk=27000
+updateJson=

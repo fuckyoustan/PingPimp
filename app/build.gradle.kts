@@ -13,8 +13,9 @@ android {
         applicationId = "org.pingpimp"
         minSdk = 26
         targetSdk = 37
-        versionCode = 12140
-        versionName = "12.14.0"
+        versionCode = 12150
+        versionName = "12.15.0"
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     // Rilis ditandatangani lewat env CI; build lain memakai debug key.
@@ -46,10 +47,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Ponsel saja, tanpa kode emulator x86: unduhan jauh lebih kecil.
-            ndk {
-                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
-            }
             signingConfig = signingConfigs.getByName(if (releaseKey != null) "release" else "debug")
         }
     }
@@ -63,10 +60,6 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
-    // The Rust tweak binary ships as jniLibs/<abi>/libpingtweak.so. Modern
-    // uncompressed packaging keeps .so files inside the APK (nothing to exec
-    // for the root shell); legacy packaging extracts them into
-    // nativeLibraryDir, which is the executable home root apps need.
     packaging {
         jniLibs {
             useLegacyPackaging = true

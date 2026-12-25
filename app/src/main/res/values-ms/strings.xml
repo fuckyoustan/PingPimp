@@ -136,7 +136,8 @@
     <string name="home_card_connection">Sambungan</string>
     <string name="home_card_connection_online">Atas talian</string>
     <string name="home_card_connection_offline">Luar talian</string>
-    <string name="home_card_root">Akses root</string>
+    <string name="home_card_root">Daemon</string>
+    <string name="install_magisk_module">Daemon belum disambungkan. Pasang modul Magisk yang disertakan dengan APK ini, kemudian mulakan semula peranti.</string>
     <string name="home_card_root_ok">Diberikan</string>
     <string name="home_card_root_missing">Tidak tersedia</string>
     <string name="home_device_model">Model peranti</string>

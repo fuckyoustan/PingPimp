@@ -1,6 +1,8 @@
 //! Safe host regression suite: compile directly with `rustc --test tests/portable.rs`.
 //! Only util/sys/IPv6 parsing tests run; no device commands are invoked by tests.
 #![allow(dead_code)]
+#[cfg(windows)]
+#[path = "../src/daemon.rs"] mod daemon;
 #[path = "../src/util.rs"] mod util;
 #[path = "../src/sys.rs"] mod sys;
 #[path = "../src/ipv6.rs"] mod ipv6;

@@ -141,7 +141,8 @@
     <string name="home_card_connection">Connection</string>
     <string name="home_card_connection_online">Online</string>
     <string name="home_card_connection_offline">Offline</string>
-    <string name="home_card_root">Root access</string>
+    <string name="home_card_root">Daemon</string>
+    <string name="install_magisk_module">Daemon offline. Install the Magisk module that came with this APK, then restart your device.</string>
     <string name="home_card_root_ok">Granted</string>
     <string name="home_card_root_missing">Not available</string>
     <string name="home_device_model">Device model</string>

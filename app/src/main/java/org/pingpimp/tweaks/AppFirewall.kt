@@ -1,22 +1,14 @@
 package org.pingpimp.tweaks
 
 import android.content.Context
-import org.pingpimp.root.Shell
+import org.pingpimp.root.Scripts
 
-/** Per-app network rules: isolate (reject all traffic) and boost (DSCP 46 or fwmark for the CAKE/prio queue). */
 class AppFirewall(
     private val context: Context,
-    private val shell: Shell,
+    private val scripts: Scripts,
     private val log: TweakLog,
 ) {
-    private val boostMark = "0x40000000/0x40000000"
-
-    /** iptables waits for the netd lock instead of failing when netd is mid-rule. */
-    private val w = "-w"
-
     private var usersCache: List<Int>? = null
-
-    /** DSCP capability of this kernel/ROM, probed once (the probe adds/removes a rule). */
     private var dscpCache: Boolean? = null
 
     fun uidOf(packageName: String): Int? =
@@ -24,138 +16,62 @@ class AppFirewall(
 
     private suspend fun users(): List<Int> {
         usersCache?.let { return it }
-        val out = shell.run("pm list users 2>/dev/null").output
+        val out = scripts.run("users").output
         val ids = Regex("UserInfo\\{(\\d+):").findAll(out).mapNotNull { it.groupValues[1].toIntOrNull() }.toList()
-        usersCache = ids.ifEmpty { listOf(0) }
-        return usersCache!!
+        if (ids.isNotEmpty()) usersCache = ids
+        return ids.ifEmpty { listOf(0) }
     }
 
-    /**
-     * Every UID the package runs under: user 0 plus clone and work profiles
-     * (uid = userId * 100000 + appId). A plain user-0 uid only blocked the main
-     * profile, so the same app kept its network inside a cloned profile.
-     * Rules for profiles where the app is not installed simply never match.
-     */
     suspend fun uidsOf(packageName: String): List<Int> {
         val base = uidOf(packageName) ?: return emptyList()
-        if (base >= 100000) return listOf(base) // shared/system uid: no per-user clones
+        if (base >= 100000) return listOf(base)
         return users().map { it * 100000 + base }.distinct()
     }
 
-    private fun rejectRule(uid: Int): String =
-        "-m owner --uid-owner $uid -j REJECT"
-
-    private fun boostRule(uid: Int, action: String): String =
-        "-m owner --uid-owner $uid $action"
+    private suspend fun rule(action: String, kind: String, uid: Int) =
+        scripts.run("firewall", action, kind, uid.toString()).ok
 
     suspend fun isolate(packageName: String): Boolean {
         val uids = uidsOf(packageName)
         if (uids.isEmpty()) return false
-        val insert = uids.joinToString("\n") { uid ->
-            "iptables $w -C OUTPUT ${rejectRule(uid)} 2>/dev/null || iptables $w -I OUTPUT ${rejectRule(uid)}\n" +
-                "ip6tables $w -C OUTPUT ${rejectRule(uid)} 2>/dev/null || ip6tables $w -I OUTPUT ${rejectRule(uid)}"
-        }
-        shell.run(insert)
-        // Honest logging: the rule is only reported as installed once it
-        // verifies in both tables - a rejected insert used to log success.
-        val missing = uids.count { uid ->
-            !shell.run("iptables $w -C OUTPUT ${rejectRule(uid)} 2>/dev/null").ok ||
-                !shell.run("ip6tables $w -C OUTPUT ${rejectRule(uid)} 2>/dev/null").ok
-        }
-        return if (missing == 0) {
-            log.add("Isolated app $packageName (uid ${uids.joinToString()})")
-            true
-        } else {
-            log.add("Isolation incomplete for $packageName ($missing/${uids.size} uids without a rule)", LogStatus.FAILED)
-            false
-        }
+        val missing = uids.count { !rule("ensure", "isolate", it) }
+        if (missing == 0) log.add("Isolated app $packageName (uid ${uids.joinToString()})")
+        else log.add("Isolation incomplete for $packageName ($missing/${uids.size} uids without a rule)", LogStatus.FAILED)
+        return missing == 0
     }
 
     suspend fun restore(packageName: String) {
         val uids = uidsOf(packageName)
         if (uids.isEmpty()) return
-        val script = uids.joinToString("\n") { uid ->
-            "while iptables $w -D OUTPUT ${rejectRule(uid)} 2>/dev/null; do :; done\n" +
-                "while ip6tables $w -D OUTPUT ${rejectRule(uid)} 2>/dev/null; do :; done"
-        }
-        shell.run(script)
-        log.add("Restored app $packageName (uid ${uids.joinToString()})")
+        if (uids.count { rule("remove", "isolate", it) } == uids.size) {
+            log.add("Restored app $packageName (uid ${uids.joinToString()})")
+        } else log.add("Restore failed for $packageName", LogStatus.FAILED)
     }
 
-    suspend fun isolateAll(packages: Set<String>) {
-        packages.forEach { isolate(it) }
-    }
+    suspend fun isolateAll(packages: Set<String>) = packages.forEach { isolate(it) }
 
-    /**
-     * Cheap periodic check for the daemon: one combined script verifies every
-     * isolated uid's rule, missing ones are re-installed. Nothing is logged when
-     * everything is still in place.
-     */
     suspend fun verifyIsolation(packages: Set<String>) {
-        if (packages.isEmpty()) return
-        val uids = packages.flatMap { uidsOf(it) }.distinct()
-        if (uids.isEmpty()) return
-        val check = uids.joinToString("\n") { uid ->
-            "iptables $w -C OUTPUT ${rejectRule(uid)} 2>/dev/null || echo \"MISS $uid\"\n" +
-                "ip6tables $w -C OUTPUT ${rejectRule(uid)} 2>/dev/null || echo \"MISS $uid\""
+        packages.flatMap { uidsOf(it) }.distinct().forEach { uid ->
+            if (!rule("check", "isolate", uid) && !rule("ensure", "isolate", uid)) {
+                log.add("Could not restore isolation for uid $uid", LogStatus.FAILED)
+            }
         }
-        val missing = shell.run(check).output.lineSequence()
-            .filter { it.startsWith("MISS ") }
-            .mapNotNull { it.removePrefix("MISS ").trim().toIntOrNull() }
-            .distinct()
-            .toSet()
-        if (missing.isEmpty()) return
-        log.add("Isolation rules had vanished (netd restart?); re-installing ${missing.size} rule(s)", LogStatus.INFO)
-        val fix = missing.joinToString("\n") { uid ->
-            "iptables $w -C OUTPUT ${rejectRule(uid)} 2>/dev/null || iptables $w -I OUTPUT ${rejectRule(uid)}\n" +
-                "ip6tables $w -C OUTPUT ${rejectRule(uid)} 2>/dev/null || ip6tables $w -I OUTPUT ${rejectRule(uid)}"
-        }
-        shell.run(fix)
     }
 
-    private suspend fun dscpSupported(): Boolean {
-        dscpCache?.let { return it }
-        val rule = "OUTPUT -m owner --uid-owner 99999 -j DSCP --set-dscp 46"
-        val added = shell.run("iptables $w -t mangle -A $rule 2>/dev/null").ok
-        if (added) shell.run("iptables $w -t mangle -D $rule 2>/dev/null")
-        dscpCache = added
-        return added
-    }
-
-    /** Returns how many of [packages] got a *verified* rule. */
     suspend fun applyBoost(packages: Set<String>): Int {
-        val dscp = dscpSupported()
-        val action = if (dscp) "-j DSCP --set-dscp 46" else "-j MARK --set-mark $boostMark"
-        var count = 0
-        for (pkg in packages) {
+        if (packages.isEmpty()) return 0
+        val dscp = dscpCache ?: scripts.run("dscp").ok.also { dscpCache = it }
+        val kind = if (dscp) "dscp" else "mark"
+        return packages.count { pkg ->
             val uids = uidsOf(pkg)
-            if (uids.isEmpty()) continue
-            val script = uids.joinToString("\n") { uid ->
-                "iptables $w -t mangle -C OUTPUT ${boostRule(uid, action)} 2>/dev/null || iptables $w -t mangle -I OUTPUT ${boostRule(uid, action)}\n" +
-                    "ip6tables $w -t mangle -C OUTPUT ${boostRule(uid, action)} 2>/dev/null || ip6tables $w -t mangle -I OUTPUT ${boostRule(uid, action)}"
-            }
-            shell.run(script)
-            val verified = uids.count { uid ->
-                shell.run("iptables $w -t mangle -C OUTPUT ${boostRule(uid, action)} 2>/dev/null").ok &&
-                    shell.run("ip6tables $w -t mangle -C OUTPUT ${boostRule(uid, action)} 2>/dev/null").ok
-            }
-            if (verified == uids.size) count++
+            uids.isNotEmpty() && uids.count { rule("ensure", kind, it) } == uids.size
         }
-        return count
     }
 
     suspend fun removeBoost(packageName: String) {
-        val uids = uidsOf(packageName)
-        if (uids.isEmpty()) return
-        val actions = listOf("-j DSCP --set-dscp 46", "-j MARK --set-mark $boostMark")
-        val script = buildString {
-            actions.forEach { action ->
-                uids.forEach { uid ->
-                    append("while iptables $w -t mangle -D OUTPUT ${boostRule(uid, action)} 2>/dev/null; do :; done\n")
-                    append("while ip6tables $w -t mangle -D OUTPUT ${boostRule(uid, action)} 2>/dev/null; do :; done\n")
-                }
-            }
+        for (uid in uidsOf(packageName)) {
+            rule("remove", "dscp", uid)
+            rule("remove", "mark", uid)
         }
-        shell.run(script)
     }
 }

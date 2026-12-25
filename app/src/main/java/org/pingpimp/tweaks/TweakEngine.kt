@@ -13,21 +13,19 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.pingpimp.root.NativeTweak
 import org.pingpimp.root.Scripts
-import org.pingpimp.root.Shell
 
 /** Owns every tweak: applies saved configuration, handles user changes, and runs the background loop. */
 class TweakEngine(
     private val context: Context,
-    private val shell: Shell,
     private val native: NativeTweak,
     private val scripts: Scripts,
     val store: SettingsStore,
     val log: TweakLog,
 ) {
     private val probe = NetworkProbe(scripts, store, native, context.packageName)
-    private val kernel = KernelTuner(shell, scripts, store, log, native)
-    private val firewall = AppFirewall(context, shell, log)
-    private val dns = DnsController(shell, probe, log, store)
+    private val kernel = KernelTuner(scripts, store, log, native)
+    private val firewall = AppFirewall(context, scripts, log)
+    private val dns = DnsController(scripts, probe, log, store)
     private val adaptive = AdaptiveEngine(context, probe, kernel, firewall, log, store, native)
     private val lock = Mutex()
 
@@ -48,23 +46,18 @@ class TweakEngine(
     }
 
     val status = adaptive.status
+    internal fun acceptState(state: org.json.JSONObject) {
+        if (config.autoMode) daemonPreset(state)?.let(adaptive::resumePreset)
+    }
     val config get() = store.config.value
 
     suspend fun availableTcp(): List<String> = kernel.availableTcp()
     suspend fun currentTcp(): String = kernel.currentTcp()
-    suspend fun hasRoot(): Boolean = shell.isRoot()
-    suspend fun awaitRootShell(): Boolean = shell.run("true", timeoutMs = 10_000L).ok
+    suspend fun hasRoot(): Boolean = native.isAvailable()
 
-    /**
-     * Restores the small set of values PingPimp can safely put back before uninstalling.
-     * The caller stops the daemon and VPN first; this runs on the root shell and is
-     * deliberately best-effort so a missing binary never blocks the uninstall itself.
-     */
     suspend fun restoreForUninstall(): Boolean = lock.withLock {
         adaptive.reset()
-        // Restore only values we captured before changing them. Clearing
-        // global DNS properties also erased settings owned by the user/ROM.
-        val restored = dns.restoreOriginal()
+        val restored = scripts.run("restore", timeoutMs = 60_000L).ok && dns.restoreOriginal(uninstall = true)
         if (restored) log.add("Uninstall restore completed", LogStatus.SUCCESS)
         else log.add("Uninstall restore finished with warnings", LogStatus.INFO)
         restored
@@ -73,7 +66,7 @@ class TweakEngine(
     /** Removes PingPimp through the package manager; the process normally dies before this returns. */
     suspend fun uninstallSelf(): Boolean {
         val pkg = context.packageName
-        val result = shell.run("pm uninstall $pkg", timeoutMs = 60_000L)
+        val result = scripts.run("uninstall", timeoutMs = 60_000L)
         val output = result.output.lowercase()
         val ok = result.ok && !output.contains("failure") &&
             (output.contains("success") || output.isBlank())
@@ -249,21 +242,11 @@ class TweakEngine(
      *   foreground app every 30 s, so presets keep switching.
      * - Calm backoff: after 4 ticks with no network change and no pending
      *   preset switch, the tick stretches to 30 s, then 60 s; any change resets it.
-     * - Screen off: no periodic probes at all. The loop drops the root shell
-     *   and sleeps until a network callback arrives, with a 5 minute safety
-     *   snapshot in case a callback was missed.
-     *
-     * Before this, "screen on" was treated as "user is looking at PingPimp",
-     * so a background daemon ran pings, dumpsys and shell probes every 45 s
-     * while the phone was being used for something else, and the screen-off
-     * path still woke the root shell every minute.
+     * - Screen off: wait for network callbacks with a 5 minute safety snapshot.
      */
     suspend fun runDaemon() {
         val power = context.getSystemService(PowerManager::class.java)
         val cm = context.getSystemService(ConnectivityManager::class.java)
-        // Network callbacks let the screen-off daemon sleep without polling
-        // the root shell; a conflated channel means a burst of events still
-        // costs one probe.
         val signals = Channel<Unit>(Channel.CONFLATED)
         val callback = object : ConnectivityManager.NetworkCallback() {
             // Also wakes the screen-on sleep, so a network change is still
@@ -292,15 +275,8 @@ class TweakEngine(
         var nextIdleProbe = 0L
         var adaptNow = false
         log.add("Daemon started", LogStatus.INFO)
-        // Root Doze/standby exemption, best-effort, re-applied on every daemon
-        // start because the runtime whitelist does not survive a reboot:
-        // without it an idle phone freezes this daemon, OEM battery savers
-        // kill it outright, and Android 12+ refuses the watchdog's background
-        // foreground-service restart. One shell round-trip, same seam every
-        // other framework tool call uses; a device where the command is
-        // unsupported simply logs nothing and keeps running.
         runCatching {
-            val r = shell.run("dumpsys deviceidle whitelist +${context.packageName}", timeoutMs = 8_000L)
+            val r = scripts.run("doze", timeoutMs = 8_000L)
             if (r.ok && !r.output.contains("error", ignoreCase = true)) {
                 log.add("Doze exemption active", LogStatus.INFO)
             }
@@ -309,14 +285,12 @@ class TweakEngine(
             while (true) {
                 val screenOn = power?.isInteractive != false
                 if (!screenOn) {
-                    // Screen off: hold no root shell and do no periodic probes.
                     // Wake for a network change or a rare safety snapshot so a
                     // missed callback cannot leave tuning stale forever.
                     if (last == NetSnapshot.EMPTY) {
                         last = probe.snapshot()
                         nextIdleProbe = SystemClock.elapsedRealtime() + IDLE_PROBE_MS
                     }
-                    shell.close()
                     val signaled = withTimeoutOrNull(IDLE_TICK_MS) { signals.receive() } != null
                     val now = SystemClock.elapsedRealtime()
                     if (!signaled && now < nextIdleProbe) continue

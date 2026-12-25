@@ -85,7 +85,7 @@ esac
 """)
         for triple in ["aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android"]:
             self.write(f"rust/netmerge/target/{triple}/release/libnetmerge.so", "fixture")
-            self.write(f"rust/pingtweak/target/{triple}/release/pingtweak", "fixture")
+            self.write(f"rust/pingtweak/target/{triple}/release/pingtweakd", "fixture")
         self.env["PATH"] = str(self.root / "bin") + os.pathsep + self.env["PATH"]
         # Use a relative path so MSYS and Unix receive the same toolchain path.
         self.env["ANDROID_NDK_HOME"] = "ndk"
@@ -94,9 +94,10 @@ esac
         self.native_fixture()
         result = self.run_shell('"$BASH" scripts/build-rust.sh\n', LARGE_NM="1")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        for abi in ["arm64-v8a", "armeabi-v7a", "x86_64"]:
-            for lib in ["libnetmerge.so", "libpingtweak.so"]:
-                self.assertTrue((self.root / "app/src/main/jniLibs" / abi / lib).is_file())
+        native = self.root / "app/src/main/jniLibs"
+        self.assertEqual([p.name for p in native.iterdir()], ["arm64-v8a"])
+        for lib in ["libnetmerge.so", "libpingtweak.so"]:
+            self.assertTrue((native / "arm64-v8a" / lib).is_file())
 
     def test_native_alignment_rejects_failed_empty_and_small_headers(self):
         self.native_fixture()

@@ -16,11 +16,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import org.pingpimp.ipc.DaemonException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.pingpimp.merge.Engine
 import org.pingpimp.merge.MergeVpnService
 import org.pingpimp.tweaks.AppRule
+import org.pingpimp.tweaks.AppClassifier
+import org.pingpimp.tweaks.daemonConfig
 import org.pingpimp.tweaks.BannerStore
 import org.pingpimp.tweaks.Ipv6CheckResult
 import org.pingpimp.tweaks.Ipv6Mode
@@ -58,6 +62,7 @@ data class Ipv6CheckUi(
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val engine = (app as PingPimpApp).engine
+    private val daemon = (app as PingPimpApp).daemon
     private val store = engine.store
 
     val config = store.config
@@ -86,23 +91,49 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _ipv6Check = MutableStateFlow(Ipv6CheckUi())
     val ipv6Check: StateFlow<Ipv6CheckUi> = _ipv6Check.asStateFlow()
+    private val uninstalling = MutableStateFlow(false)
 
     init {
         // Preferences only: the merge engine is loaded by MergeVpnService
         // when the VPN actually starts, not on every app launch.
         Engine.loadPrefs(app)
         viewModelScope.launch {
-            val ok = engine.hasRoot()
-            _root.value = if (ok) RootState.GRANTED else RootState.MISSING
-            if (ok) {
-                ensureTcpLoaded()
-                if (config.value.runInBackground) TweakService.start(app)
+            kotlinx.coroutines.flow.combine(daemon.connected, uninstalling) { connected, stopping ->
+                if (stopping) null else connected
+            }.collectLatest { connected ->
+                if (connected == null) return@collectLatest
+                if (!connected) kotlinx.coroutines.delay(if (_root.value == RootState.GRANTED) 30_000L else 1500L)
+                val ok = connected && engine.hasRoot()
+                _root.value = if (ok) RootState.GRANTED else RootState.MISSING
+                if (ok) {
+                    ensureTcpLoaded()
+                    if (config.value.runInBackground && hostStarted) TweakService.start(app)
+                    withContext(Dispatchers.IO) { syncDaemon(app) }
+                }
             }
         }
-        // The installed-app list and the TCP algorithm list are only needed by
-        // their own tabs. Loading them in the background at launch kept a full
-        // ApplicationInfo list (and a root shell round-trip) alive even when the
-        // user only opened Home, so both are now lazy.
+    }
+
+    private suspend fun syncDaemon(app: Application) {
+        try { engine.acceptState(daemon.request("status")) } catch (_: DaemonException) { }
+        val classes by lazy {
+            val classifier = AppClassifier(app)
+            app.packageManager.getInstalledApplications(0).associate { it.packageName to classifier.classify(it.packageName) }
+                .filterValues { it != Preset.DEFAULT }
+        }
+        config.collectLatest { current ->
+            val payload = current.daemonConfig(if (current.autoMode) classes else emptyMap())
+            while (!uninstalling.value) {
+                try {
+                    daemon.request("config", payload)
+                    break
+                } catch (e: DaemonException) {
+                    engine.log.add("Daemon config failed (${e.exit})", LogStatus.FAILED)
+                    if (e.exit == 64 || e.exit == 127) break
+                    kotlinx.coroutines.delay(5000)
+                }
+            }
+        }
     }
 
     private var tcpLoading = false
@@ -155,6 +186,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Called when the activity starts again; the Apps tab reloads on demand. */
     fun onHostStarted() {
         hostStarted = true
+        if (!uninstalling.value && _root.value == RootState.GRANTED && config.value.runInBackground) {
+            TweakService.start(getApplication())
+        }
         engine.setHostVisible(true)
         if (appsScreenVisible) ensureAppsLoaded()
     }
@@ -277,14 +311,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Root-gated shutdown, limited restore and package-manager uninstall. */
     suspend fun restoreBeforeUninstall(): UninstallRestoreResult = withContext(Dispatchers.IO) {
         if (!engine.hasRoot()) return@withContext UninstallRestoreResult.ROOT_REQUIRED
-        if (!TweakService.stopAndWait(getApplication())) return@withContext UninstallRestoreResult.STOP_FAILED
-        if (!MergeVpnService.stopAndWait(getApplication())) return@withContext UninstallRestoreResult.STOP_FAILED
-        // The persistent su shell may still be finishing a command interrupted by coroutine
-        // cancellation; this serialized marker is a barrier before any restore writes.
-        if (!engine.awaitRootShell()) return@withContext UninstallRestoreResult.STOP_FAILED
-        // Restore is best-effort; the package must still be removed if one resetprop is missing.
-        engine.restoreForUninstall()
-        if (!engine.uninstallSelf()) UninstallRestoreResult.RESTORE_FAILED else UninstallRestoreResult.SUCCESS
+        if (!uninstalling.compareAndSet(false, true)) return@withContext UninstallRestoreResult.STOP_FAILED
+        try {
+            stopAndRestore()
+        } finally {
+            uninstalling.value = false
+        }
+    }
+
+    private suspend fun stopAndRestore(): UninstallRestoreResult {
+        if (!TweakService.stopAndWait(getApplication())) return UninstallRestoreResult.STOP_FAILED
+        if (!MergeVpnService.stopAndWait(getApplication())) return UninstallRestoreResult.STOP_FAILED
+        try {
+            daemon.awaitDaemon(10_000L)
+            daemon.request("ping", timeoutMs = 10_000L)
+        } catch (_: DaemonException) {
+            return UninstallRestoreResult.STOP_FAILED
+        }
+        if (!engine.restoreForUninstall()) return UninstallRestoreResult.RESTORE_FAILED
+        return if (!engine.uninstallSelf()) UninstallRestoreResult.RESTORE_FAILED else UninstallRestoreResult.SUCCESS
     }
     fun setEvenSplit(on: Boolean) = Engine.setEvenSplit(getApplication(), on)
     fun setUseAllNetworks(on: Boolean) = Engine.setUseAllNetworks(getApplication(), on)

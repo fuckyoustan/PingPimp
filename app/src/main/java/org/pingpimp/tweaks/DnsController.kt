@@ -1,10 +1,10 @@
 package org.pingpimp.tweaks
 
-import org.pingpimp.root.Shell
+import org.pingpimp.root.Scripts
 
 /** Private DNS, either one global host or a host per network kind. */
 class DnsController(
-    private val shell: Shell,
+    private val scripts: Scripts,
     private val probe: NetworkProbe,
     private val log: TweakLog,
     private val store: SettingsStore,
@@ -19,10 +19,6 @@ class DnsController(
 
     suspend fun apply(host: String) {
         val wanted = host.trim()
-        // Command-injection guard: this value is interpolated into a root
-        // `settings put` line. Only a syntactically valid hostname may pass;
-        // the old `contains('.')` check happily let quotes and shell syntax
-        // through. Validation also lives in the UI, but this is the hard gate.
         if (wanted != TweakConfig.DNS_DEFAULT && wanted.isNotEmpty() && !DnsProviders.isValidHost(wanted)) {
             log.add("Private DNS: rejected invalid host '$wanted'", LogStatus.FAILED)
             return
@@ -31,8 +27,8 @@ class DnsController(
             restoreOriginal()
             return
         }
-        val currentResult = shell.run("settings get global private_dns_specifier")
-        val modeResult = shell.run("settings get global private_dns_mode")
+        val currentResult = scripts.run("settings", "get", "private_dns_specifier")
+        val modeResult = scripts.run("settings", "get", "private_dns_mode")
         if (!currentResult.ok || !modeResult.ok) {
             log.add("Private DNS: could not read original settings", LogStatus.FAILED)
             return
@@ -41,9 +37,14 @@ class DnsController(
         val mode = modeResult.output.trim()
         saveOriginal(mode, current)
         if (mode == "hostname" && current == wanted) return
-        shell.run("settings put global private_dns_specifier '$wanted'\nsettings put global private_dns_mode hostname")
-        log.add("Private DNS: $wanted")
+        if (write("private_dns_specifier", wanted) && write("private_dns_mode", "hostname")) {
+            log.add("Private DNS: $wanted")
+        } else log.add("Private DNS: update failed", LogStatus.FAILED)
     }
+
+    private suspend fun write(key: String, value: String, command: String = "settings") =
+        if (value == "null" || value.isEmpty()) scripts.run(command, "delete", key).ok
+        else scripts.run(command, "put", key, value).ok
 
     private fun saveOriginal(mode: String, host: String) {
         if (store.runtime("dns_original_saved") == "1") return
@@ -53,7 +54,7 @@ class DnsController(
     }
 
     /** Restores the exact global Private DNS settings captured before PingPimp first changed them. */
-    suspend fun restoreOriginal(): Boolean {
+    suspend fun restoreOriginal(uninstall: Boolean = false): Boolean {
         if (store.runtime("dns_original_saved") != "1") {
             return true
         }
@@ -62,18 +63,15 @@ class DnsController(
         val safeMode = mode.takeIf { it in setOf("null", "", "off", "opportunistic", "hostname") } ?: return false
         if (safeMode == "hostname" && !DnsProviders.isValidHost(host)) return false
         if (host != "null" && host.isNotEmpty() && !DnsProviders.isValidHost(host)) return false
-        val hostCommand = if (host == "null" || host.isEmpty()) "settings delete global private_dns_specifier"
-            else "settings put global private_dns_specifier '$host'"
-        val modeCommand = if (safeMode == "null" || safeMode.isEmpty()) "settings delete global private_dns_mode"
-            else "settings put global private_dns_mode '$safeMode'"
-        val script = "$hostCommand\n$modeCommand"
-        val result = shell.run(script)
-        val modeResult = shell.run("settings get global private_dns_mode")
-        val hostResult = shell.run("settings get global private_dns_specifier")
+        // A backup from before migration must survive the daemon's final undo pass.
+        val command = if (uninstall) "restore-dns" else "settings"
+        val result = write("private_dns_specifier", host, command) && write("private_dns_mode", safeMode, command)
+        val modeResult = scripts.run("settings", "get", "private_dns_mode")
+        val hostResult = scripts.run("settings", "get", "private_dns_specifier")
         val restoredMode = modeResult.output.trim()
         val restoredHost = hostResult.output.trim()
         fun absent(value: String) = value == "null" || value.isEmpty()
-        val verified = result.ok && modeResult.ok && hostResult.ok &&
+        val verified = result && modeResult.ok && hostResult.ok &&
             (restoredMode == safeMode || absent(restoredMode) && absent(safeMode)) &&
             (restoredHost == host || absent(restoredHost) && absent(host))
         if (verified) log.add("Private DNS: original settings restored")
@@ -106,12 +104,11 @@ class DnsController(
             if (wanted.isNotEmpty() && wanted != TweakConfig.DNS_DEFAULT) {
                 if (!relaxedForTether) {
                     if (!DnsProviders.isValidHost(wanted)) return
-                    val mode = shell.run("settings get global private_dns_mode")
-                    val host = shell.run("settings get global private_dns_specifier")
+                    val mode = scripts.run("settings", "get", "private_dns_mode")
+                    val host = scripts.run("settings", "get", "private_dns_specifier")
                     if (!mode.ok || !host.ok) return
                     saveOriginal(mode.output.trim(), host.output.trim())
-                    val relaxed = shell.run("settings put global private_dns_mode opportunistic\nsettings delete global private_dns_specifier")
-                    if (!relaxed.ok) return
+                    if (!write("private_dns_mode", "opportunistic") || !write("private_dns_specifier", "")) return
                     relaxedForTether = true
                     log.add("Private DNS: relaxed to system default while the hotspot is active (tethered DNS must resolve)", LogStatus.INFO)
                 }

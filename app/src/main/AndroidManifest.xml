@@ -79,7 +79,7 @@
         </provider>
 
         <receiver
-            android:name=".BootReceiver"
+            android:name=".merge.MergeBootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -87,9 +87,5 @@
             </intent-filter>
         </receiver>
 
-        <!-- No intent filter: armed only by the TweakService watchdog alarm. -->
-        <receiver
-            android:name=".WatchdogReceiver"
-            android:exported="false" />
     </application>
 </manifest>

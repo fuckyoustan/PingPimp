@@ -72,6 +72,16 @@ fun HomeScreen(vm: MainViewModel, onRecheckRoot: () -> Unit, onOpenSupport: () -
     ) {
         item { Banner(config.customBanner) }
         item { StatusCards(root, status.online, status.score, onRecheckRoot) }
+        if (root == RootState.MISSING) {
+            item {
+                Text(
+                    text = stringResource(R.string.install_magisk_module),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenMargin),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
         item { DeviceCard(Modifier.padding(top = CardGap)) }
         item { SupportCard(Modifier.padding(top = CardGap), onOpenSupport) }
     }

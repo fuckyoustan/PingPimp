@@ -136,7 +136,8 @@
     <string name="home_card_connection">接続</string>
     <string name="home_card_connection_online">オンライン</string>
     <string name="home_card_connection_offline">オフライン</string>
-    <string name="home_card_root">root権限</string>
+    <string name="home_card_root">デーモン</string>
+    <string name="install_magisk_module">デーモンに接続できません。この APK に付属の Magisk モジュールをインストールし、端末を再起動してください。</string>
     <string name="home_card_root_ok">付与済み</string>
     <string name="home_card_root_missing">利用不可</string>
     <string name="home_device_model">端末モデル</string>

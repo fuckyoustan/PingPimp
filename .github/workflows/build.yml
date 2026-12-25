@@ -42,7 +42,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          targets: aarch64-linux-android
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust/netmerge,rust/pingtweak
@@ -95,6 +95,12 @@ jobs:
             echo "::error::apksigner not found; cannot verify the release APK"
             exit 1
           fi
+      - name: Package matching Magisk modules
+        run: |
+          for variant in debug release; do
+            dir="app/build/outputs/apk/$variant"
+            sh module/build.sh "$dir/app-$variant.apk" "$dir"
+          done
       - name: Collect build metadata
         id: meta
         env:
@@ -134,6 +140,7 @@ jobs:
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/*/pingtweakd-*.zip
           if-no-files-found: error
       - name: Stage release APK
         if: steps.meta.outputs.release_tag != ''
@@ -148,7 +155,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.release_tag }}
-          files: release-out/*.apk
+          files: |
+            release-out/*.apk
+            app/build/outputs/apk/release/pingtweakd-*.zip
           generate_release_notes: true
           fail_on_unmatched_files: true
 

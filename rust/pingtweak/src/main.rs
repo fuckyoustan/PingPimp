@@ -1,16 +1,9 @@
-//! pingtweak: the native tweak engine of PingPimp. One binary runs every
-//! tweak in the app - it replaced the shell scripts that used to live in
-//! assets/sh (those are gone; there is no script fallback anymore) plus the
-//! inline root-shell probes of the daemon loop. It runs through the app's
-//! persistent `su` session:
-//!
-//!   su$ /path/to/libpingtweak.so <command> [args...]
-//!
-//! When the binary cannot execute on some device, the Kotlin layer sees a
-//! failed command and logs it; nothing silently falls back to shell scripts.
+//! Magisk launches `pingtweakd daemon`. Each tweak retains its CLI output contract.
 
+mod daemon;
 mod fg;
 mod icmp;
+mod ipc;
 mod ipv6;
 mod ipv6check;
 mod ipv6opt;
@@ -31,6 +24,8 @@ fn run() -> i32 {
     let cmd = argv.first().map(|s| s.as_str()).unwrap_or("");
     let rest: Vec<&str> = argv.iter().skip(1).map(|s| s.as_str()).collect();
     match cmd {
+        "daemon" => daemon::run(&rest),
+        "--version" => { println!("pingtweakd {} protocol 2", env!("CARGO_PKG_VERSION")); 0 }
         "selftest" => {
             println!("OK 1");
             0
