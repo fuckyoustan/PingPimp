@@ -1,6 +1,12 @@
 use archconfig::{presets, quote, Activation, Object, Parser, Settings, Value};
+#[path = "daemon/apply.rs"]
+mod apply;
 #[path = "daemon/backup.rs"]
 mod backup;
+#[path = "daemon/observe.rs"]
+mod observe;
+#[path = "daemon/policy.rs"]
+mod policy;
 use std::io::{BufRead, Read};
 
 fn frame(reader: &mut impl BufRead) -> io::Result<String> {
@@ -663,6 +669,13 @@ fn restore(cfg: &mut Config, path: &Path) -> io::Result<()> {
 }
 
 fn undo_actions(path: &Path, select: impl Fn(&str) -> bool) -> io::Result<()> {
+    undo_with(path, select, invoke)
+}
+fn undo_with(
+    path: &Path,
+    select: impl Fn(&str) -> bool,
+    run: impl Fn(&str, &[&str]) -> ResultLine,
+) -> io::Result<()> {
     if backup::conflict(path) {
         return Err(invalid());
     }
@@ -690,7 +703,7 @@ fn undo_actions(path: &Path, select: impl Fn(&str) -> bool) -> io::Result<()> {
         if parse_cmd(&wire).is_none() {
             return true;
         }
-        let result = invoke(verb, &args.iter().map(String::as_str).collect::<Vec<_>>());
+        let result = run(verb, &args.iter().map(String::as_str).collect::<Vec<_>>());
         !restored(verb, &result)
     });
     let failed = actions.keys().any(|key| select(key));
@@ -780,6 +793,108 @@ use runtime::session;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use policy::{Action, Observation, Policy};
+
+    fn setup(json: &str) -> Settings {
+        let mut s = Settings::from_legacy(&Object::new()).unwrap();
+        s.patch(&Parser(json).object().unwrap()).unwrap();
+        s
+    }
+
+    #[test]
+    fn smart_auto_parity() {
+        let s = setup(r#"{"auto":true}"#);
+        let mut p = Policy::default();
+        let mut o = Observation {
+            iface: "wlan0".into(),
+            foreground: "org.example".into(),
+            rx: Some(0),
+            screen: true,
+            ..Default::default()
+        };
+        p.step(0, &s, &o);
+        o.rx = Some(6_250_000);
+        p.step(5000, &s, &o);
+        assert_ne!(p.activity, "download");
+        o.rx = Some(12_500_000);
+        p.step(10000, &s, &o);
+        assert_eq!(p.activity, "download");
+        o.foreground = "com.google.youtube".into();
+        p.step(11000, &s, &o);
+        p.step(16000, &s, &o);
+        assert_eq!(p.activity, "streaming");
+        assert_eq!(policy::classify("net.music.test", Some(0), true), "game");
+        assert_eq!(policy::classify("org.example", Some(4), true), "social");
+        assert_eq!(policy::classify("org.example", None, true), "browsing");
+        o.screen = false;
+        assert!(p.step(21000, &s, &o).is_empty());
+        assert_eq!(p.interval, 300_000);
+        o.screen = true;
+        o.foreground = "org.example".into();
+        p.step(120000, &s, &o);
+        p.step(125000, &s, &o);
+        assert_eq!(p.activity, "default");
+    }
+
+    #[test]
+    fn all_toggles_reconcile() {
+        let mut p = Policy::default();
+        let mut s = setup(r#"{"preset":"game"}"#);
+        let mut o = Observation {
+            iface: "wlan0".into(),
+            screen: true,
+            hotspot: Some(false),
+            vpn: false,
+            score: Some(88),
+            ..Default::default()
+        };
+        for on in [true, false] {
+            s.patch(
+                &archconfig::TOGGLES
+                    .iter()
+                    .map(|k| (k.to_string(), Value::Bool(on)))
+                    .collect(),
+            )
+            .unwrap();
+            let list = p.step(0, &s, &o);
+            for key in archconfig::TOGGLES {
+                assert!(
+                    list.iter().any(|a| a.id == key && (a.value != "off") == on),
+                    "{key} {on}"
+                );
+            }
+            p.ack(&list, &[]);
+        }
+        assert!(p.step(30000, &s, &o).is_empty());
+        for (vpn, ap) in [(true, Some(false)), (false, Some(true)), (false, None)] {
+            o.vpn = vpn;
+            o.hotspot = ap;
+            assert!(!Policy::default()
+                .step(0, &s, &o)
+                .iter()
+                .any(|a| a.id == "link"));
+        }
+        let old = vec!["isolate:10000".to_string(), "mark:10003".to_string()];
+        assert_eq!(
+            apply::obsolete(&old, &["mark:10003".into()]),
+            ["isolate:10000"]
+        );
+    }
+
+    #[test]
+    fn restore_deferred() {
+        let path = std::env::temp_dir().join(format!("defer-{}.json", std::process::id()));
+        capture(&path, "ipv6", &["off", "live"]).unwrap();
+        assert!(undo_with(&path, |_| true, |_, _| (0, "APACTIVE\nRESULT 0 3".into())).is_err());
+        assert!(originals(&path).unwrap().contains_key("ipv6"));
+        fs::remove_file(path.with_extension("undo")).unwrap();
+        let mut p = Policy::default();
+        p.ack(&[Action::new("nic", "on")], &["nic".into()]);
+        assert!(p
+            .step(0, &setup(r#"{"nic":true}"#), &Observation::default())
+            .iter()
+            .any(|a| a.id == "nic"));
+    }
 
     #[test]
     fn legacy_and_defaults() {
