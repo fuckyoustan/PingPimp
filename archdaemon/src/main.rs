@@ -1,4 +1,4 @@
-//! Magisk launches `pingtweakd daemon`. Each tweak retains its CLI output contract.
+//! Magisk launches `PingPimp daemon`. Each tweak retains its CLI output contract.
 
 mod daemon;
 mod fg;
@@ -25,7 +25,7 @@ fn run() -> i32 {
     let rest: Vec<&str> = argv.iter().skip(1).map(|s| s.as_str()).collect();
     match cmd {
         "daemon" => daemon::run(&rest),
-        "--version" => { println!("pingtweakd {} protocol 2", env!("CARGO_PKG_VERSION")); 0 }
+        "--version" => { println!("PingPimp {} protocol 2", env!("CARGO_PKG_VERSION")); 0 }
         "selftest" => {
             println!("OK 1");
             0
@@ -88,7 +88,7 @@ fn run() -> i32 {
         "mtu-search" => cmd_mtu_search(&rest),
         _ => {
             eprintln!(
-                "usage: pingtweak <selftest|fg|snapshot|settle|qdisc|nic|wifips|hwtweak|tc|tclear|ifstat|wifilink|setlink|ksoft|rtboost|irq|ipv6|ipv6opt|ipv6check|sysctl-read|sysctl-write|retrans|bincheck|bootmisc|route|routedetails|getprop|softap|health|mtu-search> [args]"
+                "usage: PingPimp <daemon|selftest|fg|snapshot|settle|qdisc|nic|wifips|hwtweak|tc|tclear|ifstat|wifilink|setlink|ksoft|rtboost|irq|ipv6|ipv6opt|ipv6check|sysctl-read|sysctl-write|retrans|bincheck|bootmisc|route|routedetails|getprop|softap|health|mtu-search> [args]"
             );
             64
         }

@@ -13,8 +13,8 @@ android {
         applicationId = "org.pingpimp"
         minSdk = 26
         targetSdk = 37
-        versionCode = 12150
-        versionName = "12.15.0"
+        versionCode = 12151
+        versionName = "12.15.1"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -62,6 +62,7 @@ android {
 
     packaging {
         jniLibs {
+            excludes += "**/libpingtweak.so"
             useLegacyPackaging = true
         }
     }

@@ -4,9 +4,8 @@ version = "1.0.0"
 edition = "2021"
 publish = false
 
-# Magisk extracts this executable from lib/arm64-v8a/libpingtweak.so.
 [[bin]]
-name = "pingtweakd"
+name = "PingPimp"
 path = "src/main.rs"
 
 [dependencies]

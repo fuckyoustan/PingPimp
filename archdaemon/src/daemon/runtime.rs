@@ -392,7 +392,7 @@ fn serve(args: &[&str]) -> io::Result<()> {
     pid.set_len(0)?;
     writeln!(pid, "{}", std::process::id())?;
     unsafe {
-        libc::prctl(libc::PR_SET_NAME, c"pingtweakd".as_ptr(), 0, 0, 0);
+        libc::prctl(libc::PR_SET_NAME, c"PingPimp".as_ptr(), 0, 0, 0);
     }
     let path = Path::new(CONFIG);
     migrate(path, Path::new("/data/local/tmp"))?;
@@ -428,7 +428,7 @@ pub fn run(args: &[&str]) -> i32 {
     match serve(args) {
         Ok(()) => 0,
         Err(e) => {
-            eprintln!("pingtweakd: {e}");
+            eprintln!("PingPimp: {e}");
             1
         }
     }
