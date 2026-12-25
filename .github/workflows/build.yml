@@ -23,7 +23,7 @@ on:
 
 jobs:
   apk:
-    name: "Build APK"
+    name: "Build PingPimp Magisk ZIP"
     runs-on: ubuntu-latest
     permissions:
       # Needed to publish the GitHub Release on tag/release builds.
@@ -45,18 +45,20 @@ jobs:
           targets: aarch64-linux-android
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust/netmerge,rust/pingtweak
+          workspaces: |
+            rust/netmerge
+            archdaemon
+            archconfig
       - name: Make scripts executable
-        run: chmod +x gradlew scripts/*.sh release/telegram/*.sh
+        run: chmod +x manager/gradlew scripts/*.sh release/telegram/*.sh
       - name: Test release scripts offline
         run: python3 release/telegram/test_release_offline.py
       - name: Test Rust engine
         run: cargo test --locked --manifest-path rust/netmerge/Cargo.toml
       - name: Test native tweak engine
-        # The tweak binary's unit tests (foreground detection rules, sysctl
-        # math, /proc parsing) never ran in CI before: they stay green on the
-        # host because the crate only links libc.
-        run: cargo test --locked --manifest-path rust/pingtweak/Cargo.toml
+        run: |
+          cargo test --manifest-path archconfig/Cargo.toml
+          cargo test --locked --manifest-path archdaemon/Cargo.toml
       - name: Build Rust engine (JNI)
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
@@ -85,33 +87,41 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
+        run: ./manager/gradlew -p manager --no-daemon test lintDebug assembleDebug assembleRelease
       - name: Show signing certificate
         run: |
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort | tail -1)"
           if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
+            "$APKSIGNER" verify --print-certs manager/app/build/outputs/apk/release/app-release.apk
           else
             echo "::error::apksigner not found; cannot verify the release APK"
             exit 1
           fi
-      - name: Package matching Magisk modules
+      - name: Package Magisk modules
         run: |
+          tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)")"
+          version=$(sed -n 's/^version=//p' mainfiles/module.prop)
+          code=$(sed -n 's/^versionCode=//p' mainfiles/module.prop)
           for variant in debug release; do
-            dir="app/build/outputs/apk/$variant"
-            sh module/build.sh "$dir/app-$variant.apk" "$dir"
+            dir="manager/app/build/outputs/apk/$variant"
+            apk="$dir/app-$variant.apk"
+            "$tools/apksigner" verify "$apk"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            "$tools/aapt2" dump badging "$apk" | grep -F "package: name='org.pingpimp' versionCode='$code' versionName='$version'"
+            sh mainfiles/build.sh "$apk" "$dir"
+            unzip -t "$dir/PingPimp-$version.zip"
           done
       - name: Collect build metadata
         id: meta
         env:
           RUN_MODE_INPUT: ${{ github.event.inputs.run_mode }}
         run: |
-          VERSION_NAME="$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)"
-          VERSION_CODE="$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)"
+          VERSION_NAME="$(grep -oP 'versionName\s*=\s*"\K[^"]+' manager/app/build.gradle.kts)"
+          VERSION_CODE="$(grep -oP 'versionCode\s*=\s*\K[0-9]+' manager/app/build.gradle.kts)"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort | tail -1)"
           CERT_DN="unknown"
           if [ -n "$APKSIGNER" ]; then
-            CERT_INFO="$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk)"
+            CERT_INFO="$("$APKSIGNER" verify --print-certs manager/app/build/outputs/apk/release/app-release.apk)"
             # Read all verifier output: an early-exiting grep can SIGPIPE the
             # verifier and append a second line to this GITHUB_OUTPUT value.
             CERT_DN="$(awk '/certificate DN: / && !found { sub(/^.*certificate DN: /, ""); print; found=1 }' <<< "$CERT_INFO")"
@@ -135,29 +145,21 @@ jobs:
       # short retention, consumed by the Telegram sender below.
       - uses: actions/upload-artifact@v4
         with:
-          name: apks
+          name: modules
           retention-days: 1
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/*/pingtweakd-*.zip
+          path: manager/app/build/outputs/apk/*/PingPimp-*.zip
           if-no-files-found: error
-      - name: Stage release APK
+      - name: Stage release ZIP
         if: steps.meta.outputs.release_tag != ''
-        env:
-          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
         run: |
           mkdir -p release-out
-          cp app/build/outputs/apk/release/app-release.apk \
-            "release-out/PingPimp-${RELEASE_TAG//\//-}.apk"
+          cp manager/app/build/outputs/apk/release/PingPimp-*.zip release-out/
       - name: Publish GitHub Release
         if: steps.meta.outputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.release_tag }}
-          files: |
-            release-out/*.apk
-            app/build/outputs/apk/release/pingtweakd-*.zip
+          files: release-out/PingPimp-*.zip
           generate_release_notes: true
           fail_on_unmatched_files: true
 
@@ -192,11 +194,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Download staged APKs
+      - name: Download staged modules
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: apks
+          name: modules
           path: stage
       - name: Send post
         run: bash release/telegram/post.sh

@@ -4,6 +4,9 @@ PINGPIMP_TEST_BASH can point to Git for Windows' usr/bin/sh.exe (GNU Bash).
 All native tools and Telegram calls are replaced inside temporary fixtures.
 """
 import os
+import hashlib
+import sys
+import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 import shutil
@@ -50,13 +53,85 @@ class ReleaseTests(unittest.TestCase):
                               cwd=self.root, env={**self.env, **env},
                               text=True, capture_output=True, timeout=30)
 
-    def test_module_removal_waits_for_android_and_keeps_failed_restore(self):
-        for name in ['uninstall.sh', 'restore.sh']:
-            source = ROOT / 'module' / name
-            if source.exists():
-                self.write('adb/modules/pingtweakd/' + name, source.read_text().replace('/data/adb/', 'adb/'))
+    def test_module_manager_and_daemon_versions_match(self):
+        prop = dict(line.split('=', 1) for line in (ROOT/'mainfiles/module.prop').read_text().splitlines())
+        gradle = (ROOT/'manager/app/build.gradle.kts').read_text()
+        self.assertIn(f'versionName = "{prop["version"]}"', gradle)
+        self.assertIn(f'versionCode = {prop["versionCode"]}', gradle)
+        package = (ROOT/'archdaemon/Cargo.toml').read_text().split('[[bin]]')[0]
+        self.assertIn(f'version = "{prop["version"]}"', package.splitlines())
+
+    def test_single_zip(self):
+        shutil.copytree(ROOT/'mainfiles', self.root/'mainfiles', ignore=shutil.ignore_patterns('system'))
+        binary = self.write('mainfiles/system/bin/PingPimp', '')
+        binary.write_bytes(b'\x7fELF\x02\x01' + bytes(10) + b'\x03\x00\xb7\x00' + bytes(44))
+        apk = self.root/'manager.apk'
+        with zipfile.ZipFile(apk, 'w') as source:
+            source.writestr('lib/arm64-v8a/libnetmerge.so', b'jni')
+        build = 'sh mainfiles/build.sh manager.apk out'
+        self.env['PYTHON'] = sys.executable
+        result = self.run_shell(build)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with zipfile.ZipFile(self.root/'out/PingPimp-12.15.1.zip') as z:
+            self.assertEqual(z.read('PingPimp.apk'), apk.read_bytes())
+            self.assertEqual(z.read('system/bin/PingPimp'), binary.read_bytes())
+            self.assertEqual(z.getinfo('system/bin/PingPimp').external_attr >> 16 & 0o777, 0o755)
+            self.assertIn('action.sh', z.namelist())
+            for file, name in [(apk,'apk'),(binary,'binary')]:
+                self.assertEqual(z.read(name+'.sha256').decode().strip(), hashlib.sha256(file.read_bytes()).hexdigest())
+        binary.write_bytes(b'invalid')
+        self.assertNotEqual(self.run_shell(build).returncode, 0)
+
+    def module_fixture(self):
+        mod = 'adb/modules/pingtweakd/'
+        for src in (ROOT/'mainfiles').glob('*.sh'):
+            self.write(mod + src.name, src.read_text().replace('/data/adb/', 'adb/'))
+        self.write(mod+'PingPimp.apk','apk')
+        self.write(mod+'system/bin/PingPimp','#!/bin/sh\necho "$*" >> attempts\nexit "$FAIL"\n')
+        for name,file in [('apk','PingPimp.apk'),('binary','system/bin/PingPimp')]:
+            self.write(mod+name+'.sha256',hashlib.sha256((self.root/mod/file).read_bytes()).hexdigest()+'\n')
+        self.write('bin/pm', '#!/bin/sh\necho "$*" >> pm_calls\nexit "$PM"\n')
+        self.write('bin/getprop', '#!/bin/sh\necho arm64-v8a\n')
+        self.write('bin/sleep', '#!/bin/sh\nexit 0\n')
+        if os.name == 'nt':
+            self.write('bin/sha256sum', '''#!/bin/sh
+python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
+''')
+        self.env.update(FAIL='0',PM='1')
+        return 'export PATH="$PWD/bin:$PATH" MODPATH=adb/modules/pingtweakd\n'
+
+    def test_manager_install_failure_is_nonfatal(self):
+        setup = self.module_fixture() + '''
+        abort() { echo "$*"; exit 1; }
+        ui_print() { echo "$*"; }
+        set_perm_recursive() { :; }
+        set_perm() { echo "$*" >> modes; }
+        MAGISK_VER_CODE=27000 API=26
+        . "$MODPATH/customize.sh"
+        '''
+        for code in ('1','127','0'):
+            run = self.run_shell(setup, ARCH='arm64', PM=code)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            if code != '0': self.assertIn('PingPimp.apk', run.stdout)
+        self.assertIn('system/bin/PingPimp 0 0 0755',(self.root/'modes').read_text())
+        self.assertNotEqual(self.run_shell(setup, ARCH='arm').returncode,0)
+        self.write('adb/modules/pingtweakd/apk.sha256','invalid')
+        self.assertNotEqual(self.run_shell(setup, ARCH='arm64').returncode,0)
+        self.assertEqual((self.root/'pm_calls').read_text().splitlines(), ['install -r -S 3']*3)
+
+    def test_boot_without_apk(self):
+        script = self.module_fixture() + 'sh "$MODPATH/service.sh"'
+        (self.root/'adb/modules/pingtweakd/PingPimp.apk').unlink()
+        run = self.run_shell(script, FAIL='1')
+        self.assertFalse((self.root/'pm_calls').exists())
+        self.assertEqual((self.root/'attempts').read_text().splitlines(), ['daemon']*4, run.stderr)
+        self.write('adb/modules/pingtweakd/binary.sha256','invalid')
+        self.assertNotEqual(self.run_shell(script).returncode,0)
+        self.assertEqual(len((self.root/'attempts').read_text().splitlines()),4)
+
+    def test_module_only_restore(self):
+        self.module_fixture()
         self.write('adb/pingpimp/config.json', '{}')
-        self.write('adb/modules/pingtweakd/pingtweakd', '#!/bin/sh\necho "$*" >> attempts\nexit "$FAIL"\n')
         if os.name == 'nt':
             self.write('bin/chmod', '#!/bin/sh\nexit 0\n')
             self.write('bin/seq', '#!/bin/sh\necho 1\n')
@@ -74,15 +149,15 @@ class ReleaseTests(unittest.TestCase):
         self.assertFalse((self.root/script).exists())
         self.assertFalse((self.root/'adb/pingpimp').exists())
         self.assertIn('daemon --restore', (self.root/'attempts').read_text())
+        self.assertFalse((self.root/'pm_calls').exists())
 
-    def test_telegram_pairs_release_with_its_module(self):
-        self.write('stage/release/app-release.apk', 'apk')
-        self.write('stage/release/pingtweakd-12.15.0.zip', 'matched')
-        self.write('stage/debug/pingtweakd-12.15.0.zip', 'wrong')
+    def test_telegram_sends_only_release_zip(self):
+        self.write('stage/release/PingPimp-12.15.1.zip', 'matched')
+        self.write('stage/debug/PingPimp-12.15.1.zip', 'wrong')
         script = (ROOT/'release/telegram/post.sh').read_text()
-        post = script[script.index('APK="$(find'):]
+        post = script[script.index('MODULE="${STAGE_DIR}'):]
         result = self.run_shell('''
-            STAGE_DIR=stage STAGING_DIR=. VERSION_NAME=12.15.0 RUN_MODE=test
+            STAGE_DIR=stage STAGING_DIR=. VERSION_NAME=12.15.1 RUN_MODE=test
             PAYLOAD_FILE=payload RESPONSE_FILE=response
             log() { :; }
             jq() { :; }
@@ -90,8 +165,8 @@ class ReleaseTests(unittest.TestCase):
         ''' + post)
         self.assertEqual(result.returncode, 0, result.stderr)
         sent = (self.root/'sent').read_text()
-        self.assertIn('PingPimp-12.15.0-test.apk', sent)
-        self.assertIn('stage/release/pingtweakd-12.15.0.zip', sent)
+        self.assertEqual(sent.count('sendDocument'), 1)
+        self.assertIn('stage/release/PingPimp-12.15.1.zip', sent)
         self.assertNotIn('stage/debug', sent)
 
     def native_fixture(self):
@@ -173,14 +248,14 @@ esac
                 self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_release_tag_is_data_and_slashes_are_safe_in_asset_name(self):
-        self.write("app/build/outputs/apk/release/app-release.apk", "apk")
+        self.write("manager/app/build/outputs/apk/release/PingPimp-12.15.1.zip", "zip")
         tag = 'v$(touch${IFS}INJECTED)/candidate'
-        script = workflow_step("Stage release APK").replace(
+        script = workflow_step("Stage release ZIP").replace(
             "${{ steps.meta.outputs.release_tag }}", tag)
         result = self.run_shell(script, RELEASE_TAG=tag)
         self.assertFalse((self.root / "INJECTED").exists(), result.stdout + result.stderr)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(len(list((self.root / "release-out").glob("*.apk"))), 1)
+        self.assertEqual(len(list((self.root / "release-out").glob("PingPimp-12.15.1.zip"))), 1)
 
     def test_release_requires_complete_signing_secrets_but_test_build_does_not(self):
         script = workflow_step("Release signing key")
@@ -212,7 +287,7 @@ esac
 
     def signer_fixture(self, body):
         self.write("sdk/build-tools/1/apksigner", "#!/bin/sh\n" + body)
-        self.write("app/build.gradle.kts", 'versionName = "12.14.0"\nversionCode = 12140\n')
+        self.write("manager/app/build.gradle.kts", 'versionName = "12.14.0"\nversionCode = 12140\n')
         self.env["ANDROID_HOME"] = "sdk"
 
     def test_invalid_apk_signature_stops_release(self):

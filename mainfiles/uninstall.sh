@@ -5,7 +5,7 @@ pid=$(cat /data/adb/pingpimp/daemon.pid 2>/dev/null)
 case "$pid" in
     ''|*[!0-9]*) ;;
     *)
-        if [ "$(readlink "/proc/$pid/exe")" = /data/adb/pingtweakd/bin/pingtweakd ]; then
+        if [ "$(readlink "/proc/$pid/exe")" = "$mod/system/bin/PingPimp" ]; then
             kill "$pid"
             sleep 1
         fi ;;
@@ -19,7 +19,7 @@ fi
 umask 077
 hook=/data/adb/service.d/pingtweakd-restore.sh
 mkdir -p /data/adb/service.d &&
-    cp "$mod/pingtweakd" "$state/restore.new" && chmod 700 "$state/restore.new" &&
+    cp "$mod/system/bin/PingPimp" "$state/restore.new" && chmod 700 "$state/restore.new" &&
     mv -f "$state/restore.new" "$state/restore" &&
     cp "$mod/restore.sh" "$hook.new" && chmod 700 "$hook.new" &&
     mv -f "$hook.new" "$hook" || { echo 'Cannot schedule restore' >> "$state/restore.log"; exit 1; }

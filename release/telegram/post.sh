@@ -15,7 +15,7 @@
 #
 # Environment consumed:
 #   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID   (from repo secrets)
-#   STAGE_DIR   - directory holding the downloaded APK artifact
+#   STAGE_DIR   - directory holding the debug and release module ZIPs
 #   RUN_MODE    - "Test" | "Release"
 #   BUILD_STATUS- apk job result: success | failure | cancelled | skipped
 #   VERSION_NAME / VERSION_CODE / CERT_DN  - build metadata
@@ -113,7 +113,7 @@ if [ "$BUILD_STATUS" != "success" ]; then
         printf '\n'
         printf 'Maintainer: @fuckyoustan\n'
         printf '\n'
-        printf 'Build gagal @ %s - tidak ada APK yang dikirim.\n' "$COMMIT_SHORT"
+        printf 'Build gagal @ %s - ZIP tidak dikirim.\n' "$COMMIT_SHORT"
         printf '\n'
         if [ -n "$COMMIT_SHA" ]; then
             printf 'See commit details %s\n' "$(html_link "$COMMIT_URL" "$COMMIT_SHORT")"
@@ -133,23 +133,9 @@ if [ "$BUILD_STATUS" != "success" ]; then
     exit 0
 fi
 
-# ------------------------------------------------------
-# Success: locate the release APK in the staged artifact
-# ------------------------------------------------------
-APK="$(find "$STAGE_DIR" -type f -name 'app-release.apk' -print -quit || true)"
-if [ -z "$APK" ] || [ ! -f "$APK" ]; then
-    warn "Skipping post: no app-release.apk under ${STAGE_DIR}"
-    exit 0
-fi
-
-MODULE="${APK%/*}/pingtweakd-${VERSION_NAME}.zip"
-[ -f "$MODULE" ] || error "No matching module for ${APK}"
-SIZE_MB="$(awk -v b="$(stat -c %s "$APK")" 'BEGIN{printf "%.1f", b/1048576}')"
-
-# Ship with a meaningful filename (chat download name).
-MODE_LC="$(echo "$RUN_MODE" | tr '[:upper:]' '[:lower:]')"
-OUT_APK="${STAGING_DIR}/PingPimp-${VERSION_NAME}-${MODE_LC}.apk"
-cp "$APK" "$OUT_APK"
+MODULE="${STAGE_DIR}/release/PingPimp-${VERSION_NAME}.zip"
+[ -f "$MODULE" ] || error "Missing release ZIP: ${MODULE}"
+SIZE_MB="$(awk -v b="$(wc -c < "$MODULE")" 'BEGIN{printf "%.1f", b/1048576}')"
 
 # ------------------------------------------------------
 # Caption
@@ -176,20 +162,14 @@ cp "$APK" "$OUT_APK"
     fi
 } > "$PAYLOAD_FILE"
 
-log "Sending ${RUN_MODE} build (${OUT_APK##*/}, ${SIZE_MB} MB)..."
+log "Sending ${RUN_MODE} build (${MODULE##*/}, ${SIZE_MB} MB)..."
 TELEGRAM_API_TIMEOUT="$TELEGRAM_UPLOAD_TIMEOUT" \
     telegram_api_call "sendDocument" "$RESPONSE_FILE" "${RUN_MODE} post" \
     -F "chat_id=${TELEGRAM_CHAT_ID}" \
-    -F "document=@${OUT_APK}" \
+    -F "document=@${MODULE}" \
     -F "caption=<${PAYLOAD_FILE}" \
     -F "parse_mode=HTML" \
     || error "Telegram post could not be delivered"
 
 MESSAGE_ID="$(jq -r '.result.message_id // empty' <<< "${TG_RESPONSE:-}")"
 log "Sent (${RUN_MODE}, message_id=${MESSAGE_ID})"
-TELEGRAM_API_TIMEOUT="$TELEGRAM_UPLOAD_TIMEOUT" \
-    telegram_api_call "sendDocument" "$RESPONSE_FILE" "${RUN_MODE} module" \
-    -F "chat_id=${TELEGRAM_CHAT_ID}" \
-    -F "document=@${MODULE}" \
-    -F "caption=Magisk module for ${OUT_APK##*/} (${COMMIT_SHORT})" \
-    || error "Magisk module could not be delivered"

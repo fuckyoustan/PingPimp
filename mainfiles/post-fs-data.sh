@@ -1,3 +1,3 @@
 #!/system/bin/sh
 umask 077
-mkdir -p /data/adb/pingtweakd/bin /data/adb/pingpimp
+mkdir -p /data/adb/pingtweakd /data/adb/pingpimp
