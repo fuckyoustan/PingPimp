@@ -1,5 +1,9 @@
 use super::*;
+#[cfg(all(test, windows))]
+use std::net::TcpStream as UnixStream;
+#[cfg(unix)]
 use std::os::fd::{AsRawFd, OwnedFd};
+#[cfg(unix)]
 use std::os::unix::net::UnixStream;
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
@@ -9,9 +13,41 @@ const DIR: &str = "/data/adb/pingpimp";
 const MODULE: &str = "/data/adb/modules/pingtweakd";
 const HEARTBEAT: Duration = Duration::from_secs(5);
 type Snapshot = Mutex<String>;
-type Requests = mpsc::SyncSender<(String, mpsc::Sender<String>, Instant)>;
+type Request = (String, mpsc::Sender<String>, Instant);
+type Requests = mpsc::SyncSender<Request>;
 
-pub(super) fn session(mut stream: UnixStream, tx: &Requests, status: &Snapshot) -> io::Result<()> {
+fn request_timeout(verb: &str, data: &Object) -> Duration {
+    Duration::from_secs(match verb {
+        "restore" | "uninstall" => 120,
+        "diagnostic" => match data.get("name") {
+            Some(Value::Text(name)) if name == "ipv6check" => 35,
+            Some(Value::Text(name)) if name == "softap" => 4,
+            _ => 12,
+        },
+        _ => 15,
+    })
+}
+
+fn diagnostic_worker(
+    mut run: impl FnMut(&str, &[&str]) -> ResultLine + Send + 'static,
+) -> Requests {
+    let (tx, rx) = mpsc::sync_channel::<Request>(1);
+    thread::spawn(move || {
+        while let Ok((line, reply, deadline)) = rx.recv() {
+            if Instant::now() < deadline {
+                let _ = reply.send(protocol::diagnostic(&line, &mut run));
+            }
+        }
+    });
+    tx
+}
+
+pub(super) fn session(
+    mut stream: UnixStream,
+    tx: &Requests,
+    diagnostics: &Requests,
+    status: &Snapshot,
+) -> io::Result<()> {
     stream.set_read_timeout(Some(HEARTBEAT))?;
     stream.set_write_timeout(Some(HEARTBEAT))?;
     let mut reader = io::BufReader::new(stream.try_clone()?);
@@ -56,15 +92,19 @@ pub(super) fn session(mut stream: UnixStream, tx: &Requests, status: &Snapshot) 
             continue;
         }
         let (send, recv) = mpsc::channel();
-        let deadline = Instant::now()
-            + Duration::from_secs(if matches!(verb, "restore" | "uninstall") {
-                120
-            } else {
-                15
-            });
-        tx.try_send((line, send, deadline)).map_err(|_| invalid())?;
+        let deadline = Instant::now() + request_timeout(verb, &data);
+        let worker = if verb == "diagnostic" {
+            diagnostics
+        } else {
+            tx
+        };
+        worker
+            .try_send((line, send, deadline))
+            .map_err(|_| invalid())?;
         loop {
-            match recv.recv_timeout(HEARTBEAT) {
+            match recv
+                .recv_timeout(HEARTBEAT.min(deadline.saturating_duration_since(Instant::now())))
+            {
                 Ok(response) => {
                     writeln!(stream, "{response}")?;
                     break;
@@ -78,13 +118,15 @@ pub(super) fn session(mut stream: UnixStream, tx: &Requests, status: &Snapshot) 
         }
     }
 }
+#[cfg(unix)]
 fn connect(tx: Requests, status: Arc<Snapshot>) {
+    let diagnostics = diagnostic_worker(invoke);
     loop {
         for dir in ["/data/user/0", "/data/data", "/data/user/10"] {
             if let Ok(file) =
                 crate::ipc::connect(&Path::new(dir).join("org.pingpimp/files/pingpimp.sock"))
             {
-                let _ = session(OwnedFd::from(file).into(), &tx, &status);
+                let _ = session(OwnedFd::from(file).into(), &tx, &diagnostics, &status);
                 break;
             }
         }
@@ -92,11 +134,14 @@ fn connect(tx: Requests, status: Arc<Snapshot>) {
     }
 }
 
-fn tick(s: &mut protocol::State, probes: &mut observe::Probes, now: u64) {
-    s.metrics = probes.read(now, s.cfg.on("auto"));
+fn tick(
+    s: &mut protocol::State,
+    now: u64,
+    reconcile: impl FnOnce(&Path, &[policy::Action]) -> apply::Report,
+) {
     let actions = s.policy.step(now, &s.cfg, &s.metrics);
     if !actions.is_empty() {
-        let report = apply::reconcile(s.path, &actions);
+        let report = reconcile(s.path, &actions);
         s.policy.ack(&actions, &report.failed);
         for list in [&mut s.failed, &mut s.skipped] {
             list.retain(|id| !actions.iter().any(|a| a.id == id));
@@ -116,6 +161,7 @@ fn tick(s: &mut protocol::State, probes: &mut observe::Probes, now: u64) {
     }
     s.sequence += 1;
 }
+#[cfg(unix)]
 fn serve(args: &[&str]) -> io::Result<()> {
     fs::create_dir_all(DIR)?;
     let mut pid = fs::OpenOptions::new()
@@ -133,11 +179,11 @@ fn serve(args: &[&str]) -> io::Result<()> {
     }
     let path = Path::new(DIR).join("config.json");
     migrate(&path, Path::new("/data/local/tmp"))?;
+    if args.contains(&"--restore") {
+        return recover_journal(&path);
+    }
     let boot = fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap_or_default();
     let mut s = protocol::State::open(&path, load_settings(&path, boot.trim())?);
-    if args.contains(&"--restore") {
-        return s.restore();
-    }
     let (tx, rx) = mpsc::sync_channel(1);
     let status = Arc::new(Mutex::new(s.status()));
     let cache = status.clone();
@@ -145,6 +191,24 @@ fn serve(args: &[&str]) -> io::Result<()> {
     let start = Instant::now();
     let now = || start.elapsed().as_millis() as u64;
     let mut probes = observe::Probes::default();
+    drive(
+        &mut s,
+        &status,
+        now,
+        |t, smart| probes.read(t, smart),
+        apply::reconcile,
+        |wait| rx.recv_timeout(Duration::from_millis(wait)),
+    )
+}
+
+fn drive(
+    s: &mut protocol::State,
+    status: &Snapshot,
+    now: impl Fn() -> u64,
+    mut probe: impl FnMut(u64, bool) -> policy::Observation,
+    mut reconcile: impl FnMut(&Path, &[policy::Action]) -> apply::Report,
+    mut receive: impl FnMut(u64) -> Result<Request, mpsc::RecvTimeoutError>,
+) -> io::Result<()> {
     let mut wake_check = 0;
     loop {
         if s.cfg.running && !s.metrics.screen && now() >= wake_check && !s.due(now()) {
@@ -157,7 +221,9 @@ fn serve(args: &[&str]) -> io::Result<()> {
             wake_check = now() + 15000;
         }
         if s.due(now()) {
-            tick(&mut s, &mut probes, now());
+            let t = now();
+            s.metrics = probe(t, s.cfg.on("auto"));
+            tick(s, t, &mut reconcile);
             s.next = now() + s.policy.interval;
             wake_check = now() + 15000;
             let json = s.status();
@@ -168,14 +234,14 @@ fn serve(args: &[&str]) -> io::Result<()> {
         } else {
             60000
         };
-        match rx.recv_timeout(Duration::from_millis(wait)) {
+        match receive(wait) {
             Err(mpsc::RecvTimeoutError::Timeout) => continue,
             Err(_) => return Err(invalid()),
             Ok((line, reply, deadline)) => {
                 if Instant::now() >= deadline {
                     continue;
                 }
-                let mut response = protocol::dispatch(&line, &mut s);
+                let mut response = protocol::dispatch(&line, s);
                 if s.remove {
                     let marker = Path::new(MODULE).join("remove");
                     if fs::write(&marker, b"").is_ok() {
@@ -196,12 +262,147 @@ fn serve(args: &[&str]) -> io::Result<()> {
         }
     }
 }
+#[cfg(unix)]
 pub fn run(args: &[&str]) -> i32 {
     match serve(args) {
         Ok(()) => 0,
         Err(e) => {
             eprintln!("PingPimp: {e}");
             1
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn pair() -> (UnixStream, UnixStream) {
+        #[cfg(unix)]
+        {
+            UnixStream::pair().unwrap()
+        }
+        #[cfg(windows)]
+        {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let app = UnixStream::connect(listener.local_addr().unwrap()).unwrap();
+            (app, listener.accept().unwrap().0)
+        }
+    }
+
+    #[test]
+    fn diagnostic_does_not_reach_state_owner() {
+        let (mut app, socket) = pair();
+        let (tx, rx) = mpsc::sync_channel(1);
+        let (entered, started) = mpsc::channel();
+        let (release, gate) = mpsc::channel();
+        let diagnostic = diagnostic_worker(move |verb, _| {
+            assert_eq!(verb, "ipv6check");
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(3)).unwrap();
+            (0, "unreachable".into())
+        });
+        let peer = thread::spawn(move || session(socket, &tx, &diagnostic, &Snapshot::default()));
+        app.write_all(b"HELLO 3 test {}\nREQ 4 diagnostic {\"name\":\"ipv6check\"}\n")
+            .unwrap();
+        app.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        let mut reader = io::BufReader::new(app);
+        assert!(hello(&frame(&mut reader).unwrap()));
+        started.recv_timeout(Duration::from_secs(2)).unwrap();
+        assert!(rx.try_recv().is_err());
+        assert_eq!(
+            request_timeout(
+                "diagnostic",
+                &Parser(r#"{"name":"ipv6check"}"#).object().unwrap()
+            ),
+            Duration::from_secs(35)
+        );
+        release.send(()).unwrap();
+        assert_eq!(
+            frame(&mut reader).unwrap(),
+            r#"RES 4 0 {"output":"unreachable"}"#
+        );
+        drop(reader);
+        peer.join().unwrap().unwrap_err();
+    }
+
+    #[test]
+    fn ticks_without_manager_and_slow_peer_does_not_pause_ticks() {
+        for mode in ["absent", "stalled", "rejected", "disconnected"] {
+            let (tx, rx) = mpsc::sync_channel(1);
+            let status = Arc::new(Snapshot::default());
+            let (mut app, socket) = pair();
+            let client_cache = status.clone();
+            let channel = tx.clone();
+            let mut peer = (mode != "absent")
+                .then(|| thread::spawn(move || session(socket, &channel, &channel, &client_cache)));
+            app.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            let mut reader = io::BufReader::new(app.try_clone().unwrap());
+            if mode == "rejected" {
+                app.write_all(b"HELLO 2 old {}\n").unwrap();
+                peer.take().unwrap().join().unwrap().unwrap_err();
+            } else if mode != "absent" {
+                app.write_all(b"HELLO 3 test {}\n").unwrap();
+                assert!(hello(&frame(&mut reader).unwrap()));
+                if mode == "disconnected" {
+                    app.shutdown(std::net::Shutdown::Write).unwrap();
+                    peer.take().unwrap().join().unwrap().unwrap_err();
+                } else {
+                    app.write_all(b"REQ 9 sta").unwrap();
+                }
+            }
+            let mut cfg = Settings::from_legacy(&Object::new()).unwrap();
+            cfg.patch(&Parser(r#"{"tc":true}"#).object().unwrap())
+                .unwrap();
+            cfg.running = true;
+            let mut state = protocol::State::open(Path::new("unused"), cfg);
+            let clock = std::cell::Cell::new(0);
+            let mut samples = vec![];
+            let result = drive(
+                &mut state,
+                &status,
+                || clock.get(),
+                |now, _| {
+                    samples.push(now);
+                    policy::Observation {
+                        screen: true,
+                        iface: "wlan0".into(),
+                        hotspot: Some(false),
+                        vpn: now < 120000,
+                        ..Default::default()
+                    }
+                },
+                |path, actions| {
+                    let guarded: Vec<_> = actions
+                        .iter()
+                        .filter(|a| a.value == "defer:")
+                        .cloned()
+                        .collect();
+                    apply::reconcile(path, &guarded)
+                },
+                |wait| {
+                    assert!(rx.try_recv().is_err());
+                    if clock.get() >= 120000 {
+                        return Err(mpsc::RecvTimeoutError::Disconnected);
+                    }
+                    assert!(wait > 0);
+                    if clock.get() == 60000 {
+                        let body = Parser(&status.lock().unwrap()).object().unwrap();
+                        assert_eq!(body["applied"], Value::Number(0));
+                        assert_eq!(body["skipped"], Value::List(vec!["tc".into()]));
+                    }
+                    clock.set(clock.get() + wait);
+                    Err(mpsc::RecvTimeoutError::Timeout)
+                },
+            );
+            assert!(result.is_err());
+            assert_eq!(samples, [0, 60000, 120000], "{mode}");
+            assert_eq!(state.applied, state.cfg.revision);
+            if let Some(peer) = peer {
+                app.write_all(b"tus {}\n").unwrap();
+                assert!(frame(&mut reader).unwrap().contains("\"seq\":3"));
+                app.shutdown(std::net::Shutdown::Write).unwrap();
+                peer.join().unwrap().unwrap_err();
+            }
         }
     }
 }

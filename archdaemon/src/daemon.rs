@@ -113,6 +113,9 @@ fn load_settings(path: &Path, boot: &str) -> io::Result<Settings> {
     s.running = Activation::resume(&s, boot).active;
     s.boot_id = boot.into();
     let encoded = s.encode();
+    if !raw.is_empty() && !raw.contains_key("schema") && !path.with_extension("v2").exists() {
+        persist(&path.with_extension("v2"), &fs::read_to_string(path)?)?;
+    }
     if Value::Map(raw).json() != encoded {
         persist(path, &encoded)?;
     }
@@ -131,56 +134,12 @@ pub(crate) fn identity(uid: u32, packages: &str, pin: &str, hash: &str) -> bool 
 }
 
 pub(crate) fn execute(program: &Path, args: &[&str]) -> ResultLine {
-    use std::{
-        process::{Command, Stdio},
-        thread,
-        time::{Duration, Instant},
+    let seconds = match args.first().copied() {
+        Some("ipv6") => 90,
+        Some("health" | "ipv6check" | "mtu-search" | "uninstall") => 30,
+        _ => 10,
     };
-    let Ok(mut child) = Command::new(program)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-    else {
-        return (127, String::new());
-    };
-    let stdout = child.stdout.take().unwrap();
-    let (tx, rx) = std::sync::mpsc::channel();
-    thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if stdout.take(2_097_153).read_to_end(&mut bytes).is_ok() && bytes.len() <= 2_097_152 {
-            let _ = tx.send(bytes);
-        }
-    });
-    let deadline = Instant::now()
-        + Duration::from_secs(
-            if matches!(
-                args.first(),
-                Some(&"health" | &"ipv6check" | &"mtu-search" | &"uninstall")
-            ) {
-                30
-            } else {
-                10
-            },
-        );
-    if let Ok(bytes) = rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-        while Instant::now() < deadline {
-            match child.try_wait() {
-                Ok(Some(status)) => {
-                    return (
-                        status.code().unwrap_or(1),
-                        String::from_utf8_lossy(&bytes).trim_end().into(),
-                    )
-                }
-                Ok(None) => thread::sleep(Duration::from_millis(10)),
-                Err(_) => break,
-            }
-        }
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-    (124, String::new())
+    crate::util::run_bounded(program, args, seconds)
 }
 
 fn firewall(action: &str, kind: &str, uid: &str) -> ResultLine {
@@ -555,7 +514,7 @@ fn tracked(path: &Path, verb: &str, a: &[&str]) -> ResultLine {
             let failed = undo_actions(path, |key| queue_key(key)).is_err();
             return (failed as i32, format!("RESTORE_FAILED {}", failed as i32));
         }
-        let output = crate::tweaks::apply_hw(|key, val| {
+        let output = crate::tweaks::apply_hw_with(crate::tweaks::iw_interfaces(), |key, val| {
             let old = crate::util::read_trim(key);
             queue_write(path, key, val, old.as_deref(), crate::util::write_sys)
         });
@@ -604,7 +563,15 @@ fn tracked_with(
     if capture(path, verb, a).is_err() {
         return (1, "backup failed".into());
     }
+    let live = verb == "ipv6" && a == ["off", "live"];
+    if live && persist(&path.with_extension("apn"), "pending").is_err() {
+        return (1, "backup failed".into());
+    }
     let result = run(verb, a);
+    if live && restored(verb, &result) && persist(&path.with_extension("apn"), "complete").is_err()
+    {
+        return (1, "backup failed".into());
+    }
     let (code, out) = &result;
     let no_change = match verb {
         "wifi" => {
@@ -645,10 +612,27 @@ fn restored(verb: &str, result: &ResultLine) -> bool {
     if result.0 != 0 {
         return false;
     }
+    if verb == "ipv6" {
+        let mut fields = result.1.split_whitespace();
+        return fields.next() == Some("RESULT")
+            && fields.next() == Some("0")
+            && fields
+                .next()
+                .and_then(|v| v.parse::<usize>().ok())
+                .is_some_and(|n| n >= 3)
+            && fields.next().is_none();
+    }
+    if verb == "tclear" {
+        let mut fields = result.1.split_whitespace();
+        return fields.next() == Some("CLEARED")
+            && fields.next().is_some_and(|v| v.parse::<usize>().is_ok())
+            && fields.next() == Some("VERIFIED")
+            && fields.next().is_none();
+    }
     for line in result.1.lines() {
         let words: Vec<_> = line.split_whitespace().collect();
         match words.as_slice() {
-            ["APACTIVE" | "MISS" | "REJECTED" | "UNSUPPORTED" | "BACKUP_FAILED", ..] => {
+            ["APACTIVE" | "APUNKNOWN" | "MISS" | "REJECTED" | "UNSUPPORTED" | "BACKUP_FAILED", ..] => {
                 return false
             }
             ["RESULT", ok, total, ..] if verb == "nic" => return ok == total,
@@ -659,6 +643,23 @@ fn restored(verb: &str, result: &ResultLine) -> bool {
     true
 }
 
+fn apn_phase(path: &Path) -> io::Result<String> {
+    let phase = match fs::read_to_string(path.with_extension("apn")) {
+        Ok(data) => data,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
+    let backup = path.with_file_name("apn_backup");
+    match crate::util::read_backup(backup.to_str().ok_or_else(invalid)?)? {
+        Some(body) if crate::ipv6::valid_backup(&body) => Ok(phase),
+        None if phase.is_empty() || phase == "pending" => Ok(String::new()),
+        _ => Err(invalid()),
+    }
+}
+
+fn recover_journal(path: &Path) -> io::Result<()> {
+    undo_actions(path, |_| true)
+}
 fn undo_actions(path: &Path, select: impl Fn(&str) -> bool) -> io::Result<()> {
     undo_with(path, select, invoke)
 }
@@ -694,6 +695,16 @@ fn undo_with(
         if parse_cmd(&wire).is_none() {
             return true;
         }
+        if verb == "ipv6" {
+            if apn_phase(path).is_err() {
+                return true;
+            }
+            if path.with_file_name("apn_backup").exists()
+                && persist(&path.with_extension("apn"), "restoring").is_err()
+            {
+                return true;
+            }
+        }
         let result = run(verb, &args.iter().map(String::as_str).collect::<Vec<_>>());
         if !restored(verb, &result) {
             return true;
@@ -722,7 +733,8 @@ fn profile(class: &str, foreground: bool, rate: u64, downloading: bool) -> &str 
     }
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, test))]
+#[path = "daemon/runtime.rs"]
 mod runtime;
 #[cfg(unix)]
 pub use runtime::run;
@@ -738,6 +750,132 @@ mod tests {
         let mut s = Settings::from_legacy(&Object::new()).unwrap();
         s.patch(&Parser(json).object().unwrap()).unwrap();
         s
+    }
+
+    #[test]
+    fn tclear_requires_verified_report_before_retiring_journal() {
+        let dir = crate::util::tests::scratch("tc-verify");
+        let path = dir.join("config.json");
+        capture(&path, "tc", &["game"]).unwrap();
+        for report in ["CLEARED 0", "DEFERRED", "MISS", "CLEARED 1\nMISS"] {
+            assert!(undo_with(
+                &path,
+                |_| true,
+                |verb, _| {
+                    assert_eq!(verb, "tclear");
+                    (0, report.into())
+                }
+            )
+            .is_err());
+            assert!(originals(&path).unwrap().contains_key("tc"));
+        }
+        undo_with(&path, |_| true, |_, _| (0, "CLEARED 0 VERIFIED".into())).unwrap();
+        assert!(originals(&path).unwrap().is_empty());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn recovery_never_depends_on_reading_preferences() {
+        let dir = crate::util::tests::scratch("unreadable-preferences");
+        let path = dir.join("config.json");
+        fs::write(&path, "{damaged").unwrap();
+        recover_journal(&path).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{damaged");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn live_ipv6_requires_confirmed_completion_and_retries_interruption() {
+        let dir = crate::util::tests::scratch("live-completion");
+        let path = dir.join("config.json");
+        let backup = dir.join("apn_backup");
+        let rows = "Row: 0 _id=11, protocol=IPV4V6, roaming_protocol=IP\nRow: 1 _id=12, protocol=IP, roaming_protocol=IPV4V6";
+        assert!(crate::util::write_backup(backup.to_str().unwrap(), rows));
+        for reply in [(124, ""), (1, "MISS APN 12\nRESULT 1 5"), (0, "RESULT 0 5")] {
+            assert_eq!(apply::ipv6_scope(&path).unwrap(), "live");
+            tracked_with(&path, "ipv6", &["off", "live"], |_, _| {
+                (reply.0, reply.1.into())
+            });
+        }
+        assert_eq!(apply::ipv6_scope(&path).unwrap(), "boot");
+        fs::write(&backup, "truncated").unwrap();
+        assert!(apply::ipv6_scope(&path).is_err());
+        fs::remove_file(&backup).unwrap();
+        assert!(undo_with(&path, |_| true, |_, _| (0, "RESULT 0 3".into())).is_err());
+        assert!(originals(&path).unwrap().contains_key("ipv6"));
+        assert!(crate::util::write_backup(backup.to_str().unwrap(), rows));
+        for probe in [
+            crate::tweaks::probe_iw(None, vec!["ap0".into()]),
+            crate::tweaks::probe_iw(None, vec!["swlan0".into()]),
+            crate::tweaks::probe_iw(Some((124, String::new())), vec![]),
+        ] {
+            assert!(undo_with(
+                &path,
+                |_| true,
+                |verb, args| {
+                    assert_eq!(verb, "ipv6");
+                    (
+                        crate::ipv6::ipv6_with_probe(args, probe.as_ref()),
+                        String::new(),
+                    )
+                }
+            )
+            .is_err());
+            assert!(originals(&path).unwrap().contains_key("ipv6"));
+        }
+        assert_eq!(apply::ipv6_scope(&path).unwrap(), "live");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn dns_control_words_are_valid_hostnames() {
+        for host in ["defer", "off"] {
+            let s = setup(&format!(r#"{{"dnsManual":"{host}"}}"#));
+            let mut p = Policy::default();
+            let blocked = p.step(0, &s, &Observation::default());
+            p.ack(&blocked, &[]);
+            let safe = Observation {
+                hotspot: Some(false),
+                screen: true,
+                ..Default::default()
+            };
+            let retry = p.step(60000, &s, &safe);
+            assert!(retry.iter().any(|a| a.id == "dns" && a.value == host));
+        }
+    }
+
+    #[test]
+    fn guarded_actions_are_visible_until_safe() {
+        let mut p = Policy::default();
+        let s = setup(r#"{"tc":true,"nic":true,"wifips":true,"dnsManual":"resolver.test"}"#);
+        let mut o = Observation {
+            iface: "wlan0".into(),
+            vpn: true,
+            screen: true,
+            ..Default::default()
+        };
+        let list = p.step(0, &s, &o);
+        let deferred: Vec<_> = list.into_iter().filter(|a| a.value == "defer:").collect();
+        let report = apply::reconcile(Path::new("unused"), &deferred);
+        for id in ["dns", "tc", "nic", "wifips"] {
+            assert!(report.skipped.iter().any(|v| v == id), "{id}");
+        }
+        p.ack(&deferred, &[]);
+        o.hotspot = Some(false);
+        o.vpn = false;
+        let retry = p.step(60000, &s, &o);
+        for id in ["dns", "tc", "nic", "wifips"] {
+            assert!(retry.iter().any(|a| a.id == id && a.value != "defer:"));
+        }
+    }
+
+    #[test]
+    fn legacy_dns_labels_and_bad_fields_do_not_block_migration() {
+        let old = Parser(r#"{"smartauto":{"tweaks":{"dnsWifi":"resolver","dnsMobile":"broken hostname","nic":true}}}"#).object().unwrap();
+        let s = Settings::from_legacy(&old).unwrap();
+        assert!(s.on("nic"));
+        assert_eq!(s.text("dnsWifi"), "resolver");
+        assert_eq!(s.text("dnsMobile"), "default");
     }
 
     #[test]
@@ -992,6 +1130,8 @@ mod tests {
     #[test]
     fn restore_preserves_deferred_and_partial_actions() {
         for (verb, output) in [
+            ("ipv6", ""),
+            ("ipv6", "RESULT 0"),
             ("ipv6", "APACTIVE\nRESULT 0 3"),
             ("irq", "RESULT 1 3 ff"),
             ("ksoft", "RESULT 1"),
@@ -1058,27 +1198,6 @@ mod tests {
         assert_eq!(undo.len(), 1);
         assert_eq!(undo[rx], Value::List(vec!["queue".into(), "03".into()]));
         fs::remove_file(path.with_extension("undo")).unwrap();
-    }
-
-    #[test]
-    fn ticks_without_manager_and_slow_peer_does_not_pause_ticks() {
-        for stalled in [false, true] {
-            let (send, recv) = std::sync::mpsc::sync_channel(1);
-            let mut s = protocol::State::open(Path::new("unused"), setup(r#"{"res":true}"#));
-            s.cfg.running = true;
-            let mut ticks = 0;
-            for now in [0, 1, 30000, 60000] {
-                if s.due(now) {
-                    ticks += 1;
-                    s.next = now + 30000;
-                }
-                if stalled {
-                    let _ = send.try_send(s.status());
-                }
-            }
-            drop(recv);
-            assert_eq!(ticks, 3);
-        }
     }
 
     #[test]
@@ -1191,7 +1310,7 @@ mod tests {
             .unwrap();
         app.shutdown(std::net::Shutdown::Write).unwrap();
         let (tx, _rx) = std::sync::mpsc::sync_channel(1);
-        let _ = session(daemon, &tx, &Default::default());
+        let _ = session(daemon, &tx, &tx, &Default::default());
         let mut reader = io::BufReader::new(app);
         assert!(hello(&frame(&mut reader).unwrap()));
         assert!(frame(&mut reader).unwrap().starts_with("RES 8 0 "));

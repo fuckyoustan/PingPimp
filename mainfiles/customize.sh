@@ -18,7 +18,7 @@ for file in action.sh post-fs-data.sh service.sh uninstall.sh restore.sh; do
     set_perm "$MODPATH/$file" 0 0 0755
 done
 # Package Manager cannot open a file inside Magisk's private directory on some ROMs.
-if pm install -r -S "$(wc -c < "$MODPATH/PingPimp.apk")" < "$MODPATH/PingPimp.apk"; then
+if timeout 60 pm install -r -S "$(wc -c < "$MODPATH/PingPimp.apk")" < "$MODPATH/PingPimp.apk"; then
     ui_print "Manager installed. Open PingPimp after reboot to transfer backups."
 else
     ui_print "Manager unavailable. Extract PingPimp.apk from this ZIP and install it manually."

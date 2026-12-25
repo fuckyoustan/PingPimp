@@ -7,6 +7,9 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pingpimp.tweaks.*
+import org.pingpimp.merge.Engine
+import org.pingpimp.merge.MergeVpnService
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -23,7 +26,7 @@ class RemoteControllerTest {
     private val remote by lazy { RemoteController(SettingsStore(context)) { verb, body, timeout ->
         requests.add(verb)
         payload = body
-        if (verb == "diagnostic") assertEquals(5000L, timeout)
+        if (verb == "diagnostic") assertEquals(if (body.getString("name") == "ipv6check") 40_000L else 5000L, timeout)
         if (failure == verb) throw DaemonException("failed")
         if (verb == "import") state.put("imported", true)
         if (verb == "apply") state.put("active", true)
@@ -52,6 +55,7 @@ class RemoteControllerTest {
         remote.applyNow()
         assertEquals(listOf("status","import"),requests)
         failure = ""
+        state.put("imported",true) // daemon committed before the connection dropped
         assertTrue(remote.refresh())
         val values = payload.getJSONObject("originals")
         assertEquals("off",values.getString("private_dns_mode"))
@@ -59,6 +63,21 @@ class RemoteControllerTest {
         assertEquals("512",values.getString("/proc/sys/net/core/netdev_max_backlog"))
         remote.refresh()
         assertEquals(2,requests.count { it == "import" })
+    }
+
+    @Test fun freshModuleDoesNotReceiveRetiredBackups() = runBlocking {
+        prefs.edit().putString("rt_tcp_original", "reno").commit()
+        assertTrue(remote.refresh())
+        remote.disconnect()
+        state.put("imported",false).put("configured",false)
+        val fresh = RemoteController(SettingsStore(context)) { verb, _, _ -> requests.add(verb); state }
+        assertTrue(fresh.refresh())
+        assertEquals(listOf("status", "import", "status"), requests)
+    }
+
+    @Test fun ipv6CheckAllowsBothTargetsToTimeOut() = runBlocking {
+        state.put("output", "unreachable")
+        assertEquals("unreachable", remote.diagnostic("ipv6check"))
     }
 
     @Test fun originalFilesWinOverLaterPreferences() = runBlocking {
@@ -111,9 +130,23 @@ class RemoteControllerTest {
         assertFalse(remote.status.value.pending)
     }
 
+    class OfflineService : MergeVpnService() {
+        var monitorStarted = false
+        override fun startMonitor(fromBoot: Boolean) { monitorStarted = true }
+    }
+
     @Test fun offlineMergeStillStarts() = runBlocking {
         failure = "diagnostic"
         assertNull(remote.diagnostic("softap",5000L))
+        val controller = Robolectric.buildService(OfflineService::class.java).create()
+        try {
+            val service = controller.get()
+            assertEquals(android.app.Service.START_STICKY, service.onStartCommand(null, 0, 1))
+            assertTrue(service.monitorStarted)
+            assertEquals(Engine.Phase.STARTING, Engine.phase.value)
+        } finally {
+            controller.destroy()
+        }
         assertTrue(org.pingpimp.merge.MergeVpnService::class.java in context.packageManager
             .getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SERVICES)
             .services.orEmpty().map { Class.forName(it.name) })

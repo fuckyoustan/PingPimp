@@ -169,6 +169,7 @@ impl Policy {
         };
         let mut actions = vec![Action::new("preset", preset), Action::new("tcp", &tcp)];
         let safe = o.hotspot == Some(false) && !o.vpn && !o.iface.is_empty();
+        let mut dns_action = Action::new("dns", "defer:");
         if o.hotspot.is_some() {
             let dns = if !smart {
                 Some("dnsManual")
@@ -184,33 +185,34 @@ impl Policy {
             };
             if let Some(k) = dns {
                 let host = s.text(k);
-                actions.push(Action::new(
+                dns_action = Action::new(
                     "dns",
                     if o.hotspot == Some(true) && host != "default" {
                         "relax:"
                     } else {
                         host
                     },
-                ));
+                );
             }
         }
+        actions.push(dns_action);
         actions.push(Action::new(
             "ipv6",
             if o.hotspot == Some(false) {
                 s.text("ipv6Mode")
             } else {
-                "defer"
+                "defer:"
             },
         ));
         let weak = self.weak == Some(true);
         for key in archconfig::TOGGLES.into_iter().chain(["rtboost"]) {
             let on = s.on(key) || (game && matches!(key, "nic" | "irq" | "ksoft" | "rtboost"));
-            if on && matches!(key, "tc" | "wifips" | "nic") && !safe && !o.iface.is_empty() {
+            if on && matches!(key, "tc" | "wifips" | "nic") && !safe {
+                actions.push(Action::new(key, "defer:"));
                 continue;
             }
             let value = match (key, on) {
                 (_, false) => "off",
-                ("tc", true) if o.iface.is_empty() => "off",
                 ("tc", true) if weak => {
                     if game {
                         "weak-game"

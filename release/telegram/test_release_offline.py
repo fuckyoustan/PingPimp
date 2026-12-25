@@ -101,6 +101,7 @@ python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read(
         return 'export PATH="$PWD/bin:$PATH" MODPATH=adb/modules/pingtweakd\n'
 
     def test_manager_install_failure_is_nonfatal(self):
+        self.write('bin/timeout', '#!/bin/sh\n[ "$1" = 60 ] || exit 2\nshift\n[ "$PM" != stuck ] || { echo expired; exit 124; }\nexec "$@"\n')
         setup = self.module_fixture() + '''
         abort() { echo "$*"; exit 1; }
         ui_print() { echo "$*"; }
@@ -113,6 +114,10 @@ python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read(
             run = self.run_shell(setup, ARCH='arm64', PM=code)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             if code != '0': self.assertIn('PingPimp.apk', run.stdout)
+        timed = self.run_shell(setup, ARCH='arm64', PM='stuck')
+        self.assertEqual(timed.returncode,0)
+        self.assertIn('expired', timed.stdout)
+        self.assertIn('Extract PingPimp.apk', timed.stdout)
         self.assertIn('system/bin/PingPimp 0 0 0755',(self.root/'modes').read_text())
         self.assertNotEqual(self.run_shell(setup, ARCH='arm').returncode,0)
         self.write('adb/modules/pingtweakd/apk.sha256','invalid')

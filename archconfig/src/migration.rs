@@ -56,8 +56,12 @@ impl Settings {
                 }
             }
         }
-        if patch.iter().any(|(k, v)| s.values.get(k) != Some(v)) {
-            s.patch(&patch)?;
+        for (key, value) in patch {
+            if s.values.get(&key) != Some(&value) {
+                if s.patch(&Object::from([(key.clone(), value)])).is_err() {
+                    eprintln!("Ignoring invalid legacy preference: {key}");
+                }
+            }
         }
         Ok(s)
     }

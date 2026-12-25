@@ -39,7 +39,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Wi-Fi, mobile data or Ethernet. The app itself is excluded from the VPN, so the engine's own
  * sockets (pinned to a specific network) leave the phone directly.
  */
-class MergeVpnService : VpnService() {
+open class MergeVpnService : VpnService() {
 
     companion object {
         const val ACTION_START = "org.netmerge.android.START"
@@ -197,6 +197,10 @@ class MergeVpnService : VpnService() {
         Engine.setPhase(Engine.Phase.STARTING)
         Engine.loadSettings(this)
         requestTileUpdate()
+        startMonitor(fromBoot)
+    }
+
+    protected open fun startMonitor(fromBoot: Boolean) {
         native(Unit) { netmerge.Netmerge.startMonitor() }
         main.removeCallbacks(refresh)
         main.post(refresh)

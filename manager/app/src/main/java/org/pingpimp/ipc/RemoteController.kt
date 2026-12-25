@@ -40,7 +40,7 @@ class RemoteController(
         seq = -1L
         try {
             var snapshot = send("status", JSONObject(), 10_000L)
-            if (!store.acknowledged || !snapshot.optBoolean("imported")) {
+            if (!store.acknowledged) {
                 val originals = store.originals()
                 if (originals.length() != 0) {
                     snapshot = send("import", JSONObject().put("originals", originals), 30_000L)
@@ -116,7 +116,7 @@ class RemoteController(
 
     suspend fun remove() = lock.withLock { write("restore") && write("uninstall") }
 
-    suspend fun diagnostic(name: String, timeout: Long = 15_000L): String? = withTimeoutOrNull(timeout) {
+    suspend fun diagnostic(name: String, timeout: Long = if (name == "ipv6check") 40_000L else 15_000L): String? = withTimeoutOrNull(timeout) {
         try {
             send("diagnostic", JSONObject().put("name", name), timeout).optString("output")
         } catch (_: IOException) { null }

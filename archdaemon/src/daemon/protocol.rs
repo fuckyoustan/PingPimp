@@ -105,6 +105,35 @@ pub fn ping(id: u64) -> String {
         env!("CARGO_PKG_VERSION")
     )
 }
+pub fn diagnostic(line: &str, run: impl FnOnce(&str, &[&str]) -> ResultLine) -> String {
+    let Some((id, "diagnostic", mut data)) = request(line) else {
+        return "RES 0 64 {}".into();
+    };
+    let bad = || format!("RES {id} 64 {{}}");
+    let Some(Text(name)) = data.remove("name") else {
+        return bad();
+    };
+    if !data.is_empty() {
+        return bad();
+    }
+    let (code, out) = match name.as_str() {
+        "softap" | "ipv6check" => run(&name, &[]),
+        "tcp" => run(
+            "sysctl-read",
+            &[
+                "/proc/sys/net/ipv4/tcp_available_congestion_control",
+                archconfig::TCP,
+            ],
+        ),
+        _ => return bad(),
+    };
+    let body = quote(&out);
+    if body.len() > 64000 {
+        return bad();
+    }
+    format!("RES {id} {code} {{\"output\":{body}}}")
+}
+
 pub fn dispatch(line: &str, s: &mut State) -> String {
     let Some((id, verb, mut data)) = request(line) else {
         let id = line
@@ -147,27 +176,6 @@ pub fn dispatch(line: &str, s: &mut State) -> String {
                 return bad();
             };
             backup::import(s.path, &values)
-        }
-        ("diagnostic", 1) => {
-            let Some(Text(name)) = data.remove("name") else {
-                return bad();
-            };
-            let (code, out) = match name.as_str() {
-                "softap" | "ipv6check" => invoke(&name, &[]),
-                "tcp" => invoke(
-                    "sysctl-read",
-                    &[
-                        "/proc/sys/net/ipv4/tcp_available_congestion_control",
-                        archconfig::TCP,
-                    ],
-                ),
-                _ => return bad(),
-            };
-            let body = quote(&out);
-            if body.len() > 64000 {
-                return bad();
-            }
-            return format!("RES {id} {code} {{\"output\":{body}}}");
         }
         ("restore" | "uninstall", 0) => s.restore().map(|_| s.remove = verb == "uninstall"),
         (

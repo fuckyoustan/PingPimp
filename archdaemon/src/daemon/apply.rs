@@ -49,8 +49,22 @@ pub(super) fn driver_skipped(verb: &str, r: &ResultLine) -> bool {
         )
 }
 
+pub(super) fn ipv6_scope(path: &Path) -> io::Result<&'static str> {
+    if !originals(path)?.contains_key("ipv6") {
+        return Ok("live");
+    }
+    Ok(if apn_phase(path)? == "complete" {
+        "boot"
+    } else {
+        "live"
+    })
+}
+
 fn feature(path: &Path, a: &Action) -> io::Result<Outcome> {
     let value = a.value.as_str();
+    if value == "defer:" {
+        return Ok(Skip);
+    }
     let call = |verb: &str, args: &[&str]| {
         let r = tracked(path, verb, args);
         restored(verb, &r)
@@ -69,7 +83,7 @@ fn feature(path: &Path, a: &Action) -> io::Result<Outcome> {
             && !r.1.contains("Unknown command")
     };
     let undo = |keys: &[&str]| undo_actions(path, |k| keys.contains(&k));
-    if value == "off" {
+    if value == "off" && (archconfig::TOGGLES.contains(&a.id) || a.id == "rtboost") {
         match a.id {
             "net_state" => undo(&[
                 "set-scan-always-available",
@@ -145,13 +159,6 @@ fn feature(path: &Path, a: &Action) -> io::Result<Outcome> {
             }))
         }
         "ipv6" => {
-            if value == "defer" {
-                return Ok(if originals(path)?.contains_key("ipv6") {
-                    Fail
-                } else {
-                    Skip
-                });
-            }
             if value != "disable" {
                 undo(&["ipv6"])?;
             }
@@ -159,19 +166,7 @@ fn feature(path: &Path, a: &Action) -> io::Result<Outcome> {
                 undo(&["ipv6opt"])?;
             }
             match value {
-                "disable" => result(call(
-                    "ipv6",
-                    &[
-                        "off",
-                        if originals(path)?.contains_key("ipv6")
-                            && path.with_file_name("apn_backup").exists()
-                        {
-                            "boot"
-                        } else {
-                            "live"
-                        },
-                    ],
-                )),
+                "disable" => result(call("ipv6", &["off", ipv6_scope(path)?])),
                 "optimize" => result(call("ipv6opt", &["on"])),
                 _ => Done,
             }

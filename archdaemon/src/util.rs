@@ -247,6 +247,48 @@ pub fn mask_hex(mask: u64) -> String {
 // External tools
 // ---------------------------------------------------------------------------
 
+pub(crate) fn run_bounded(program: &Path, args: &[&str], seconds: u64) -> (i32, String) {
+    use std::{
+        thread,
+        time::{Duration, Instant},
+    };
+    let Ok(mut child) = Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return (127, String::new());
+    };
+    let stdout = child.stdout.take().unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if stdout.take(2_097_153).read_to_end(&mut bytes).is_ok() && bytes.len() <= 2_097_152 {
+            let _ = tx.send(bytes);
+        }
+    });
+    let deadline = Instant::now() + Duration::from_secs(seconds);
+    if let Ok(bytes) = rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+        while Instant::now() < deadline {
+            match child.try_wait() {
+                Ok(Some(status)) => {
+                    return (
+                        status.code().unwrap_or(1),
+                        String::from_utf8_lossy(&bytes).trim_end().into(),
+                    )
+                }
+                Ok(None) => thread::sleep(Duration::from_millis(10)),
+                Err(_) => break,
+            }
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    (124, String::new())
+}
+
 /// Runs `cmd` with args, discarding stderr, returning (exit_code, stdout).
 /// Exit code -1 covers signals / spawn failures.
 pub fn run_quiet(cmd: &str, args: &[&str]) -> Option<(i32, String)> {
@@ -339,14 +381,38 @@ pub fn prop(key: &str) -> String {
             }
         }
     }
-    run_quiet("getprop", &[key])
-        .map(|(_, s)| s.trim().to_string())
-        .unwrap_or_default()
+    property_fallback(key, run_bounded)
+}
+
+fn property_fallback(key: &str, run: impl FnOnce(&Path, &[&str], u64) -> (i32, String)) -> String {
+    match run(Path::new("getprop"), &[key], 3) {
+        (0, value) => value.trim().to_string(),
+        _ => String::new(),
+    }
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    #[test]
+    fn property_probe_discards_failed_output() {
+        assert_eq!(
+            property_fallback("gsm.sim.operator.numeric", |_, _, _| (
+                124,
+                "partial".into()
+            )),
+            ""
+        );
+        assert_eq!(
+            property_fallback("ro.build.version.sdk", |_, args, seconds| {
+                assert_eq!(args, ["ro.build.version.sdk"]);
+                assert!(seconds <= 3);
+                (0, "34\n".into())
+            }),
+            "34"
+        );
+    }
 
     #[test]
     fn cpu_list() {

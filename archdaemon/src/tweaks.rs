@@ -26,35 +26,53 @@ pub struct IwIfaces {
     pub aps: Vec<String>,
 }
 
-pub fn iw_interfaces() -> IwIfaces {
-    // Spawn the absolute path, not the bare name: tool_path also scans
-    // /vendor/bin and /system_ext/bin, but the process PATH (inherited from
-    // the root shell) usually does not, so a bare "iw" could resolve as
-    // "present" in the existence check and then fail to spawn.
-    let bin = match tool_path("iw") {
-        Some(b) => b,
+pub fn iw_interfaces() -> Option<IwIfaces> {
+    match tool_path("iw") {
+        Some(bin) => probe_iw(
+            Some(crate::util::run_bounded(
+                std::path::Path::new(&bin),
+                &["dev"],
+                3,
+            )),
+            vec![],
+        ),
+        None => probe_iw(None, data_ifaces()),
+    }
+}
+
+pub(crate) fn probe_iw(result: Option<(i32, String)>, names: Vec<String>) -> Option<IwIfaces> {
+    let out = match result {
+        Some((0, out)) => out,
+        Some(_) => return None,
+        None if names.is_empty() => return None,
         None => {
-            return IwIfaces {
+            let aps = names
+                .into_iter()
+                .filter(|name| {
+                    ["ap", "swlan"].iter().any(|prefix| {
+                        name.strip_prefix(prefix)
+                            .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+                    })
+                })
+                .collect();
+            return Some(IwIfaces {
                 has_iw: false,
-                pairs: Vec::new(),
-                aps: Vec::new(),
-            }
+                pairs: vec![],
+                aps,
+            });
         }
     };
-    let out = run_quiet(&bin, &["dev"])
-        .map(|(_, s)| s)
-        .unwrap_or_default();
     let pairs = parse_iw_pairs(&out);
     let aps = pairs
         .iter()
         .filter(|(_, t)| t == "AP" || t == "AP_VLAN" || t == "P2P-GO")
         .map(|(n, _)| n.clone())
         .collect();
-    IwIfaces {
+    Some(IwIfaces {
         has_iw: true,
         pairs,
         aps,
-    }
+    })
 }
 
 /// "Interface <name>" followed by "type <t>" lines, tab-indented.
@@ -88,11 +106,12 @@ pub struct ApSkip {
     pub aps: Vec<String>,
 }
 
-pub fn ap_skip() -> ApSkip {
-    let iw = iw_interfaces();
-    ApSkip {
-        has_iw: iw.has_iw,
-        aps: iw.aps,
+impl From<IwIfaces> for ApSkip {
+    fn from(iw: IwIfaces) -> Self {
+        Self {
+            has_iw: iw.has_iw,
+            aps: iw.aps,
+        }
     }
 }
 
@@ -145,7 +164,10 @@ pub fn cmd_nic(args: &[&str]) -> i32 {
         println!("UNSUPPORTED");
         return 0;
     }
-    let skip = ap_skip();
+    let Some(skip) = iw_interfaces().map(ApSkip::from) else {
+        println!("APUNKNOWN");
+        return 1;
+    };
     let v = if off { "off" } else { "on" };
     let mut ok = 0;
     let mut total = 0;
@@ -176,7 +198,10 @@ pub fn cmd_nic(args: &[&str]) -> i32 {
 
 pub fn cmd_wifips(args: &[&str]) -> i32 {
     let off = args.first().copied() != Some("on");
-    let iw = iw_interfaces();
+    let Some(iw) = iw_interfaces() else {
+        println!("APUNKNOWN");
+        return 1;
+    };
     if !iw.has_iw {
         println!("UNSUPPORTED");
         return 0;
@@ -254,15 +279,24 @@ pub fn cmd_hwtweak(args: &[&str]) -> i32 {
     if args.first().copied() == Some("restore") {
         return hw_restore();
     }
-    println!("{}", apply_hw(write_sys));
+    println!("{}", apply_hw_with(iw_interfaces(), write_sys));
     0
 }
 
-pub(crate) fn apply_hw(mut write: impl FnMut(&str, &str) -> bool) -> String {
-    let skip = ap_skip();
+pub(crate) fn apply_hw_with(
+    iw: Option<IwIfaces>,
+    mut write: impl FnMut(&str, &str) -> bool,
+) -> String {
+    let Some(skip) = iw.map(ApSkip::from) else {
+        return "APUNKNOWN".into();
+    };
     let mask_s = mask_hex(hw_mask());
     let notice = if skip.has_iw { "" } else { "NOIW\n" };
-    let rps = if write("/proc/sys/net/core/rps_sock_flow_entries", "32768") { "ok" } else { "fail" };
+    let rps = if write("/proc/sys/net/core/rps_sock_flow_entries", "32768") {
+        "ok"
+    } else {
+        "fail"
+    };
     for iface in data_ifaces() {
         if iface.starts_with("lo") || iface.starts_with("dummy") || iface.starts_with("ifb") {
             continue;
@@ -371,7 +405,9 @@ fn restore_pfifo_if_noop(iface: &str) {
         .map(|(_, s)| s)
         .unwrap_or_default();
     if out.trim().is_empty() || out.contains("qdisc noop") {
-        let _ = tc(&["qdisc", "add", "dev", iface, "root", "pfifo", "limit", "1000"]);
+        let _ = tc(&[
+            "qdisc", "add", "dev", iface, "root", "pfifo", "limit", "1000",
+        ]);
     }
 }
 
@@ -611,7 +647,14 @@ fn is_our_mq_leaf(line: &str, minor: u32) -> bool {
     {
         return false;
     }
-    t.split_whitespace().nth(2) == Some(mq_leaf_handle(minor).as_str())
+    let mut fields = t.split_whitespace();
+    fields.nth(2) == Some(mq_leaf_handle(minor).as_str())
+        && fields.find(|&token| token == "parent").is_some()
+        && fields
+            .next()
+            .and_then(|id| id.split_once(':'))
+            .and_then(|(_, queue)| u32::from_str_radix(queue, 16).ok())
+            == Some(minor)
 }
 
 fn add_mark_filters(iface: &str) {
@@ -813,49 +856,97 @@ pub fn cmd_tc(args: &[&str]) -> i32 {
 // ---------------------------------------------------------------------------
 
 pub fn cmd_tclear() -> i32 {
-    let skip = ap_skip();
+    let Some(iw) = iw_interfaces() else {
+        println!("APUNKNOWN");
+        return 1;
+    };
+    let names = data_ifaces();
+    if names.is_empty() {
+        println!("MISS interfaces");
+        return 1;
+    }
     let mut cleared = 0;
-    for n in data_ifaces() {
+    let mut failed = false;
+    for n in names {
         if n == "lo" {
             continue;
         }
-        let out = run_quiet("tc", &["qdisc", "show", "dev", &n])
-            .map(|(_, s)| s)
-            .unwrap_or_default();
-        // Only a handle-1: root this app grafted is deleted. Deleting the root
-        // of a live SoftAP is what breaks association and DHCP of tethered
-        // clients, so that name skip applies to root deletion only.
-        if root_ours_kind(&out).is_some() {
-            if !skip.skip(&n, is_wlan_like) && tc(&["qdisc", "del", "dev", &n, "root"]) {
-                cleared += 1;
-                // Belt-and-braces: if this vendor kernel left noop behind
-                // instead of reinstating the default, put a pfifo there.
-                restore_pfifo_if_noop(&n);
-            }
-            continue;
-        }
-        // Leaves grafted onto the driver's mq classes are removed by parent
-        // class, one per hardware queue; the mq root itself always stays.
-        // Ownership is proven by the handle, so this is a restore, not live
-        // shaping, and needs no AP name skip either.
-        if root_kind(&out) != Some("mq") {
-            continue;
-        }
-        let Some(major) = root_line(&out).and_then(root_major) else {
-            continue;
-        };
-        for minor in mq_minors(&out) {
-            if !out.lines().any(|l| is_our_mq_leaf(l, minor)) {
-                continue;
-            }
-            let classid = mq_classid(major, minor);
-            if tc(&["qdisc", "del", "dev", &n, "parent", classid.as_str()]) {
-                cleared += 1;
+        let skip = iw.aps.contains(&n) || (!iw.has_iw && !iw.aps.is_empty() && is_wlan_like(&n));
+        match clear_iface(&n, skip, |args| {
+            let (code, out) = run_quiet("tc", args)?;
+            (code == 0).then_some(out)
+        }) {
+            Ok(count) => cleared += count,
+            Err(reason) => {
+                println!("{reason} {n}");
+                failed = true;
             }
         }
     }
-    println!("CLEARED {cleared}");
+    if failed {
+        return 1;
+    }
+    println!("CLEARED {cleared} VERIFIED");
     0
+}
+
+fn owned_leaves(out: &str) -> Vec<u32> {
+    mq_minors(out)
+        .into_iter()
+        .filter(|&minor| out.lines().any(|l| is_our_mq_leaf(l, minor)))
+        .collect()
+}
+
+fn clear_iface(
+    name: &str,
+    skip: bool,
+    mut run: impl FnMut(&[&str]) -> Option<String>,
+) -> Result<usize, &'static str> {
+    let show = ["qdisc", "show", "dev", name];
+    let before = run(&show).ok_or("MISS")?;
+    let root = root_ours_kind(&before).is_some();
+    let leaves = owned_leaves(&before);
+    if !root && leaves.is_empty() {
+        return if before.trim().is_empty() || root_kind(&before).is_some() {
+            Ok(0)
+        } else {
+            Err("MISS")
+        };
+    }
+    if skip {
+        return Err("DEFERRED");
+    }
+    if root {
+        run(&["qdisc", "del", "dev", name, "root"]).ok_or("MISS")?;
+    } else {
+        let major = root_line(&before).and_then(root_major).ok_or("MISS")?;
+        for &minor in &leaves {
+            run(&[
+                "qdisc",
+                "del",
+                "dev",
+                name,
+                "parent",
+                &mq_classid(major, minor),
+            ])
+            .ok_or("MISS")?;
+        }
+    }
+    let mut after = run(&show).ok_or("MISS")?;
+    if root && (after.trim().is_empty() || root_kind(&after) == Some("noop")) {
+        run(&[
+            "qdisc", "add", "dev", name, "root", "pfifo", "limit", "1000",
+        ])
+        .ok_or("MISS")?;
+        after = run(&show).ok_or("MISS")?;
+    }
+    if matches!(root_kind(&after), None | Some("noop"))
+        || root_ours_kind(&after).is_some()
+        || !owned_leaves(&after).is_empty()
+    {
+        return Err("MISS");
+    }
+    Ok(if root { 1 } else { leaves.len() })
 }
 
 // ---------------------------------------------------------------------------
@@ -956,6 +1047,54 @@ mod tests {
     use super::*;
 
     #[test]
+    fn failed_probe_blocks_hardware_writes() {
+        let probe = probe_iw(Some((124, String::new())), vec![]);
+        assert!(probe.is_none());
+        assert_eq!(
+            apply_hw_with(probe, |_, _| panic!("unsafe queue write")),
+            "APUNKNOWN"
+        );
+    }
+
+    #[test]
+    fn tclear_requires_confirmed_absence() {
+        let ours = "qdisc fq_codel 1: root refcnt 2";
+        let mq = "qdisc mq 0: root\nqdisc fq 10: parent :1 limit 1000p";
+        for dump in [ours, mq] {
+            for (skip, del, after, ok) in [
+                (true, true, "", false),
+                (false, false, "", false),
+                (false, true, dump, false),
+                (false, true, "qdisc pfifo_fast 0: root", true),
+            ] {
+                let mut count = 0;
+                let r = clear_iface("wlan0", skip, |args| {
+                    if args[1] == "del" {
+                        assert!(!skip);
+                        return del.then(String::new);
+                    }
+                    count += 1;
+                    Some(if count == 1 { dump } else { after }.into())
+                });
+                assert_eq!(r.is_ok(), ok, "{dump} skip {skip} del {del}");
+            }
+        }
+        assert!(clear_iface("wlan0", false, |_| None).is_err());
+        let other = "qdisc mq 0: root\nqdisc fq 10: parent :2\nqdisc fq 0: parent :1";
+        assert_eq!(
+            clear_iface("wlan0", false, |args| {
+                assert_eq!(args[1], "show");
+                Some(other.into())
+            }),
+            Ok(0)
+        );
+        assert_eq!(
+            clear_iface("wlan0", true, |_| Some("qdisc noqueue 0: root".into())),
+            Ok(0)
+        );
+    }
+
+    #[test]
     fn iw_pairs() {
         let text = "phy#0\n\tInterface wlan0\n\t\tifindex 2\n\t\twdev 0x1\n\t\ttype managed\n\t\tchannel 1 (2412 MHz)\n\tInterface ap0\n\t\tifindex 6\n\t\ttype AP\n";
         let pairs = parse_iw_pairs(text);
@@ -1009,7 +1148,7 @@ mod tests {
         }
         for bad in [
             "v4-rmnet_data2", // clat: rebuilt by clatd, framework-owned
-            "tun0",            // VPN
+            "tun0",           // VPN
             "ip6tnl0",
             "dummy0",
             "ifb0",
@@ -1027,7 +1166,9 @@ mod tests {
     fn root_ours_kind_matches_only_our_trees() {
         for kind in ["cake", "prio", "fq_codel", "fq"] {
             assert_eq!(
-                root_ours_kind(&format!("qdisc {kind} 1: root refcnt 2 limit 10240p flows 1024")),
+                root_ours_kind(&format!(
+                    "qdisc {kind} 1: root refcnt 2 limit 10240p flows 1024"
+                )),
                 Some(kind),
                 "{kind} tree must be recognized for the re-apply guard"
             );
@@ -1110,7 +1251,10 @@ mod tests {
         // Anything that is not a qdisc dump (tc missing, permission denied)
         // must not be mistaken for a root kind.
         assert_eq!(root_kind(""), None);
-        assert_eq!(root_kind("Cannot talk to rtnetlink: Permission denied"), None);
+        assert_eq!(
+            root_kind("Cannot talk to rtnetlink: Permission denied"),
+            None
+        );
     }
 
     #[test]
@@ -1199,9 +1343,15 @@ mod tests {
         // Leaves this app grafted onto mq classes carry the queue's own
         // handle (queue 1 -> 10:, queue 2 -> 20:); the driver's default
         // children keep handle 0: and must survive a restore.
-        assert!(is_our_mq_leaf("qdisc fq_codel 10: parent :1 limit 1000p", 1));
+        assert!(is_our_mq_leaf(
+            "qdisc fq_codel 10: parent :1 limit 1000p",
+            1
+        ));
         assert!(is_our_mq_leaf("qdisc fq 20: parent :2 limit 1000p", 2));
-        assert!(!is_our_mq_leaf("qdisc fq_codel 0: parent :1 limit 1000p", 1));
+        assert!(!is_our_mq_leaf(
+            "qdisc fq_codel 0: parent :1 limit 1000p",
+            1
+        ));
         assert!(!is_our_mq_leaf("qdisc pfifo_fast 10: parent :1 bands 3", 1));
     }
 

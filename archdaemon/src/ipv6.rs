@@ -7,15 +7,12 @@
 //!  - an IPv6-only carrier refuses the change (forcing IPv4 there would
 //!    switch mobile data off completely);
 //!  - lo keeps ::1 (loopback IPv6 stays functional);
-//!  - a live SoftAP forces the sysctl-only path: rewriting the carrier APN
-//!    and cycling airplane mode under an active hotspot tears it down.
+//!  - defer live changes while tethering. APN changes take effect on reconnect.
 
 use crate::tweaks::iw_interfaces;
 use crate::util::{read_backup, run_capture, run_quiet, write_backup, write_sys};
 #[cfg(test)]
 use std::fs;
-use std::thread::sleep;
-use std::time::Duration;
 
 const BACKUP: &str = "/data/adb/pingpimp/apn_backup";
 const DATA_APNS: &str =
@@ -23,13 +20,19 @@ const DATA_APNS: &str =
 const EMPTY_APN_BACKUP: &str = "PINGPIMP_APN_BACKUP_V1\n";
 
 pub fn cmd_ipv6(args: &[&str]) -> i32 {
+    ipv6_with_probe(args, iw_interfaces().as_ref())
+}
+
+pub(crate) fn ipv6_with_probe(args: &[&str], probe: Option<&crate::tweaks::IwIfaces>) -> i32 {
     let mode = args.first().copied().unwrap_or("off");
     let scope = args.get(1).copied().unwrap_or("live");
     let disable = mode != "on";
 
-    // --- SoftAP detection (iw missing => no APs known, as in the script) --
-    let iw = iw_interfaces();
-    let aps_active = iw.aps.len() > 0 && iw.has_iw;
+    let Some(iw) = probe else { println!("APUNKNOWN"); return 1; };
+    if !iw.aps.is_empty() {
+        println!("APACTIVE");
+        return 1;
+    }
 
     // --- IPv6-only carrier guard (both paths) ----------------------------
     if disable && carrier_is_v6_only() {
@@ -37,7 +40,7 @@ pub fn cmd_ipv6(args: &[&str]) -> i32 {
         return 0;
     }
 
-    let live = scope != "boot" && !aps_active;
+    let live = scope != "boot";
     if live && disable && !ensure_apn_backup(BACKUP, query_apns) {
         println!("BACKUP_FAILED");
         return 1;
@@ -50,18 +53,6 @@ pub fn cmd_ipv6(args: &[&str]) -> i32 {
     let mut failed = write_ipv6_state(disable, write_sys);
     let mut total = 3;
     if !live {
-        if aps_active && scope != "boot" {
-            println!("APACTIVE");
-        }
-        println!("RESULT {failed} {total}");
-        return i32::from(failed > 0);
-    }
-
-    // --- APN + re-attach part (live path only, never under a live SoftAP) -
-    if scope == "boot" || aps_active {
-        if aps_active && scope != "boot" {
-            println!("APACTIVE");
-        }
         println!("RESULT {failed} {total}");
         return i32::from(failed > 0);
     }
@@ -75,13 +66,6 @@ pub fn cmd_ipv6(args: &[&str]) -> i32 {
     };
     failed += apn_failed;
     total += apn_total;
-    // --- Re-attach: airplane cycle (Android 11+; older ROMs get a hint) --
-    if failed == 0 {
-        let (cycle_failed, cycle_total) =
-            reattach(run_quiet, || sleep(Duration::from_millis(1000)));
-        failed += cycle_failed;
-        total += cycle_total;
-    }
     println!("RESULT {failed} {total}");
     i32::from(failed > 0)
 }
@@ -175,29 +159,6 @@ fn update_apns(
         }
     }
     Ok((failed, rows.len()))
-}
-
-fn reattach(
-    mut run: impl FnMut(&str, &[&str]) -> Option<(i32, String)>,
-    pause: impl FnOnce(),
-) -> (usize, usize) {
-    if !matches!(
-        run("cmd", &["connectivity", "airplane-mode", "enable"]),
-        Some((0, _))
-    ) {
-        println!("CYCLE_SKIPPED");
-        return (0, 0);
-    }
-    pause();
-    if matches!(
-        run("cmd", &["connectivity", "airplane-mode", "disable"]),
-        Some((0, _))
-    ) {
-        (0, 1)
-    } else {
-        println!("MISS AIRPLANE_RESTORE");
-        (1, 1)
-    }
 }
 
 /// The .sh awk: every data APN is protocol=IPV6 and none is mixed
@@ -699,22 +660,6 @@ mod tests {
         );
         assert!(!called);
         fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn airplane_restore_failure_is_reported() {
-        let mut calls = Vec::new();
-        assert_eq!(
-            reattach(
-                |_, args| {
-                    calls.push(args[2].to_string());
-                    Some((if args[2] == "enable" { 0 } else { 1 }, String::new()))
-                },
-                || {}
-            ),
-            (1, 1)
-        );
-        assert_eq!(calls, ["enable", "disable"]);
     }
 
     #[test]

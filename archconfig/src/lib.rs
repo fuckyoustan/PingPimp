@@ -27,8 +27,7 @@ fn invalid() -> io::Error {
 }
 pub fn hostname(s: &str) -> bool {
     s.len() <= 253
-        && s.contains('.')
-        && s.bytes().any(|b| b.is_ascii_alphabetic())
+        && s.bytes().any(|b| b.is_ascii_alphabetic() || b == b'-')
         && s.split('.').all(|part| {
             (1..=63).contains(&part.len())
                 && !part.starts_with('-')

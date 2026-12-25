@@ -73,15 +73,9 @@ fn run() -> i32 {
             println!("{}", util::prop(rest.first().copied().unwrap_or("")));
             0
         }
-        // Live SoftAP interfaces, from the same `iw dev` pass the tweak
-        // commands share: `NOIW`, or `AP <iface...>` (empty = none).
         "softap" => {
-            let iw = tweaks::iw_interfaces();
-            if !iw.has_iw {
-                println!("NOIW");
-            } else {
-                println!("AP {}", iw.aps.join(" "));
-            }
+            let Some(iw) = tweaks::iw_interfaces() else { return 1; };
+            println!("AP {}", iw.aps.join(" "));
             0
         }
         "health" => cmd_health(&rest),
