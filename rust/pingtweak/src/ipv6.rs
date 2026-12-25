@@ -289,6 +289,10 @@ fn ensure_apn_backup(path: &str, query: impl FnOnce() -> Option<(i32, String)>) 
     backup_rows(&body).is_some() && write_backup(path, &body)
 }
 
+pub(crate) fn valid_backup(body: &str) -> bool {
+    backup_rows(body).is_some()
+}
+
 fn backup_rows(body: &str) -> Option<Vec<ApnRow>> {
     if body == EMPTY_APN_BACKUP.trim_end() {
         return Some(Vec::new());

@@ -159,7 +159,7 @@ fn parse_cmd(line: &str) -> Option<Cmd> {
         "settings" | "restore-dns" => 2..=3,
         "firewall" => 3..=3,
         "wifi" => 2..=2,
-        "policy" => 1..=1,
+        "policy" | "tuning" => 1..=1,
         "fg" | "hwtweak" => 0..=1,
         "nic" | "wifips" | "ifstat" | "wifilink" | "ksoft" | "rtboost" | "irq" | "ipv6opt"
         | "getprop" => 1..=1,
@@ -484,6 +484,97 @@ fn originals(path: &Path) -> io::Result<Object> {
     }
 }
 
+fn migrate(path: &Path, legacy: &Path) -> io::Result<()> {
+    let dir = path.parent().ok_or_else(invalid)?;
+    for (name, verb, args) in [
+        ("apn_backup", "ipv6", &["ipv6", "on", "live"][..]),
+        ("ipv6opt_backup", "ipv6opt", &["ipv6opt", "off"][..]),
+    ] {
+        let source = legacy.join(format!("pingpimp_{name}"));
+        let Some(body) = crate::util::read_backup(source.to_str().ok_or_else(invalid)?)? else {
+            continue;
+        };
+        let valid = if verb == "ipv6" {
+            crate::ipv6::valid_backup(&body)
+        } else {
+            !crate::ipv6opt::parse_backup(&body).is_empty()
+        };
+        if !valid {
+            return Err(invalid());
+        }
+        let dest = dir.join(name);
+        let dest = dest.to_str().ok_or_else(invalid)?;
+        match crate::util::read_backup(dest)? {
+            Some(saved) if saved == body => (),
+            None if crate::util::write_backup(dest, &body) => (),
+            _ => return Err(invalid()),
+        }
+        let mut actions = originals(path)?;
+        remember(&mut actions, verb, args);
+        persist(&path.with_extension("undo"), &Value::Map(actions).json())?;
+        fs::remove_file(source)?;
+    }
+    Ok(())
+}
+
+fn queue_key(key: &str) -> bool {
+    if key == "/proc/sys/net/core/rps_sock_flow_entries" {
+        return true;
+    }
+    let Some(rest) = key.strip_prefix("/sys/class/net/") else {
+        return false;
+    };
+    let Some((iface, queue)) = rest.split_once("/queues/") else {
+        return false;
+    };
+    let Some((number, field)) = queue.split_once('/') else {
+        return false;
+    };
+    let prefix = match field {
+        "rps_cpus" | "rps_flow_cnt" => "rx-",
+        "xps_cpus" => "tx-",
+        _ => return false,
+    };
+    crate::util::valid_iface(iface)
+        && number
+            .strip_prefix(prefix)
+            .is_some_and(|n| n.parse::<u32>().is_ok())
+}
+
+fn queue_write(
+    path: &Path,
+    key: &str,
+    value: &str,
+    old: Option<&str>,
+    write: impl FnOnce(&str, &str) -> bool,
+) -> bool {
+    let Some(old) = old else { return false };
+    if !queue_key(key) || old.is_empty() || !old.bytes().all(|b| b.is_ascii_hexdigit() || b == b',')
+    {
+        return false;
+    }
+    if old == value {
+        return true;
+    }
+    let Ok(mut actions) = originals(path) else {
+        return false;
+    };
+    if actions.contains_key(key) {
+        return write(key, value);
+    }
+    let undo = path.with_extension("undo");
+    remember(&mut actions, key, &["queue", old]);
+    if persist(&undo, &Value::Map(actions.clone()).json()).is_err() {
+        return false;
+    }
+    if write(key, value) {
+        return true;
+    }
+    actions.remove(key);
+    let _ = persist(&undo, &Value::Map(actions).json());
+    false
+}
+
 fn capture(path: &Path, verb: &str, args: &[&str]) -> io::Result<()> {
     let mut actions = originals(path)?;
     let count = actions.len();
@@ -577,7 +668,7 @@ fn capture(path: &Path, verb: &str, args: &[&str]) -> io::Result<()> {
         ("ipv6opt", ["on"]) => remember(&mut actions, verb, &[verb, "off"]),
         ("tc", _) => remember(&mut actions, verb, &["tclear"]),
         ("nic" | "wifips", ["off"]) => remember(&mut actions, verb, &[verb, "on"]),
-        ("irq" | "ksoft" | "rtboost", ["boost" | "pin"]) | ("hwtweak", []) => {
+        ("irq" | "ksoft" | "rtboost", ["boost" | "pin"]) => {
             remember(&mut actions, verb, &[verb, "restore"])
         }
         _ => (),
@@ -589,6 +680,41 @@ fn capture(path: &Path, verb: &str, args: &[&str]) -> io::Result<()> {
 }
 
 fn tracked(path: &Path, verb: &str, a: &[&str]) -> ResultLine {
+    if verb == "hwtweak" {
+        if a == ["restore"] {
+            let failed = undo_actions(path, |key| queue_key(key)).is_err();
+            return (failed as i32, format!("RESTORE_FAILED {}", failed as i32));
+        }
+        let output = crate::tweaks::apply_hw(|key, val| {
+            let old = crate::util::read_trim(key);
+            queue_write(path, key, val, old.as_deref(), crate::util::write_sys)
+        });
+        return (0, output);
+    }
+    tracked_with(path, verb, a, invoke)
+}
+
+fn clear_misses(actions: &mut Object, before: &Object, pairs: &[&str], out: &str) {
+    for key in out.lines().filter_map(|line| line.strip_prefix("MISS ")) {
+        // Duplicate keys can have a successful write in the same batch.
+        if !before.contains_key(key)
+            && pairs
+                .iter()
+                .filter(|pair| pair.split_once('=').is_some_and(|(k, _)| k == key))
+                .count()
+                == 1
+        {
+            actions.remove(key);
+        }
+    }
+}
+
+fn tracked_with(
+    path: &Path,
+    verb: &str,
+    a: &[&str],
+    run: impl FnOnce(&str, &[&str]) -> ResultLine,
+) -> ResultLine {
     if verb == "firewall"
         && (!matches!(a[1], "isolate" | "dscp" | "mark")
             || !matches!(a[2].parse::<u32>(), Ok(10000..=2147483647)))
@@ -601,16 +727,79 @@ fn tracked(path: &Path, verb: &str, a: &[&str]) -> ResultLine {
     if verb == "settings" && invoke_key_invalid(a[1]) {
         return (64, String::new());
     }
+    let before = match originals(path) {
+        Ok(b) => b,
+        Err(_) => return (1, "backup failed".into()),
+    };
     if capture(path, verb, a).is_err() {
         return (1, "backup failed".into());
     }
-    invoke(verb, a)
+    let result = run(verb, a);
+    let (code, out) = &result;
+    let no_change = match verb {
+        "wifi" => {
+            *code != 0
+                || out.to_ascii_lowercase().contains("unknown command")
+                || out.to_ascii_lowercase().contains("not supported")
+        }
+        "nic" => out.starts_with("RESULT 0 "),
+        "wifips" => out == "SKIP" || out.starts_with("REJECTED "),
+        "irq" | "rtboost" => out.lines().any(|s| {
+            s.strip_prefix("RESULT ").is_some_and(|r| {
+                let mut f = r.split_whitespace();
+                f.next() == f.next()
+            })
+        }),
+        "tc" => ["MQROOT", "NOTSHAPABLE", "NOIFACE"]
+            .iter()
+            .any(|s| out.starts_with(s)),
+        "ipv6" => out == "IPV6ONLY",
+        _ => false,
+    } || out == "UNSUPPORTED";
+    if verb == "sysctl-write" && !out.is_empty() && !no_change {
+        let Ok(mut actions) = originals(path) else {
+            return (1, "backup failed".into());
+        };
+        clear_misses(&mut actions, &before, a, out);
+        if persist(&path.with_extension("undo"), &Value::Map(actions).json()).is_err() {
+            return (1, "backup failed".into());
+        }
+    }
+    if no_change && persist(&path.with_extension("undo"), &Value::Map(before).json()).is_err() {
+        return (1, "backup failed".into());
+    }
+    result
+}
+
+fn restored(verb: &str, result: &ResultLine) -> bool {
+    if result.0 != 0 {
+        return false;
+    }
+    for line in result.1.lines() {
+        let words: Vec<_> = line.split_whitespace().collect();
+        match words.as_slice() {
+            ["APACTIVE" | "MISS" | "REJECTED" | "UNSUPPORTED" | "BACKUP_FAILED", ..] => {
+                return false
+            }
+            ["RESULT", ok, total, ..] if verb == "nic" => return ok == total,
+            ["RESULT" | "RESTORE_FAILED", failed, ..] if *failed != "0" => return false,
+            _ => (),
+        }
+    }
+    true
 }
 
 fn restore(cfg: &mut Config, path: &Path) -> io::Result<()> {
     cfg.update(path,Parser(r#"{"smartauto":false,"res":false,"tcp":false,"ipv6":false,"dns":false,"appfirewall":[],"tweaks":{}}"#).object().unwrap())?;
+    undo_actions(path, |_| true)
+}
+
+fn undo_actions(path: &Path, select: impl Fn(&str) -> bool) -> io::Result<()> {
     let mut actions = originals(path)?;
     actions.retain(|key, value| {
+        if !select(key) {
+            return true;
+        }
         if key.starts_with("/sys/class/net/") && !Path::new(key).exists() {
             return false;
         }
@@ -620,17 +809,24 @@ fn restore(cfg: &mut Config, path: &Path) -> io::Result<()> {
         let Some((verb, args)) = words.split_first() else {
             return true;
         };
+        if verb == "queue" {
+            return !queue_key(key) || args.len() != 1 || !crate::util::write_sys(key, &args[0]);
+        }
+        if verb == "hwtweak" {
+            return true;
+        }
         let wire = format!("{verb} {{\"args\":{}}}", Value::List(args.to_vec()).json());
         if parse_cmd(&wire).is_none() {
             return true;
         }
-        invoke(verb, &args.iter().map(String::as_str).collect::<Vec<_>>()).0 != 0
+        let result = invoke(verb, &args.iter().map(String::as_str).collect::<Vec<_>>());
+        !restored(verb, &result)
     });
-    if !actions.is_empty() {
-        persist(&path.with_extension("undo"), &Value::Map(actions).json())?;
+    let failed = actions.keys().any(|key| select(key));
+    persist(&path.with_extension("undo"), &Value::Map(actions).json())?;
+    if failed {
         return Err(invalid());
     }
-    let _ = fs::remove_file(path.with_extension("undo"));
     Ok(())
 }
 
@@ -639,6 +835,27 @@ fn profile(class: &str, foreground: bool, rate: u64, downloading: bool) -> &str 
         "download"
     } else {
         class
+    }
+}
+
+#[derive(Default)]
+struct TuningLease(bool);
+
+impl TuningLease {
+    fn background(&self, resume: bool) -> bool {
+        resume && !self.0
+    }
+    fn update(&mut self, line: &str) {
+        let Some(body) = line
+            .splitn(3, ' ')
+            .nth(2)
+            .filter(|body| body.starts_with("tuning "))
+        else {
+            return;
+        };
+        if let Some(cmd) = parse_cmd(body) {
+            self.0 = cmd.args[0] == "start";
+        }
     }
 }
 
@@ -653,6 +870,14 @@ fn handle(line: &str, cfg: &mut Config, path: &Path) -> String {
         return format!("RES {id} 127 {{}}");
     };
     let (exit, out) = match cmd.verb.as_str() {
+        "tuning" => (
+            if matches!(cmd.args[0].as_str(), "start" | "stop") {
+                0
+            } else {
+                64
+            },
+            String::new(),
+        ),
         "ping" => {
             return format!(
                 "RES {id} 0 {{\"version\":\"{}\"}}",
@@ -684,6 +909,114 @@ use runtime::session;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_snapshots_register_before_any_new_write() {
+        let dir = std::env::temp_dir().join(format!("migration-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.json");
+        let old = dir.join("pingpimp_apn_backup");
+        let row = "Row: 0 _id=19, protocol=IPV4V6, roaming_protocol=IP";
+        fs::write(&old, row).unwrap();
+        fs::write(
+            dir.join("pingpimp_ipv6opt_backup"),
+            "/proc/sys/net/ipv6/neigh/default/gc_thresh1=200",
+        )
+        .unwrap();
+        migrate(&path, &dir).unwrap();
+        assert_eq!(fs::read_to_string(dir.join("apn_backup")).unwrap(), row);
+        assert!(!old.exists());
+        let undo = originals(&path).unwrap();
+        assert!(undo.contains_key("ipv6") && undo.contains_key("ipv6opt"));
+        fs::write(&old, "corrupt").unwrap();
+        assert!(migrate(&path, &dir).is_err());
+        assert_eq!(fs::read_to_string(dir.join("apn_backup")).unwrap(), row);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn restore_preserves_deferred_and_partial_actions() {
+        for (verb, output) in [
+            ("ipv6", "APACTIVE\nRESULT 0 3"),
+            ("irq", "RESULT 1 3 ff"),
+            ("ksoft", "RESULT 1"),
+            ("nic", "RESULT 1 2"),
+            ("sysctl-write", "MISS /proc/sys/net/core/netdev_budget"),
+            ("hwtweak", "RESTORE_FAILED 1"),
+        ] {
+            assert!(!restored(verb, &(0, output.into())), "{verb}");
+        }
+        assert!(restored("ipv6", &(0, "RESULT 0 4".into())));
+        assert!(restored("nic", &(0, "RESULT 2 2".into())));
+    }
+
+    #[test]
+    fn failed_wifi_attempt_does_not_create_obligation_or_erase_older_one() {
+        let path = std::env::temp_dir().join(format!("wifi-{}.json", std::process::id()));
+        let args = ["force-low-latency-mode", "enabled"];
+        let unsupported = |_: &str, _: &[&str]| (1, "Unknown command".into());
+        tracked_with(&path, "wifi", &args, unsupported);
+        assert!(originals(&path).unwrap().is_empty());
+        tracked_with(&path, "wifi", &args, |_, _| (255, String::new()));
+        assert!(originals(&path).unwrap().is_empty());
+        capture(&path, "wifi", &args).unwrap();
+        tracked_with(&path, "wifi", &args, unsupported);
+        assert!(originals(&path).unwrap().contains_key(args[0]));
+        fs::remove_file(path.with_extension("undo")).unwrap();
+    }
+
+    #[test]
+    fn sysctl_misses_keep_previous_and_successful_snapshots() {
+        let mut before = Object::new();
+        let old = "/proc/sys/net/core/rmem_max";
+        let failed = "/proc/sys/net/core/wmem_max";
+        let changed = "/proc/sys/net/core/netdev_budget";
+        remember(&mut before, old, &["sysctl-write", &format!("{old}=1")]);
+        let mut actions = before.clone();
+        for key in [failed, changed] {
+            remember(&mut actions, key, &["sysctl-write", &format!("{key}=2")]);
+        }
+        let pairs = [
+            format!("{old}=3"),
+            format!("{failed}=3"),
+            format!("{changed}=3"),
+        ];
+        clear_misses(
+            &mut actions,
+            &before,
+            &pairs.each_ref().map(String::as_str),
+            &format!("MISS {old}\nMISS {failed}"),
+        );
+        assert!(actions.contains_key(old) && actions.contains_key(changed));
+        assert!(!actions.contains_key(failed));
+    }
+
+    #[test]
+    fn queue_restore_only_tracks_successful_changes_once() {
+        let path = std::env::temp_dir().join(format!("queue-{}.json", std::process::id()));
+        let rx = "/sys/class/net/wlan0/queues/rx-1/rps_cpus";
+        let tx = "/sys/class/net/wlan0/queues/tx-1/xps_cpus";
+        assert!(!queue_write(&path, tx, "ff", Some("03"), |_, _| false));
+        assert!(queue_write(&path, rx, "ff", Some("03"), |_, _| true));
+        assert!(queue_write(&path, rx, "1f", Some("ff"), |_, _| true));
+        let undo = originals(&path).unwrap();
+        assert_eq!(undo.len(), 1);
+        assert_eq!(undo[rx], Value::List(vec!["queue".into(), "03".into()]));
+        fs::remove_file(path.with_extension("undo")).unwrap();
+    }
+
+    #[test]
+    fn vpn_only_session_keeps_tuning_until_service_claims_it() {
+        let mut owner = TuningLease::default();
+        assert!(owner.background(true));
+        assert!(!owner.background(false));
+        owner.update("REQ 8 softap {}");
+        assert!(owner.background(true));
+        owner.update("REQ 9 tuning {\"args\":[\"start\"]}");
+        assert!(!owner.background(true));
+        owner.update("REQ 10 tuning {\"args\":[\"stop\"]}");
+        assert!(owner.background(true));
+    }
 
     #[test]
     fn legacy_dns_restore_cannot_create_another_undo_or_change_other_settings() {

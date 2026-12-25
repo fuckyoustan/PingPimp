@@ -10,7 +10,16 @@ case "$pid" in
             sleep 1
         fi ;;
 esac
-if [ -f /data/adb/pingpimp/config.json ]; then
-    "$mod/pingtweakd" daemon --restore || exit 1
+state=/data/adb/pingpimp
+if [ ! -d "$state" ]; then
+    rm -rf /data/adb/pingtweakd
+    exit 0
 fi
-rm -rf /data/adb/pingtweakd /data/adb/pingpimp
+# Magisk deletes the module before Android starts the settings and telephony services.
+umask 077
+hook=/data/adb/service.d/pingtweakd-restore.sh
+mkdir -p /data/adb/service.d &&
+    cp "$mod/pingtweakd" "$state/restore.new" && chmod 700 "$state/restore.new" &&
+    mv -f "$state/restore.new" "$state/restore" &&
+    cp "$mod/restore.sh" "$hook.new" && chmod 700 "$hook.new" &&
+    mv -f "$hook.new" "$hook" || { echo 'Cannot schedule restore' >> "$state/restore.log"; exit 1; }

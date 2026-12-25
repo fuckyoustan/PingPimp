@@ -107,7 +107,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _root.value = if (ok) RootState.GRANTED else RootState.MISSING
                 if (ok) {
                     ensureTcpLoaded()
-                    if (config.value.runInBackground && hostStarted) TweakService.start(app)
                     withContext(Dispatchers.IO) { syncDaemon(app) }
                 }
             }
@@ -115,7 +114,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun syncDaemon(app: Application) {
-        try { engine.acceptState(daemon.request("status")) } catch (_: DaemonException) { }
+        while (!uninstalling.value) {
+            try {
+                engine.reconcile(daemon.request("status"))
+                break
+            } catch (_: DaemonException) { kotlinx.coroutines.delay(5000) }
+        }
+        withContext(Dispatchers.Main) {
+            if (!uninstalling.value && config.value.runInBackground && hostStarted) TweakService.start(app)
+        }
         val classes by lazy {
             val classifier = AppClassifier(app)
             app.packageManager.getInstalledApplications(0).associate { it.packageName to classifier.classify(it.packageName) }

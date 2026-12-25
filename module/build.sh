@@ -17,7 +17,7 @@ with zipfile.ZipFile(apk) as source:
 out.mkdir(parents=True, exist_ok=True)
 dest = out / ('pingtweakd-' + prop['version'] + '.zip')
 with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as package:
-    for name in ['module.prop', 'customize.sh', 'post-fs-data.sh', 'service.sh', 'uninstall.sh', 'sepolicy.rule']:
+    for name in ['module.prop', 'customize.sh', 'post-fs-data.sh', 'service.sh', 'uninstall.sh', 'restore.sh', 'sepolicy.rule']:
         package.writestr(name, (module/name).read_bytes().replace(b'\r\n', b'\n'))
     package.writestr('pingtweakd', binary)
     package.writestr('apk.sha256', hashlib.sha256(apk.read_bytes()).hexdigest() + '\n')

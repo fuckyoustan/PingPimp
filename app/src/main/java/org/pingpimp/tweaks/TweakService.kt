@@ -21,6 +21,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import org.pingpimp.ipc.DaemonException
@@ -109,8 +112,21 @@ class TweakService : Service() {
                 }
             }
             try {
-                if (boot) engine.boot()
-                engine.runDaemon()
+                var needsBoot = boot
+                app.daemon.connected.collectLatest { connected ->
+                    if (!connected) return@collectLatest
+                    val session = app.daemon.sessionId
+                    try {
+                        if (!app.daemon.execute("tuning", listOf("start"), 10000).ok) return@collectLatest
+                        if (needsBoot) engine.boot()
+                        needsBoot = false
+                        engine.runDaemon()
+                    } finally {
+                        withContext(NonCancellable) {
+                            if (app.daemon.sessionId === session) app.daemon.execute("tuning", listOf("stop"), 5000)
+                        }
+                    }
+                }
             } finally {
                 events.cancel()
                 daemonRunning = false

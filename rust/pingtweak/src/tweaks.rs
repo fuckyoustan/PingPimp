@@ -254,19 +254,15 @@ pub fn cmd_hwtweak(args: &[&str]) -> i32 {
     if args.first().copied() == Some("restore") {
         return hw_restore();
     }
+    println!("{}", apply_hw(write_sys));
+    0
+}
+
+pub(crate) fn apply_hw(mut write: impl FnMut(&str, &str) -> bool) -> String {
     let skip = ap_skip();
     let mask_s = mask_hex(hw_mask());
-    if !skip.has_iw {
-        // Without iw the SoftAP interfaces are invisible: everything that
-        // could be one is conservatively left alone.
-        println!("NOIW");
-    }
-    let rps_ok = write_sys("/proc/sys/net/core/rps_sock_flow_entries", "32768");
-    if rps_ok {
-        println!("RPS ok");
-    } else {
-        println!("RPS fail");
-    }
+    let notice = if skip.has_iw { "" } else { "NOIW\n" };
+    let rps = if write("/proc/sys/net/core/rps_sock_flow_entries", "32768") { "ok" } else { "fail" };
     for iface in data_ifaces() {
         if iface.starts_with("lo") || iface.starts_with("dummy") || iface.starts_with("ifb") {
             continue;
@@ -281,25 +277,24 @@ pub fn cmd_hwtweak(args: &[&str]) -> i32 {
             || iface.starts_with("v4-rmnet"));
         for q in list_dir_names(&format!("/sys/class/net/{iface}/queues")) {
             if q.starts_with("rx-") && do_rps {
-                let _ = write_sys(
+                let _ = write(
                     &format!("/sys/class/net/{iface}/queues/{q}/rps_cpus"),
                     &mask_s,
                 );
-                let _ = write_sys(
+                let _ = write(
                     &format!("/sys/class/net/{iface}/queues/{q}/rps_flow_cnt"),
                     "2048",
                 );
             }
             if q.starts_with("tx-") {
-                let _ = write_sys(
+                let _ = write(
                     &format!("/sys/class/net/{iface}/queues/{q}/xps_cpus"),
                     &mask_s,
                 );
             }
         }
     }
-    println!("MASK {mask_s}");
-    0
+    format!("{notice}RPS {rps}\nMASK {mask_s}")
 }
 
 fn hw_restore() -> i32 {

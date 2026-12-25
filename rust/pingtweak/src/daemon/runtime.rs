@@ -26,7 +26,13 @@ pub(super) fn session(mut stream: UnixStream, cfg: &mut Config, path: &Path) -> 
         env!("CARGO_PKG_VERSION")
     )?;
     let mut tick = Instant::now();
+    let mut next = tick + seconds(5);
+    let mut owner = TuningLease::default();
+    let mut worker = Worker::default();
     loop {
+        if owner.background(enabled(&cfg.0, "res")) && Instant::now() >= next {
+            next = worker.schedule(cfg, path);
+        }
         if tick.elapsed() >= seconds(5) {
             writeln!(stream, "EVT state {}", Value::Map(cfg.0.clone()).json())?;
             tick = Instant::now();
@@ -46,6 +52,13 @@ pub(super) fn session(mut stream: UnixStream, cfg: &mut Config, path: &Path) -> 
         }
         let line = frame(&mut reader)?;
         let response = handle(&line, cfg, path);
+        if response.split(' ').nth(2) == Some("0") {
+            owner.update(&line);
+            if matches!(line.split(' ').nth(2), Some("config" | "tuning")) {
+                worker = Worker::default();
+                next = Instant::now() + seconds(5);
+            }
+        }
         let uninstall = line
             .splitn(3, ' ')
             .nth(2)
@@ -91,6 +104,20 @@ struct Worker {
 }
 
 impl Worker {
+    fn schedule(&mut self, cfg: &mut Config, path: &Path) -> Instant {
+        if let Err(e) = self.tick(cfg, path) {
+            eprintln!("background: {e}");
+        }
+        let interval = match cfg.0.get("smartauto") {
+            Some(Value::Map(m)) => match m.get("interval") {
+                Some(Value::Number(n)) => *n,
+                _ => 30,
+            },
+            _ => 30,
+        };
+        Instant::now() + seconds(interval)
+    }
+
     fn tick(&mut self, cfg: &mut Config, path: &Path) -> io::Result<()> {
         let Some(Value::Map(auto)) = cfg.0.get("smartauto") else {
             return Ok(());
@@ -346,17 +373,7 @@ fn wait_for_app_dir(cfg: &mut Config, path: &Path, userspace: bool, resume: bool
             }
         }
         if (resume || (!userspace && start.elapsed() >= seconds(300))) && Instant::now() >= next {
-            if let Err(e) = worker.tick(cfg, path) {
-                eprintln!("background: {e}");
-            }
-            let interval = match cfg.0.get("smartauto") {
-                Some(Value::Map(m)) => match m.get("interval") {
-                    Some(Value::Number(n)) => *n,
-                    _ => 30,
-                },
-                _ => 30,
-            };
-            next = Instant::now() + seconds(interval);
+            next = worker.schedule(cfg, path);
         }
         thread::sleep(seconds(1));
     }
@@ -378,6 +395,7 @@ fn serve(args: &[&str]) -> io::Result<()> {
         libc::prctl(libc::PR_SET_NAME, c"pingtweakd".as_ptr(), 0, 0, 0);
     }
     let path = Path::new(CONFIG);
+    migrate(path, Path::new("/data/local/tmp"))?;
     let mut cfg = Config::load(path)?;
     if args.contains(&"--restore") {
         return restore(&mut cfg, path);

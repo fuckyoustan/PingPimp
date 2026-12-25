@@ -142,6 +142,8 @@ if [ -z "$APK" ] || [ ! -f "$APK" ]; then
     exit 0
 fi
 
+MODULE="${APK%/*}/pingtweakd-${VERSION_NAME}.zip"
+[ -f "$MODULE" ] || error "No matching module for ${APK}"
 SIZE_MB="$(awk -v b="$(stat -c %s "$APK")" 'BEGIN{printf "%.1f", b/1048576}')"
 
 # Ship with a meaningful filename (chat download name).
@@ -185,3 +187,9 @@ TELEGRAM_API_TIMEOUT="$TELEGRAM_UPLOAD_TIMEOUT" \
 
 MESSAGE_ID="$(jq -r '.result.message_id // empty' <<< "${TG_RESPONSE:-}")"
 log "Sent (${RUN_MODE}, message_id=${MESSAGE_ID})"
+TELEGRAM_API_TIMEOUT="$TELEGRAM_UPLOAD_TIMEOUT" \
+    telegram_api_call "sendDocument" "$RESPONSE_FILE" "${RUN_MODE} module" \
+    -F "chat_id=${TELEGRAM_CHAT_ID}" \
+    -F "document=@${MODULE}" \
+    -F "caption=Magisk module for ${OUT_APK##*/} (${COMMIT_SHORT})" \
+    || error "Magisk module could not be delivered"

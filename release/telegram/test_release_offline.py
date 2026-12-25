@@ -50,6 +50,50 @@ class ReleaseTests(unittest.TestCase):
                               cwd=self.root, env={**self.env, **env},
                               text=True, capture_output=True, timeout=30)
 
+    def test_module_removal_waits_for_android_and_keeps_failed_restore(self):
+        for name in ['uninstall.sh', 'restore.sh']:
+            source = ROOT / 'module' / name
+            if source.exists():
+                self.write('adb/modules/pingtweakd/' + name, source.read_text().replace('/data/adb/', 'adb/'))
+        self.write('adb/pingpimp/config.json', '{}')
+        self.write('adb/modules/pingtweakd/pingtweakd', '#!/bin/sh\necho "$*" >> attempts\nexit "$FAIL"\n')
+        if os.name == 'nt':
+            self.write('bin/chmod', '#!/bin/sh\nexit 0\n')
+            self.write('bin/seq', '#!/bin/sh\necho 1\n')
+        result = self.run_shell('export FAIL=1 PATH="$PWD/bin:$PATH"\nsh adb/modules/pingtweakd/uninstall.sh')
+        self.assertFalse((self.root/'attempts').exists(), 'uninstall attempted restore at post-fs-data')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        shutil.rmtree(self.root/'adb/modules/pingtweakd')
+        script = 'adb/service.d/pingtweakd-restore.sh'
+        ready = 'export PATH="$PWD/bin:$PATH"\ngetprop() { echo 1; }\nsleep() { :; }\n. ' + script
+        self.assertNotEqual(self.run_shell(ready, FAIL='1').returncode, 0)
+        self.assertTrue((self.root/script).exists())
+        self.assertTrue((self.root/'adb/pingpimp/config.json').exists())
+        retry = self.run_shell(ready, FAIL='0')
+        self.assertEqual(retry.returncode, 0, retry.stderr)
+        self.assertFalse((self.root/script).exists())
+        self.assertFalse((self.root/'adb/pingpimp').exists())
+        self.assertIn('daemon --restore', (self.root/'attempts').read_text())
+
+    def test_telegram_pairs_release_with_its_module(self):
+        self.write('stage/release/app-release.apk', 'apk')
+        self.write('stage/release/pingtweakd-12.15.0.zip', 'matched')
+        self.write('stage/debug/pingtweakd-12.15.0.zip', 'wrong')
+        script = (ROOT/'release/telegram/post.sh').read_text()
+        post = script[script.index('APK="$(find'):]
+        result = self.run_shell('''
+            STAGE_DIR=stage STAGING_DIR=. VERSION_NAME=12.15.0 RUN_MODE=test
+            PAYLOAD_FILE=payload RESPONSE_FILE=response
+            log() { :; }
+            jq() { :; }
+            telegram_api_call() { echo "$*" >> sent; }
+        ''' + post)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        sent = (self.root/'sent').read_text()
+        self.assertIn('PingPimp-12.15.0-test.apk', sent)
+        self.assertIn('stage/release/pingtweakd-12.15.0.zip', sent)
+        self.assertNotIn('stage/debug', sent)
+
     def native_fixture(self):
         self.write("scripts/build-rust.sh", (ROOT / "scripts/build-rust.sh").read_text())
         tools = "ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/"

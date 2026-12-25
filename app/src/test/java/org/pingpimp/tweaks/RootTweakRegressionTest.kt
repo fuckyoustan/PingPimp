@@ -36,6 +36,29 @@ class RootTweakRegressionTest {
         kernel = KernelTuner(Scripts(native), store, log, native)
     }
 
+    @Test fun disablingResumedAutoImmediatelyRestoresManualProfile() = runBlocking {
+        store.update { it.copy(autoMode = true, preset = Preset.SOCIAL) }
+        val engine = TweakEngine(context, native, Scripts(native), store, log)
+        val state = org.json.JSONObject("""{"smartauto":{"saved":true,"tweaks":{"active":"game"}}}""")
+        engine.acceptState(state)
+        assertEquals(Preset.GAME, engine.status.value.autoActivity)
+        engine.setAutoMode(false)
+        assertNull(engine.status.value.autoActivity)
+        assertTrue(shell.commands.any { it.startsWith("sysctl-read ") })
+    }
+
+    @Test fun reconnectUndoesOfflineChangesAndReappliesNewOnes() = runBlocking {
+        val engine = TweakEngine(context, native, Scripts(native), store, log)
+        val state = org.json.JSONObject("""{"appfirewall":["org.pingpimp"],"smartauto":{"saved":false,"tweaks":{"nic":true,"ipv6Mode":"optimize","boosted":["org.pingpimp"]}}}""")
+        store.update { it.copy(toggles = mapOf(Toggle.NIC_OFFLOAD_OFF to false, Toggle.KSOFT_BOOST to true)) }
+        engine.reconcile(state)
+        assertTrue("nic on" in shell.commands)
+        assertTrue("ipv6opt off" in shell.commands)
+        assertTrue("ksoft boost" in shell.commands)
+        assertTrue(shell.commands.any { it.startsWith("firewall remove isolate ") })
+        assertTrue(shell.commands.any { it.startsWith("firewall remove mark ") })
+    }
+
     @Test fun unavailableDaemonCanReconnectWithoutRestartingApp() = runBlocking {
         shell.commandResults["selftest"] = ShellResult(127, "")
         assertEquals(127, Scripts(native).run("snapshot").exitCode)

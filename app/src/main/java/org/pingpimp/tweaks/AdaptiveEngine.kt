@@ -41,8 +41,9 @@ class AdaptiveEngine(
     val status: StateFlow<EngineStatus> = _status.asStateFlow()
 
     fun resumePreset(preset: Preset) {
-        val current = _status.value
-        if (current.autoActivity == null) _status.compareAndSet(current, current.copy(autoActivity = preset))
+        if (activity != null) return
+        activity = preset
+        _status.value = _status.value.copy(autoActivity = preset)
     }
 
     private var pendingProfile: Profile? = null

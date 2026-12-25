@@ -46,8 +46,42 @@ class TweakEngine(
     }
 
     val status = adaptive.status
-    internal fun acceptState(state: org.json.JSONObject) {
+    internal suspend fun acceptState(state: org.json.JSONObject) = lock.withLock {
         if (config.autoMode) daemonPreset(state)?.let(adaptive::resumePreset)
+    }
+
+    internal suspend fun reconcile(state: org.json.JSONObject) = lock.withLock {
+        val c = config
+        val auto = state.optJSONObject("smartauto")
+        val old = auto?.optJSONObject("tweaks")
+        fun packages(list: org.json.JSONArray?) = (0 until (list?.length() ?: 0))
+            .mapNotNull { list?.optString(it) }.toSet()
+
+        (packages(state.optJSONArray("appfirewall")) - c.isolated).forEach { firewall.restore(it) }
+        (packages(old?.optJSONArray("boosted")) - c.boosted).forEach { firewall.removeBoost(it) }
+        firewall.isolateAll(c.isolated)
+        firewall.applyBoost(c.boosted)
+
+        val resumed = if (c.autoMode) daemonPreset(state) else null
+        adaptive.reset()
+        if (resumed != null) adaptive.resumePreset(resumed)
+        if (resumed == null) kernel.applyPreset(c.preset)
+        val previous = Ipv6Mode.fromId(old?.optString("ipv6Mode"))
+        if (previous != c.ipv6Mode) {
+            if (previous == Ipv6Mode.DISABLE) kernel.setIpv6Disabled(false, boot = false)
+            if (previous == Ipv6Mode.OPTIMIZE) kernel.setIpv6Optimize(false)
+        }
+        when (c.ipv6Mode) {
+            Ipv6Mode.DISABLE -> kernel.setIpv6Disabled(true, boot = previous == Ipv6Mode.DISABLE)
+            Ipv6Mode.OPTIMIZE -> kernel.setIpv6Optimize(true)
+            Ipv6Mode.SYSTEM -> Unit
+        }
+        for (toggle in Toggle.entries) {
+            if (c.isOn(toggle) || old?.optBoolean(toggle.key) == true) applyToggle(toggle, c.isOn(toggle))
+        }
+        if (c.tcpAlgo.isNotEmpty()) kernel.setTcp(c.tcpAlgo)
+        else if (!c.autoMode && (state.optBoolean("tcp") || auto?.optBoolean("saved") == true)) kernel.restoreTcpDefault()
+        dns.sync(c)
     }
     val config get() = store.config.value
 
@@ -133,24 +167,20 @@ class TweakEngine(
 
     suspend fun setToggle(toggle: Toggle, on: Boolean) {
         store.update { it.copy(toggles = it.toggles + (toggle to on)) }
-        lock.withLock {
-            when (toggle) {
-                Toggle.NET_STATE -> kernel.setNetworkStateDisabled(on)
-                Toggle.DATA_SAVER -> kernel.setDataSaver(on)
-                Toggle.NIC_OFFLOAD_OFF -> kernel.setNicOffloadOff(on)
-                Toggle.IRQ_AFFINITY -> kernel.setIrqAffinity(on)
-                Toggle.KSOFT_BOOST -> kernel.setKsoftBoost(on)
-                Toggle.WIFI_LOW_JITTER -> kernel.setWifiLowJitter(on)
-                Toggle.CONNTRACK -> kernel.setConntrack(on)
-                // shapeNow applies the shaper AND records the engine's shaping
-                // key. The old direct initTrafficControl call left the key
-                // unset, so the next adapt pass tore the fresh qdisc down and
-                // rebuilt it - a duplicate log line (and a dropped burst, on
-                // kernels where shaping works) every time the toggle was
-                // flipped on. It also picks the live profile's fq limits,
-                // which the raw call never knew about.
-                Toggle.TRAFFIC_CONTROL -> if (on) adaptive.shapeNow("default") else kernel.clearTrafficControl()
-            }
+        lock.withLock { applyToggle(toggle, on) }
+    }
+
+    private suspend fun applyToggle(toggle: Toggle, on: Boolean) {
+        when (toggle) {
+            Toggle.NET_STATE -> kernel.setNetworkStateDisabled(on)
+            Toggle.DATA_SAVER -> kernel.setDataSaver(on)
+            Toggle.NIC_OFFLOAD_OFF -> kernel.setNicOffloadOff(on)
+            Toggle.IRQ_AFFINITY -> kernel.setIrqAffinity(on)
+            Toggle.KSOFT_BOOST -> kernel.setKsoftBoost(on)
+            Toggle.WIFI_LOW_JITTER -> kernel.setWifiLowJitter(on)
+            Toggle.CONNTRACK -> kernel.setConntrack(on)
+            // shapeNow records the active profile so the next adaptive pass keeps the qdisc.
+            Toggle.TRAFFIC_CONTROL -> if (on) adaptive.shapeNow("default") else kernel.clearTrafficControl()
         }
     }
 
