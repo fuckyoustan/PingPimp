@@ -10,6 +10,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class DaemonProtocolTest {
+    @Test fun logFramePreservesEscapedLineBreaks() {
+        val response = Protocol.response("""RES 7 0 {"offset":0,"total":2,"next":2,"text":"x\n"}""")
+        assertEquals("x\n", response.body.getString("text"))
+    }
+
     @Test fun handshakeRequiresCompatibleProtocolAndCapabilities() {
         assertTrue(Protocol.hello("HELLO 3 1.0.0 {\"events\":true}").getBoolean("events"))
         for (bad in listOf("HELLO 2 v {}", "HELLO 4 v {}", "HELLO x v {}", "REQ 3 v {}", "HELLO 3 version")) {

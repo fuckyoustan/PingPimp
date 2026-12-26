@@ -122,10 +122,54 @@ class RemoteControllerTest {
         assertTrue(remote.status.value.active)
     }
 
-    private fun logLines() = store.log.exportText().lineSequence()
-        .filter { it.isNotEmpty() }.map { it.substringAfter("] ") }.toList()
+    private val legacyLog get() = java.io.File(context.filesDir, "pingpimp.log")
 
-    @Test fun unchangedIssuesAreLoggedOnceAcrossEventsWritesAndReconnects() = runBlocking {
+    @Test fun activityLogUsesPinnedPages() = runBlocking {
+        val offsets = mutableListOf<Int>()
+        val client = RemoteController(store) { verb, body, _ ->
+            assertEquals("log", verb)
+            val offset = body.getInt("offset")
+            offsets.add(offset)
+            if (offset == 0) {
+                assertFalse(body.has("total"))
+                JSONObject("""{"offset":0,"total":6,"next":4,"text":"🦀"}""")
+            } else {
+                assertEquals(6, body.getInt("total"))
+                JSONObject("""{"offset":4,"total":6,"next":6,"text":"x\n"}""")
+            }
+        }
+        assertEquals("🦀x\n", client.activityLog())
+        assertEquals(listOf(0, 4), offsets)
+    }
+
+    @Test fun activityLogRejectsInconsistentPages() = runBlocking {
+        for (bad in listOf(
+            """{"offset":1,"total":3,"next":3,"text":"yz"}""",
+            """{"offset":1,"total":2,"next":1,"text":""}""",
+            """{"offset":0,"total":2,"next":2,"text":"xy"}""",
+            """{"offset":1,"total":2,"next":2,"text":"é"}""",
+            """{"offset":1,"total":"2","next":2,"text":"y"}""",
+            """{"offset":1,"total":2,"next":2}""",
+        )) {
+            var calls = 0
+            val client = RemoteController(store) { _, _, _ ->
+                check(++calls <= 2)
+                if (calls == 1) JSONObject("""{"offset":0,"total":2,"next":1,"text":"x"}""") else JSONObject(bad)
+            }
+            assertTrue(runCatching { client.activityLog() }.exceptionOrNull() is DaemonException)
+            assertEquals(2, calls)
+        }
+    }
+
+    @Test fun activityLogFailsClosedWhenDaemonIsUnavailable() = runBlocking {
+        legacyLog.writeText("stale")
+        failure = "log"
+        assertTrue(runCatching { remote.activityLog() }.exceptionOrNull() is DaemonException)
+        assertEquals(listOf("log"), requests)
+        assertEquals("stale", legacyLog.readText())
+    }
+
+    @Test fun reconnectUpdatesStatusWithoutDuplicatingDaemonLogs() = runBlocking {
         state.put("active", true).put("skipped", JSONArray("""["ipv6","nic","tc","wifips"]"""))
         assertTrue(remote.refresh())
         remote.event(state.put("seq", 5).put("score", 70))
@@ -137,30 +181,21 @@ class RemoteControllerTest {
         remote.event(state.put("seq", 7).put("score", 84).put("logs", JSONArray().put("apply: OK")))
         assertEquals(84, remote.status.value.score)
         assertTrue(remote.status.value.skipped && remote.status.value.failed)
-        assertEquals(listOf(
-            """Skipped: ["ipv6","nic","tc","wifips"] | SKIP""",
-            """Failed: ["dns"] | FAILED""",
-            "apply: OK | INFO",
-        ), logLines())
+        assertFalse(legacyLog.exists())
     }
 
-    @Test fun changedAndRecurringIssuesAreLoggedIndependently() = runBlocking {
+    @Test fun changedAndRecurringIssuesUpdateStatus() = runBlocking {
         state.put("skipped", JSONArray().put("ipv6")).put("failed", JSONArray().put("dns"))
         assertTrue(remote.refresh())
         remote.event(state.put("seq", 5).put("skipped", JSONArray().put("nic")))
         remote.event(state.put("seq", 6).put("skipped", JSONArray()).put("failed", JSONArray()))
         assertFalse(remote.status.value.skipped || remote.status.value.failed)
         remote.event(state.put("seq", 7).put("skipped", JSONArray().put("nic")).put("failed", JSONArray().put("dns")))
-        assertEquals(listOf(
-            """Failed: ["dns"] | FAILED""",
-            """Skipped: ["ipv6"] | SKIP""",
-            """Skipped: ["nic"] | SKIP""",
-            """Failed: ["dns"] | FAILED""",
-            """Skipped: ["nic"] | SKIP""",
-        ), logLines())
+        assertTrue(remote.status.value.skipped && remote.status.value.failed)
+        assertFalse(legacyLog.exists())
     }
 
-    @Test fun failedRefreshRetriesLogOnceUntilRecovery() = runBlocking {
+    @Test fun failedRefreshRetriesWithoutLocalWrites() = runBlocking {
         failure = "status"
         repeat(3) { assertFalse(remote.refresh()) }
         assertTrue(remote.status.value.failed)
@@ -168,7 +203,8 @@ class RemoteControllerTest {
         assertTrue(remote.refresh())
         failure = "status"
         assertFalse(remote.refresh())
-        assertEquals(listOf("failed | FAILED", "failed | FAILED"), logLines())
+        assertTrue(remote.status.value.failed)
+        assertFalse(legacyLog.exists())
     }
 
     @Test fun partialResultIsNotAnEndlessPendingRequest() = runBlocking {

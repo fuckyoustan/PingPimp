@@ -28,7 +28,6 @@ import org.pingpimp.tweaks.BannerStore
 import org.pingpimp.tweaks.Ipv6CheckResult
 import org.pingpimp.tweaks.Ipv6Mode
 import org.pingpimp.tweaks.Language
-import org.pingpimp.tweaks.LogStatus
 import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
 import java.io.File
@@ -63,7 +62,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val remote = manager.remote
     private val daemon = manager.daemon
     private val store = manager.store
-    private val log = store.log
 
     val config = store.config
     val status = remote.status
@@ -309,21 +307,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * log is never lost to a picky MediaProvider.
      */
     suspend fun saveLog(context: Context): String? = withContext(Dispatchers.IO) {
-        val text = log.exportText()
+        val text = remote.activityLog()
         if (Build.VERSION.SDK_INT >= 29) {
             try {
-                downloadUri(context, "PingPimp.log")?.let {
+                downloadUri(context, "PingPimp.log", text)?.let {
                     return@withContext "${Environment.DIRECTORY_DOWNLOADS}/PingPimp.log"
                 }
                 // The canonical name may be wedged (owned by another app or a
                 // stale pending row): fall back to a fresh timestamped name.
                 val stamped = "PingPimp-${System.currentTimeMillis()}.log"
-                downloadUri(context, stamped)?.let {
+                downloadUri(context, stamped, text)?.let {
                     return@withContext "${Environment.DIRECTORY_DOWNLOADS}/$stamped"
                 }
                 null
-            } catch (e: Exception) {
-                log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+            } catch (_: Exception) {
                 null
             }
         } else {
@@ -332,8 +329,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val file = File(dir, "PingPimp.log")
                 file.writeText(text)
                 file.absolutePath
-            } catch (e: Exception) {
-                log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+            } catch (_: Exception) {
                 null
             }
         }
@@ -347,7 +343,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * refuses the write for any reason.
      */
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun downloadUri(context: Context, name: String): Uri? {
+    private fun downloadUri(context: Context, name: String, text: String): Uri? {
         val resolver = context.contentResolver
         // Replace our own earlier export; foreign files with the same name
         // are left alone and the system renames ours instead.
@@ -379,7 +375,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return@runCatching null
             val written = runCatching {
                 resolver.openOutputStream(uri)?.use { out ->
-                    out.write(log.exportText().toByteArray())
+                    out.write(text.toByteArray())
                     out.flush()
                 } != null
             }.getOrDefault(false)
@@ -396,9 +392,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Writes the export into a URI the system save dialog handed back. */
     suspend fun writeLogTo(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
         try {
-            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(log.exportText().toByteArray()) } != null
-        } catch (e: Exception) {
-            log.add("Save log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+            val text = remote.activityLog()
+            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } != null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
             false
         }
     }
@@ -414,12 +412,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Copies the export into the cache so it can be shared as a file attachment. */
     suspend fun prepareSharedLog(context: Context): File? = withContext(Dispatchers.IO) {
         try {
+            val text = remote.activityLog()
             val dir = File(context.cacheDir, "shared").apply { mkdirs() }
             val file = File(dir, "PingPimp.log")
-            file.writeText(log.exportText())
+            file.writeText(text)
             file
-        } catch (e: Exception) {
-            log.add("Share log failed: ${e.javaClass.simpleName}: ${e.message}", LogStatus.FAILED)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
             null
         }
     }

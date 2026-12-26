@@ -9,7 +9,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.pingpimp.tweaks.AppRule
-import org.pingpimp.tweaks.LogStatus
 import org.pingpimp.tweaks.SettingsStore
 
 data class RemoteStatus(
@@ -31,10 +30,6 @@ class RemoteController(
     private val state = MutableStateFlow(RemoteStatus())
     val status = state.asStateFlow()
     private var seq = -1L
-    private var recent = emptyList<String>()
-    private var lastFailed = emptySet<String>()
-    private var lastSkipped = emptySet<String>()
-    private var lastRefreshError: String? = null
 
     suspend fun disconnect() = lock.withLock { state.value = RemoteStatus() }
 
@@ -52,31 +47,19 @@ class RemoteController(
                 }
             }
             accept(snapshot)
-            lastRefreshError = null
             true
-        } catch (e: IOException) {
-            val message = e.message.orEmpty()
-            val repeated = lastRefreshError == message
-            lastRefreshError = message
-            failure(e, repeated)
-        }
+        } catch (_: IOException) { failure() }
     }
 
-    private fun failure(e: IOException, repeated: Boolean = false): Boolean {
+    private fun failure(): Boolean {
         state.value = state.value.copy(failed = true, pending = false)
-        if (!repeated) store.log.add(e.message.orEmpty(), LogStatus.FAILED)
         return false
     }
 
     suspend fun event(body: JSONObject) = lock.withLock {
         if (state.value.ready && body.optLong("seq", -1) > seq) {
-            try { accept(body) } catch (e: IOException) { failure(e) }
+            try { accept(body) } catch (_: IOException) { failure() }
         }
-    }
-
-    private fun JSONArray?.featureIds(): Set<String> {
-        if (this == null || length() == 0) return emptySet()
-        return (0 until length()).mapTo(linkedSetOf()) { optString(it) }
     }
 
     private fun accept(body: JSONObject) {
@@ -86,25 +69,38 @@ class RemoteController(
         store.accept(settings)
         val score = body.optString("score").toIntOrNull()
         val active = body.optBoolean("active")
-        val failed = body.optJSONArray("failed").featureIds()
-        val skipped = body.optJSONArray("skipped").featureIds()
-        val next = RemoteStatus(
+        val failed = (body.optJSONArray("failed")?.length() ?: 0) > 0
+        val skipped = (body.optJSONArray("skipped")?.length() ?: 0) > 0
+        state.value = RemoteStatus(
             ready = true, online = active && score != null, score = score ?: 0, active = active,
-            pending = active && failed.isEmpty() && skipped.isEmpty() &&
+            pending = active && !failed && !skipped &&
                 body.optLong("applied") != body.optLong("revision"),
-            failed = failed.isNotEmpty(), skipped = skipped.isNotEmpty(),
+            failed = failed, skipped = skipped,
             offerImport = !body.optBoolean("configured") && store.preferences().length() > 0,
         )
-        val logs = body.optJSONArray("logs") ?: JSONArray()
-        val lines = (0 until logs.length()).map { logs.optString(it) }
-        val overlap = (minOf(recent.size, lines.size) downTo 0).first { recent.takeLast(it) == lines.take(it) }
-        lines.drop(overlap).forEach { store.log.add(it, LogStatus.INFO) }
-        recent = lines
-        if (next.failed && failed != lastFailed) store.log.add("Failed: ${JSONArray(failed)}", LogStatus.FAILED)
-        if (next.skipped && skipped != lastSkipped) store.log.add("Skipped: ${JSONArray(skipped)}", LogStatus.SKIP)
-        lastFailed = failed
-        lastSkipped = skipped
-        state.value = next
+    }
+
+    suspend fun activityLog(): String = lock.withLock {
+        val output = StringBuilder()
+        var offset = 0
+        var total: Int? = null
+        fun invalid(): Nothing = throw DaemonException("Invalid activity log page")
+        do {
+            val request = JSONObject().put("offset", offset)
+            total?.let { request.put("total", it) }
+            val page = send("log", request, 10_000L)
+            val size = page.opt("total") as? Int ?: invalid()
+            val next = page.opt("next") as? Int ?: invalid()
+            val text = page.opt("text") as? String ?: invalid()
+            if (page.opt("offset") != offset || size !in 0..(132 * 1024) ||
+                (total != null && size != total) || next !in offset..size ||
+                (next == offset && next != size) || next - offset > 4096 ||
+                text.toByteArray().size != next - offset) invalid()
+            output.append(text)
+            total = size
+            offset = next
+        } while (offset != total)
+        output.toString()
     }
 
     private suspend fun write(verb: String, data: JSONObject = JSONObject()): Boolean {
@@ -114,7 +110,7 @@ class RemoteController(
             val deadline = if (verb == "restore" || verb == "uninstall") 125_000L else 60_000L
             accept(send(verb, data, deadline))
             true
-        } catch (e: IOException) { failure(e) }
+        } catch (_: IOException) { failure() }
     }
 
     suspend fun update(set: JSONObject) = lock.withLock { write("config", JSONObject().put("set", set)) }

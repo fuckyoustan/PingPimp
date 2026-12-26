@@ -244,7 +244,12 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                             icon = R.drawable.ic_save,
                             onClick = {
                                 scope.launch {
-                                    val path = vm.saveLog(context)
+                                    val path = try {
+                                        vm.saveLog(context)
+                                    } catch (_: java.io.IOException) {
+                                        Toast.makeText(context, R.string.log_save_failed, Toast.LENGTH_LONG).show()
+                                        return@launch
+                                    }
                                     if (path != null) {
                                         Toast.makeText(
                                             context,

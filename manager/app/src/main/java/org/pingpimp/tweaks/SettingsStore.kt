@@ -13,7 +13,6 @@ import org.json.JSONObject
 class SettingsStore(context: Context) {
     private val sp = context.applicationContext.getSharedPreferences("pingpimp", Context.MODE_PRIVATE)
     private val dir = File(context.applicationContext.filesDir, "system_backup")
-    val log = TweakLog(File(context.applicationContext.filesDir, "pingpimp.log"))
     private val current = MutableStateFlow(TweakConfig(
         theme = runCatching { ThemeMode.valueOf(sp.getString("theme", "SYSTEM").orEmpty()) }.getOrDefault(ThemeMode.SYSTEM),
         dynamicColor = sp.getBoolean("dynamic_color", true),
