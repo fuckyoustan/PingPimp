@@ -1,3 +1,4 @@
+use super::log::{ActivityLog, ActivityStatus};
 use super::*;
 use Value::*;
 
@@ -10,6 +11,7 @@ pub struct State<'a> {
     pub failed: Vec<String>,
     pub skipped: Vec<String>,
     pub logs: Vec<String>,
+    pub activity: ActivityLog,
     pub applied: u64,
     pub remove: bool,
     pub sequence: u64,
@@ -25,6 +27,7 @@ impl<'a> State<'a> {
             failed: vec![],
             skipped: vec![],
             logs: vec![],
+            activity: ActivityLog::new(path),
             applied: 0,
             remove: false,
             sequence: 0,
@@ -134,6 +137,31 @@ pub fn diagnostic(line: &str, run: impl FnOnce(&str, &[&str]) -> ResultLine) -> 
     format!("RES {id} {code} {{\"output\":{body}}}")
 }
 
+fn log_page(id: u64, mut data: Object, activity: &ActivityLog) -> String {
+    let bad = || format!("RES {id} 64 {{}}");
+    let Some(Number(offset)) = data.remove("offset") else {
+        return bad();
+    };
+    let total = match data.remove("total") {
+        None => None,
+        Some(Number(n)) => Some(n as usize),
+        _ => return bad(),
+    };
+    if !data.is_empty() {
+        return bad();
+    }
+    let Ok(p) = activity.page(offset as usize, total) else {
+        return bad();
+    };
+    format!(
+        "RES {id} 0 {{\"offset\":{},\"total\":{},\"next\":{},\"text\":{}}}",
+        p.offset,
+        p.total,
+        p.next,
+        quote(&p.text)
+    )
+}
+
 pub fn dispatch(line: &str, s: &mut State) -> String {
     let Some((id, verb, mut data)) = request(line) else {
         let id = line
@@ -143,6 +171,9 @@ pub fn dispatch(line: &str, s: &mut State) -> String {
         return format!("RES {id} 64 {{}}");
     };
     let bad = || format!("RES {id} 64 {{}}");
+    if verb == "log" {
+        return log_page(id, data, &s.activity);
+    }
     let mut next = s.cfg.clone();
     let result = match (verb, data.len()) {
         ("ping", 0) => return ping(id),
@@ -187,6 +218,12 @@ pub fn dispatch(line: &str, s: &mut State) -> String {
     };
     s.sequence += 1;
     let exit = result.is_err() as i32;
+    let status = if result.is_err() {
+        ActivityStatus::Failed
+    } else {
+        ActivityStatus::Success
+    };
+    let _ = s.activity.append(verb, status);
     s.log(format!(
         "{verb}: {}",
         if exit == 0 { "OK" } else { "failed" }

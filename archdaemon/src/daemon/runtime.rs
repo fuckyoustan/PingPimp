@@ -1,3 +1,4 @@
+use super::log::ActivityStatus;
 use super::*;
 #[cfg(all(test, windows))]
 use std::net::TcpStream as UnixStream;
@@ -142,6 +143,15 @@ fn tick(
     let actions = s.policy.step(now, &s.cfg, &s.metrics);
     if !actions.is_empty() {
         let report = reconcile(s.path, &actions);
+        for (ids, status) in [
+            (&report.applied, ActivityStatus::Success),
+            (&report.failed, ActivityStatus::Failed),
+            (&report.skipped, ActivityStatus::Skip),
+        ] {
+            for id in ids {
+                let _ = s.activity.append(id, status);
+            }
+        }
         s.policy.ack(&actions, &report.failed);
         for list in [&mut s.failed, &mut s.skipped] {
             list.retain(|id| !actions.iter().any(|a| a.id == id));
@@ -184,6 +194,7 @@ fn serve(args: &[&str]) -> io::Result<()> {
     }
     let boot = fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap_or_default();
     let mut s = protocol::State::open(&path, load_settings(&path, boot.trim())?);
+    let _ = s.activity.append("PingPimp daemon", ActivityStatus::Info);
     let (tx, rx) = mpsc::sync_channel(1);
     let status = Arc::new(Mutex::new(s.status()));
     let cache = status.clone();
@@ -354,7 +365,10 @@ mod tests {
             cfg.patch(&Parser(r#"{"tc":true}"#).object().unwrap())
                 .unwrap();
             cfg.running = true;
-            let mut state = protocol::State::open(Path::new("unused"), cfg);
+            let dir = std::env::temp_dir().join(format!("tick-{mode}-{}", std::process::id()));
+            fs::create_dir_all(&dir).unwrap();
+            let path = dir.join("config.json");
+            let mut state = protocol::State::open(&path, cfg);
             let clock = std::cell::Cell::new(0);
             let mut samples = vec![];
             let result = drive(
@@ -397,6 +411,9 @@ mod tests {
             assert!(result.is_err());
             assert_eq!(samples, [0, 60000, 120000], "{mode}");
             assert_eq!(state.applied, state.cfg.revision);
+            let text = fs::read_to_string(dir.join("pingpimp.log")).unwrap();
+            assert!(text.contains("tc | SKIP\n"));
+            fs::remove_dir_all(dir).unwrap();
             if let Some(peer) = peer {
                 app.write_all(b"tus {}\n").unwrap();
                 assert!(frame(&mut reader).unwrap().contains("\"seq\":3"));

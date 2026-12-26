@@ -3,6 +3,8 @@ use archconfig::{presets, quote, Activation, Object, Parser, Settings, Value};
 mod apply;
 #[path = "daemon/backup.rs"]
 mod backup;
+#[path = "daemon/log.rs"]
+mod log;
 #[path = "daemon/observe.rs"]
 mod observe;
 #[path = "daemon/policy.rs"]
@@ -1203,7 +1205,9 @@ mod tests {
     #[test]
     fn remote_is_feature_only_and_paused_reconnect() {
         use protocol::*;
-        let path = std::env::temp_dir().join(format!("v3-{}.json", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("v3-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.json");
         let _ = fs::remove_file(&path);
         let mut s = State::open(&path, load_settings(&path, "one").unwrap());
         let original = s.cfg.encode();
@@ -1236,8 +1240,8 @@ mod tests {
         assert!(load_settings(&path, "one").unwrap().running);
         assert!(dispatch("REQ 8 restore {}", &mut s).starts_with("RES 8 0 "));
         assert!(!load_settings(&path, "two").unwrap().running);
-        fs::remove_file(&path).unwrap();
-        fs::remove_file(path.with_extension("undo")).unwrap();
+        assert!(fs::read_to_string(dir.join("pingpimp.log")).unwrap().contains("apply | SUCCESS\n"));
+        fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn identity_requires_uid_and_hash() {
