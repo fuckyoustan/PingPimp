@@ -136,12 +136,50 @@ pub(crate) fn identity(uid: u32, packages: &str, pin: &str, hash: &str) -> bool 
 }
 
 pub(crate) fn execute(program: &Path, args: &[&str]) -> ResultLine {
+    if let ["ipv6", mode, "live"] = args {
+        return supervised_ipv6(
+            mode,
+            |a, t| crate::util::run_bounded(program, a, t),
+            crate::ipv6::reattach_live,
+        );
+    }
     let seconds = match args.first().copied() {
         Some("ipv6") => 90,
         Some("health" | "ipv6check" | "mtu-search" | "uninstall") => 30,
         _ => 10,
     };
     crate::util::run_bounded(program, args, seconds)
+}
+
+// The APN worker can time out. Only its supervisor may start the airplane cycle.
+fn supervised_ipv6(
+    mode: &str,
+    run: impl FnOnce(&[&str], u64) -> ResultLine,
+    cycle: impl FnOnce() -> (usize, usize),
+) -> ResultLine {
+    let result = run(&["ipv6", mode, "live", "--defer-reattach"], 90);
+    let Some(summary) = result.1.strip_prefix("REATTACH\n") else {
+        return result;
+    };
+    if result.0 != 0 {
+        return result;
+    }
+    let Some(total) = ipv6_completed_count(summary) else {
+        return (1, result.1);
+    };
+    let (missed, cycles) = cycle();
+    if cycles == 0 {
+        return (0, format!("CYCLE_SKIPPED\n{summary}"));
+    }
+    let status = if missed == 0 {
+        ""
+    } else {
+        "MISS AIRPLANE_RESTORE\n"
+    };
+    (
+        i32::from(missed > 0),
+        format!("{status}RESULT {missed} {}", total.saturating_add(cycles)),
+    )
 }
 
 fn firewall(action: &str, kind: &str, uid: &str) -> ResultLine {
@@ -610,19 +648,25 @@ fn tracked_with(
     result
 }
 
+fn ipv6_completed_count(summary: &str) -> Option<usize> {
+    let mut fields = summary.split_whitespace();
+    if fields.next()? != "RESULT" || fields.next()? != "0" {
+        return None;
+    }
+    let count = fields.next()?.parse().ok()?;
+    (count >= 3 && fields.next().is_none()).then_some(count)
+}
+
 fn restored(verb: &str, result: &ResultLine) -> bool {
     if result.0 != 0 {
         return false;
     }
     if verb == "ipv6" {
-        let mut fields = result.1.split_whitespace();
-        return fields.next() == Some("RESULT")
-            && fields.next() == Some("0")
-            && fields
-                .next()
-                .and_then(|v| v.parse::<usize>().ok())
-                .is_some_and(|n| n >= 3)
-            && fields.next().is_none();
+        let summary = result
+            .1
+            .strip_prefix("CYCLE_SKIPPED\n")
+            .unwrap_or(&result.1);
+        return ipv6_completed_count(summary).is_some();
     }
     if verb == "tclear" {
         let mut fields = result.1.split_whitespace();
@@ -783,6 +827,76 @@ mod tests {
         fs::write(&path, "{damaged").unwrap();
         recover_journal(&path).unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "{damaged");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn live_ipv6_deadline_cannot_interrupt_airplane_restore() {
+        let elapsed = std::cell::Cell::new(0);
+        let iw =
+            crate::tweaks::probe_iw(Some((0, "Interface wlan0\n type managed".into())), vec![]);
+        let mut calls = vec![];
+        let result = supervised_ipv6(
+            "off",
+            |args, seconds| {
+                assert_eq!(args, ["ipv6", "off", "live", "--defer-reattach"]);
+                assert_eq!(seconds, 90);
+                elapsed.set(89999);
+                (0, "REATTACH\nRESULT 0 5".into())
+            },
+            || {
+                crate::ipv6::reattach(
+                    0,
+                    iw.as_ref(),
+                    |mode| {
+                        calls.push((mode, elapsed.get()));
+                        0
+                    },
+                    |d| elapsed.set(elapsed.get() + d.as_millis()),
+                )
+            },
+        );
+        assert_eq!(calls, [("enable", 89999), ("disable", 90999)]);
+        assert!(restored("ipv6", &result));
+        for exit in [124, 1] {
+            let failed = supervised_ipv6(
+                "on",
+                |_, _| (exit, "REATTACH\nRESULT 0 5".into()),
+                || panic!(),
+            );
+            assert!(!restored("ipv6", &failed));
+        }
+    }
+
+    #[test]
+    fn skipped_airplane_cycle_completes_apply_and_undo() {
+        let dir = crate::util::tests::scratch("skipped-cycle");
+        let path = dir.join("config.json");
+        assert!(crate::util::write_backup(
+            dir.join("apn_backup").to_str().unwrap(),
+            "Row: 0 _id=11, protocol=IPV4V6, roaming_protocol=IP"
+        ));
+        let reply = || supervised_ipv6("off", |_, _| (0, "REATTACH\nRESULT 0 4".into()), || (0, 0));
+        assert_eq!(reply().1, "CYCLE_SKIPPED\nRESULT 0 4");
+        tracked_with(&path, "ipv6", &["off", "live"], |_, _| reply());
+        assert_eq!(apply::ipv6_scope(&path).unwrap(), "boot");
+        undo_with(
+            &path,
+            |_| true,
+            |verb, args| {
+                assert_eq!((verb, args), ("ipv6", &["on", "live"][..]));
+                reply()
+            },
+        )
+        .unwrap();
+        assert!(!originals(&path).unwrap().contains_key("ipv6"));
+        for out in [
+            "CYCLE_SKIPPED\nRESULT 1 4",
+            "CYCLE_SKIPPED\nAPACTIVE\nRESULT 0 4",
+            "MISS AIRPLANE_RESTORE\nRESULT 0 4",
+        ] {
+            assert!(!restored("ipv6", &(0, out.into())));
+        }
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1240,7 +1354,9 @@ mod tests {
         assert!(load_settings(&path, "one").unwrap().running);
         assert!(dispatch("REQ 8 restore {}", &mut s).starts_with("RES 8 0 "));
         assert!(!load_settings(&path, "two").unwrap().running);
-        assert!(fs::read_to_string(dir.join("pingpimp.log")).unwrap().contains("apply | SUCCESS\n"));
+        assert!(fs::read_to_string(dir.join("pingpimp.log"))
+            .unwrap()
+            .contains("apply | SUCCESS\n"));
         fs::remove_dir_all(dir).unwrap();
     }
     #[test]

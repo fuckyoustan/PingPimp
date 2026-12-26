@@ -212,6 +212,23 @@ fn serve(args: &[&str]) -> io::Result<()> {
     )
 }
 
+fn finish_uninstall(
+    state: &mut protocol::State,
+    marker: &Path,
+    uninstall: impl FnOnce() -> ResultLine,
+) -> io::Result<bool> {
+    let marked = fs::write(marker, b"").is_ok();
+    state.remove = marked && {
+        let (exit, out) = uninstall();
+        exit == 0 && out.lines().any(|line| line.trim() == "Success")
+    };
+    state.record_outcome("uninstall", state.remove);
+    if marked && !state.remove {
+        fs::remove_file(marker)?;
+    }
+    Ok(state.remove)
+}
+
 fn drive(
     s: &mut protocol::State,
     status: &Snapshot,
@@ -255,15 +272,12 @@ fn drive(
                 let mut response = protocol::dispatch(&line, s);
                 if s.remove {
                     let marker = Path::new(MODULE).join("remove");
-                    if fs::write(&marker, b"").is_ok() {
-                        let (exit, out) = observe::system("pm", &["uninstall", "org.pingpimp"]);
-                        if exit == 0 && out.contains("Success") {
-                            let _ = reply.send(response);
-                            return Ok(());
-                        }
-                        fs::remove_file(marker)?;
+                    if finish_uninstall(s, &marker, || {
+                        observe::system("pm", &["uninstall", "org.pingpimp"])
+                    })? {
+                        let _ = reply.send(response);
+                        return Ok(());
                     }
-                    s.remove = false;
                     response = format!("RES {} 1 {{}}", protocol::request(&line).unwrap().0);
                 }
                 let json = s.status();
@@ -334,6 +348,53 @@ mod tests {
         );
         drop(reader);
         peer.join().unwrap().unwrap_err();
+    }
+
+    #[test]
+    fn uninstall_logs_only_the_final_outcome() {
+        for case in ["no-marker", "pm-error", "success"] {
+            let dir = crate::util::tests::scratch(case);
+            let path = dir.join("config.json");
+            let cfg = Settings::from_legacy(&Object::new()).unwrap();
+            let mut state = protocol::State::open(&path, cfg);
+            protocol::dispatch("REQ 7 uninstall {}", &mut state);
+            assert!(state.remove);
+            assert!(state.activity.page(0, None).unwrap().text.is_empty());
+            assert!(state.logs.is_empty());
+            let marker = dir.join(if case == "no-marker" {
+                "missing/remove"
+            } else {
+                "remove"
+            });
+            let removed = finish_uninstall(&mut state, &marker, || {
+                assert!(marker.exists());
+                match case {
+                    "success" => (0, "Success".into()),
+                    "pm-error" => (1, "Failure".into()),
+                    _ => panic!(),
+                }
+            })
+            .unwrap();
+            assert_eq!(removed, case == "success");
+            assert_eq!(marker.exists(), removed);
+            assert_eq!(state.remove, removed);
+            let log = state.activity.page(0, None).unwrap().text;
+            assert_eq!(log.lines().count(), 1);
+            assert!(log.ends_with(if removed {
+                "uninstall | SUCCESS\n"
+            } else {
+                "uninstall | FAILED\n"
+            }));
+            assert_eq!(
+                state.logs,
+                [if removed {
+                    "uninstall: OK"
+                } else {
+                    "uninstall: failed"
+                }]
+            );
+            fs::remove_dir_all(dir).unwrap();
+        }
     }
 
     #[test]

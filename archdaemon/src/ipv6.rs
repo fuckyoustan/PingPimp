@@ -28,7 +28,10 @@ pub(crate) fn ipv6_with_probe(args: &[&str], probe: Option<&crate::tweaks::IwIfa
     let scope = args.get(1).copied().unwrap_or("live");
     let disable = mode != "on";
 
-    let Some(iw) = probe else { println!("APUNKNOWN"); return 1; };
+    let Some(iw) = probe else {
+        println!("APUNKNOWN");
+        return 1;
+    };
     if !iw.aps.is_empty() {
         println!("APACTIVE");
         return 1;
@@ -66,37 +69,70 @@ pub(crate) fn ipv6_with_probe(args: &[&str], probe: Option<&crate::tweaks::IwIfa
     };
     failed += apn_failed;
     total += apn_total;
-    if iw.has_iw && failed == 0 {
-        let (missed, cycles) = reattach(failed, iw_interfaces().as_ref(), |mode| {
-            crate::util::run_bounded(std::path::Path::new("/system/bin/cmd"),
-                &["connectivity", "airplane-mode", mode], 3).0 == 0
-        }, std::thread::sleep);
-        failed += missed;
-        total += cycles;
+    if confirmed_no_ap(iw) && failed == 0 {
+        if args.get(2) == Some(&"--defer-reattach") {
+            println!("REATTACH");
+        } else {
+            let (missed, cycles) = reattach_live();
+            failed += missed;
+            total += cycles;
+        }
     }
     println!("RESULT {failed} {total}");
     i32::from(failed > 0)
 }
 
-fn reattach(
+fn confirmed_no_ap(iw: &crate::tweaks::IwIfaces) -> bool {
+    iw.has_iw
+        && iw.aps.is_empty()
+        && !iw.pairs.is_empty()
+        && iw.pairs.iter().all(|(_, kind)| {
+            matches!(
+                kind.as_str(),
+                "managed" | "P2P-client" | "P2P-device" | "monitor" | "IBSS" | "mesh point"
+            )
+        })
+}
+
+pub(crate) fn reattach_live() -> (usize, usize) {
+    reattach(
+        0,
+        iw_interfaces().as_ref(),
+        |mode| {
+            crate::util::run_bounded(
+                std::path::Path::new("/system/bin/cmd"),
+                &["connectivity", "airplane-mode", mode],
+                3,
+            )
+            .0
+        },
+        std::thread::sleep,
+    )
+}
+
+pub(crate) fn reattach(
     failed: usize,
     probe: Option<&crate::tweaks::IwIfaces>,
-    mut switch: impl FnMut(&'static str) -> bool,
+    mut switch: impl FnMut(&'static str) -> i32,
     pause: impl FnOnce(std::time::Duration),
 ) -> (usize, usize) {
-    if failed != 0 || !probe.is_some_and(|iw| iw.has_iw && iw.aps.is_empty()) {
+    if failed != 0 || !probe.is_some_and(confirmed_no_ap) {
         return (0, 0);
     }
-    if !switch("enable") {
+    let enabled = switch("enable");
+    if enabled != 0 && enabled != 124 {
         println!("CYCLE_SKIPPED");
         return (0, 0);
     }
-    pause(std::time::Duration::from_secs(1));
-    if !switch("disable") {
+    // A timed-out command may already have changed the radio state.
+    if enabled == 0 {
+        pause(std::time::Duration::from_secs(1));
+    }
+    if switch("disable") != 0 {
         println!("MISS AIRPLANE_RESTORE");
         return (1, 1);
     }
-    (0, 1)
+    (0, usize::from(enabled == 0))
 }
 
 fn query_apns() -> Option<(i32, String)> {
@@ -693,15 +729,24 @@ mod tests {
 
     #[test]
     fn ipv6_known_no_ap_reattaches_after_success() {
-        let iw = crate::tweaks::probe_iw(Some((0, "Interface wlan0\n type managed".into())), vec![]);
+        let iw =
+            crate::tweaks::probe_iw(Some((0, "Interface wlan0\n type managed".into())), vec![]);
         let calls = std::cell::RefCell::new(Vec::new());
-        assert_eq!(reattach(0, iw.as_ref(), |mode| {
-            calls.borrow_mut().push(mode);
-            true
-        }, |duration| {
-            assert_eq!(duration, std::time::Duration::from_secs(1));
-            calls.borrow_mut().push("pause");
-        }), (0, 1));
+        assert_eq!(
+            reattach(
+                0,
+                iw.as_ref(),
+                |mode| {
+                    calls.borrow_mut().push(mode);
+                    0
+                },
+                |duration| {
+                    assert_eq!(duration, std::time::Duration::from_secs(1));
+                    calls.borrow_mut().push("pause");
+                }
+            ),
+            (0, 1)
+        );
         assert_eq!(calls.into_inner(), ["enable", "pause", "disable"]);
         assert_eq!(reattach(1, iw.as_ref(), |_| panic!(), |_| panic!()), (0, 0));
     }
@@ -718,9 +763,52 @@ mod tests {
     }
 
     #[test]
+    fn incomplete_iw_success_never_authorizes_reattach() {
+        for text in [
+            "",
+            "Interface ap0",
+            "Interface ap0\nInterface wlan0\n type managed",
+            "Interface wlan0\n type managed\nInterface ap0\n type",
+            "Interface wlan0\n type unknown",
+        ] {
+            let iw = crate::tweaks::probe_iw(Some((0, text.into())), vec![]);
+            assert_eq!(
+                reattach(0, iw.as_ref(), |_| panic!("{text:?}"), |_| panic!()),
+                (0, 0)
+            );
+        }
+    }
+
+    #[test]
+    fn timed_out_enable_still_attempts_disable() {
+        let iw =
+            crate::tweaks::probe_iw(Some((0, "Interface wlan0\n type managed".into())), vec![]);
+        let mut calls = vec![];
+        let result = reattach(
+            0,
+            iw.as_ref(),
+            |mode| {
+                calls.push(mode);
+                if mode == "enable" {
+                    124
+                } else {
+                    0
+                }
+            },
+            |_| panic!(),
+        );
+        assert_eq!(calls, ["enable", "disable"]);
+        assert_eq!(result, (0, 0));
+    }
+
+    #[test]
     fn airplane_restore_failure_is_reported() {
-        let iw = crate::tweaks::probe_iw(Some((0, String::new())), vec![]);
-        assert_eq!(reattach(0, iw.as_ref(), |mode| mode == "enable", |_| {}), (1, 1));
+        let iw =
+            crate::tweaks::probe_iw(Some((0, "Interface wlan0\n type managed".into())), vec![]);
+        assert_eq!(
+            reattach(0, iw.as_ref(), |mode| i32::from(mode != "enable"), |_| {}),
+            (1, 1)
+        );
     }
 
     #[test]

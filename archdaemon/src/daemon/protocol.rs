@@ -42,6 +42,15 @@ impl<'a> State<'a> {
         }
         self.logs.push(msg.chars().take(180).collect());
     }
+    pub(super) fn record_outcome(&mut self, verb: &str, success: bool) {
+        let (status, label) = if success {
+            (ActivityStatus::Success, "OK")
+        } else {
+            (ActivityStatus::Failed, "failed")
+        };
+        let _ = self.activity.append(verb, status);
+        self.log(format!("{verb}: {label}"));
+    }
     pub fn status(&self) -> String {
         let s = &self.cfg;
         let o = &self.metrics;
@@ -218,15 +227,8 @@ pub fn dispatch(line: &str, s: &mut State) -> String {
     };
     s.sequence += 1;
     let exit = result.is_err() as i32;
-    let status = if result.is_err() {
-        ActivityStatus::Failed
-    } else {
-        ActivityStatus::Success
-    };
-    let _ = s.activity.append(verb, status);
-    s.log(format!(
-        "{verb}: {}",
-        if exit == 0 { "OK" } else { "failed" }
-    ));
+    if !s.remove {
+        s.record_outcome(verb, result.is_ok());
+    }
     format!("RES {id} {exit} {}", s.status())
 }

@@ -62,7 +62,7 @@ pub(crate) fn probe_iw(result: Option<(i32, String)>, names: Vec<String>) -> Opt
             });
         }
     };
-    let pairs = parse_iw_pairs(&out);
+    let pairs = parse_iw_pairs(&out)?;
     let aps = pairs
         .iter()
         .filter(|(_, t)| t == "AP" || t == "AP_VLAN" || t == "P2P-GO")
@@ -76,20 +76,27 @@ pub(crate) fn probe_iw(result: Option<(i32, String)>, names: Vec<String>) -> Opt
 }
 
 /// "Interface <name>" followed by "type <t>" lines, tab-indented.
-pub fn parse_iw_pairs(text: &str) -> Vec<(String, String)> {
+fn parse_iw_pairs(text: &str) -> Option<Vec<(String, String)>> {
     let mut out = Vec::new();
     let mut current: Option<String> = None;
     for line in text.lines() {
         let l = line.trim();
-        if let Some(rest) = l.strip_prefix("Interface ") {
-            current = Some(rest.trim().to_string());
+        if l == "Interface" || l.starts_with("Interface ") {
+            if current.is_some() {
+                return None;
+            }
+            current = Some(l.strip_prefix("Interface ")?.trim().to_string());
+        } else if l.starts_with("phy#") || l.starts_with("Unnamed/non-netdev") {
+            if current.is_some() {
+                return None;
+            }
         } else if let Some(rest) = l.strip_prefix("type ") {
-            if let Some(n) = &current {
-                out.push((n.clone(), rest.trim().to_string()));
+            if let Some(n) = current.take() {
+                out.push((n, rest.trim().to_string()));
             }
         }
     }
-    out
+    current.is_none().then_some(out)
 }
 
 /// First "type <t>" line of `iw dev <if> info` output.
@@ -1097,7 +1104,7 @@ mod tests {
     #[test]
     fn iw_pairs() {
         let text = "phy#0\n\tInterface wlan0\n\t\tifindex 2\n\t\twdev 0x1\n\t\ttype managed\n\t\tchannel 1 (2412 MHz)\n\tInterface ap0\n\t\tifindex 6\n\t\ttype AP\n";
-        let pairs = parse_iw_pairs(text);
+        let pairs = parse_iw_pairs(text).unwrap();
         assert_eq!(pairs.len(), 2);
         assert_eq!(pairs[0], ("wlan0".into(), "managed".into()));
         assert_eq!(pairs[1], ("ap0".into(), "AP".into()));
