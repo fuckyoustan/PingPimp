@@ -7,7 +7,7 @@
 //!  - an IPv6-only carrier refuses the change (forcing IPv4 there would
 //!    switch mobile data off completely);
 //!  - lo keeps ::1 (loopback IPv6 stays functional);
-//!  - defer live changes while tethering. APN changes take effect on reconnect.
+//!  - defer live changes while tethering and recheck the hotspot before reattaching.
 
 use crate::tweaks::iw_interfaces;
 use crate::util::{read_backup, run_capture, run_quiet, write_backup, write_sys};
@@ -66,8 +66,37 @@ pub(crate) fn ipv6_with_probe(args: &[&str], probe: Option<&crate::tweaks::IwIfa
     };
     failed += apn_failed;
     total += apn_total;
+    if iw.has_iw && failed == 0 {
+        let (missed, cycles) = reattach(failed, iw_interfaces().as_ref(), |mode| {
+            crate::util::run_bounded(std::path::Path::new("/system/bin/cmd"),
+                &["connectivity", "airplane-mode", mode], 3).0 == 0
+        }, std::thread::sleep);
+        failed += missed;
+        total += cycles;
+    }
     println!("RESULT {failed} {total}");
     i32::from(failed > 0)
+}
+
+fn reattach(
+    failed: usize,
+    probe: Option<&crate::tweaks::IwIfaces>,
+    mut switch: impl FnMut(&'static str) -> bool,
+    pause: impl FnOnce(std::time::Duration),
+) -> (usize, usize) {
+    if failed != 0 || !probe.is_some_and(|iw| iw.has_iw && iw.aps.is_empty()) {
+        return (0, 0);
+    }
+    if !switch("enable") {
+        println!("CYCLE_SKIPPED");
+        return (0, 0);
+    }
+    pause(std::time::Duration::from_secs(1));
+    if !switch("disable") {
+        println!("MISS AIRPLANE_RESTORE");
+        return (1, 1);
+    }
+    (0, 1)
 }
 
 fn query_apns() -> Option<(i32, String)> {
@@ -660,6 +689,38 @@ mod tests {
         );
         assert!(!called);
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn ipv6_known_no_ap_reattaches_after_success() {
+        let iw = crate::tweaks::probe_iw(Some((0, "Interface wlan0\n type managed".into())), vec![]);
+        let calls = std::cell::RefCell::new(Vec::new());
+        assert_eq!(reattach(0, iw.as_ref(), |mode| {
+            calls.borrow_mut().push(mode);
+            true
+        }, |duration| {
+            assert_eq!(duration, std::time::Duration::from_secs(1));
+            calls.borrow_mut().push("pause");
+        }), (0, 1));
+        assert_eq!(calls.into_inner(), ["enable", "pause", "disable"]);
+        assert_eq!(reattach(1, iw.as_ref(), |_| panic!(), |_| panic!()), (0, 0));
+    }
+
+    #[test]
+    fn ipv6_active_or_unknown_ap_never_cycles() {
+        for iw in [
+            crate::tweaks::probe_iw(Some((0, "Interface wlan0\n type AP".into())), vec![]),
+            crate::tweaks::probe_iw(None, vec!["wlan0".into()]),
+            crate::tweaks::probe_iw(Some((1, String::new())), vec![]),
+        ] {
+            assert_eq!(reattach(0, iw.as_ref(), |_| panic!(), |_| panic!()), (0, 0));
+        }
+    }
+
+    #[test]
+    fn airplane_restore_failure_is_reported() {
+        let iw = crate::tweaks::probe_iw(Some((0, String::new())), vec![]);
+        assert_eq!(reattach(0, iw.as_ref(), |mode| mode == "enable", |_| {}), (1, 1));
     }
 
     #[test]
