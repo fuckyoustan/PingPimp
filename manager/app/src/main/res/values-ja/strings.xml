@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">ネットワーク統合</string>
+    <string name="notif_title">ネットワークを統合中</string>
+    <string name="notif_waiting">ネットワークを待機中…</string>
+    <string name="notif_paused_title">統合は一時停止中</string>
+    <string name="notif_paused">ネットワーク1つで十分です。2つ目の準備ができたら統合を再開します。</string>
+    <string name="stop">停止</string>
+    <string name="tweak_channel">チューニング</string>
+    <string name="tweak_title">PingPimpがネットワークを調整中</string>
+    <string name="notif_auto_preset">スマートオート: %1$s</string>
+    <string name="nav_home">ホーム</string>
+    <string name="nav_tweaks">チューニング</string>
+    <string name="nav_merge">統合</string>
+    <string name="nav_apps">アプリ</string>
+    <string name="nav_settings">設定</string>
+    <string name="home_status">ステータス</string>
+    <string name="home_stat_score">スコア</string>
+    <string name="home_stat_rtt">RTT</string>
+    <string name="home_stat_loss">ロス</string>
+    <string name="home_stat_unit_ms">%1$d ms</string>
+    <string name="home_stat_loss_value">%1$d%%</string>
+    <string name="home_root_checking">root権限を確認中…</string>
+    <string name="home_merge">Wi-Fi + モバイルデータ</string>
+    <string name="home_offline">オフライン</string>
+    <string name="home_link">リンク</string>
+    <string name="home_score">スコア %1$d · RTT %2$d ms · ロス %3$d%%</string>
+    <string name="home_profile">キュープロファイル</string>
+    <string name="home_auto">Smart Autoのアクティビティ</string>
+    <string name="profile_weak">弱いネットワーク</string>
+    <string name="profile_low">低遅延</string>
+    <string name="merge_off">オフ</string>
+    <string name="merge_starting">起動中</string>
+    <string name="merge_on">オン</string>
+    <string name="merge_paused">一時停止</string>
+    <string name="tweaks_preset">ネットワークプリセット</string>
+    <string name="tweaks_preset_desc">ゲーム、ストリーミング、ダウンロード用のプロファイルを選択します。</string>
+    <string name="tweaks_auto">Smart Auto</string>
+    <string name="tweaks_auto_desc">フォアグラウンドのアプリを検出し、合うチューニングセットを選択します。</string>
+    <string name="tweaks_toggles">チューニング</string>
+    <string name="tweaks_tcp">TCP輻輳制御</string>
+    <string name="tweaks_tcp_desc">アクティブな接続に使う輻輳制御アルゴリズムです。</string>
+    <string name="tcp_kernel_default">カーネルのデフォルト</string>
+    <string name="tweaks_dns">プライベートDNS</string>
+    <string name="dns_default">システムのデフォルト</string>
+    <string name="dns_manual">DNSホスト</string>
+    <string name="dns_wifi">Wi-Fi DNS</string>
+    <string name="dns_mobile">モバイルDNS</string>
+    <string name="dns_search">プロバイダーを検索</string>
+    <string name="dns_custom">カスタムホスト</string>
+    <string name="preset_default">デフォルト</string>
+    <string name="preset_game">ゲーム</string>
+    <string name="preset_download">ダウンロード</string>
+    <string name="preset_streaming">ストリーミング</string>
+    <string name="preset_social">SNS</string>
+    <string name="preset_browsing">ブラウジング</string>
+    <string name="preset_outdoor">屋外</string>
+    <string name="t_net_state">ネットワーク状態を無効化</string>
+    <string name="d_net_state">Wi-Fi常時スキャンと詳細ログをオフにします。</string>
+    <string name="t_saver">データセーバー</string>
+    <string name="d_saver">バックグラウンドデータを制限。Android 13+では受信全体を約8 Mbit/sに制限します。</string>
+    <string name="tweaks_ipv6">IPv6</string>
+    <string name="tweaks_ipv6_options">IPv6 オプション</string>
+    <string name="tweaks_ipv6_options_desc">IPv6 の最適化と無効化をひとつにまとめた設定。</string>
+    <string name="ipv6_mode_system">システム既定</string>
+    <string name="ipv6_mode_optimize">最適化</string>
+    <string name="ipv6_mode_disable">無効化</string>
+    <string name="tweaks_ipv6_info">システム既定は IPv6 をカーネルとキャリアの出荷状態のままにします。最適化は IPv6 を有効のまま高速かつ安定させます: 近隣探索キャッシュを 512/1024/2048 エントリに拡大して解決済みの近隣を再解決せず、ルーター要請を 3 回送って回線切り替え後にすぐアドレスを取得します。無効化は sysctl とキャリア APN で IPv4 に強制します - IMS と緊急 APN は決して変更せず、IPv6 専用キャリアでは拒否し、戻すと元の値を正確に復元します。</string>
+    <string name="ipv6_check">IPv6 チェック</string>
+    <string name="ipv6_check_desc">カーネル・グローバルアドレス・ゲートウェイ・接続を一度に確認。</string>
+    <string name="ipv6_check_running">IPv6 を確認中…</string>
+    <string name="ipv6_check_run">チェックを実行</string>
+    <string name="ipv6_check_kernel_ok">カーネル: IPv6 対応で有効</string>
+    <string name="ipv6_check_kernel_disabled">カーネル: 対応しているが無効</string>
+    <string name="ipv6_check_kernel_missing">カーネル: IPv6 非対応</string>
+    <string name="ipv6_check_addr">グローバル IPv6: %1$s (%2$s)</string>
+    <string name="ipv6_check_addr_none">グローバル IPv6 アドレスなし (IPv4 かリンクローカルのみ)</string>
+    <string name="ipv6_check_gw">デフォルトゲートウェイ: %1$s</string>
+    <string name="ipv6_check_gw_none">IPv6 デフォルトルートなし</string>
+    <string name="ipv6_check_ping">IPv6 インターネット: %1$d ms (%2$s 経由)</string>
+    <string name="ipv6_check_ping_none">IPv6 インターネットに到達できない (タイムアウト)</string>
+    <string name="ipv6_check_ready">IPv6 は有効で到達可能、%1$d ms</string>
+    <string name="ipv6_check_unsupported">このカーネルには IPv6 がない</string>
+    <string name="ipv6_check_disabled">この端末で IPv6 は無効</string>
+    <string name="ipv6_check_down">IPv6 はあるが到達できない</string>
+    <string name="ipv6_check_native_fail">ネイティブエンジンを利用できません</string>
+    <string name="t_nic">NICオフロードを無効化</string>
+    <string name="d_nic">ネットワークインターフェースのGRO/GSOをオフにします。</string>
+    <string name="t_irq">ネットワークIRQを固定</string>
+    <string name="d_irq">ネットワーク割り込みをビッグコアへ移動します。</string>
+    <string name="t_ksoft">ksoftirqdをブースト</string>
+    <string name="d_ksoft">ネットワークsoftirqスレッドの優先度を上げます。</string>
+    <string name="t_wifips">Wi-Fi低ジッター</string>
+    <string name="d_wifips">Wi-Fi省電力をオフにします。</string>
+    <string name="t_conntrack">conntrackを最適化</string>
+    <string name="d_conntrack">conntrackテーブルを拡大。タイムアウトはカーネルのデフォルトのまま。</string>
+    <string name="t_tc">トラフィック制御</string>
+    <string name="d_tc">アクティブなインターフェースにCAKE、または優先バンド付きfq_codelを適用します。</string>
+    <string name="merge_networks">ネットワーク</string>
+    <string name="merge_none">ネットワークが検出されません</string>
+    <string name="merge_no_limit">無制限</string>
+    <string name="merge_options">オプション</string>
+    <string name="merge_limit">速度制限: %1$s</string>
+    <string name="merge_limit_unit">Mbit/s (0 = 無制限)</string>
+    <string name="merge_even_split">均等分割</string>
+    <string name="merge_even_split_desc">速度ではなく、接続を均等に分配します。</string>
+    <string name="merge_auto_pause">自動一時停止</string>
+    <string name="merge_auto_pause_desc">ネットワークが1つだけ動作している間は統合を一時停止します。</string>
+    <string name="merge_boot">起動時に開始</string>
+    <string name="merge_boot_desc">VPNの同意が1回必要です。</string>
+    <string name="merge_about_title">マージについて</string>
+    <string name="merge_about_body">マージはWi-Fiとモバイル回線を1つの接続にまとめ、1回のダウンロードで両方の回線を同時に使えます。通信はローカルVPNを通り、動作しているすべてのネットワークへ分散されます。ネットワークが1つしか動いていないときは自動的に一時停止し、別のVPNの動作中やテザリング中は使用できません。</string>
+    <string name="merge_vpn_note">統合はVPNとして動作するため、他のVPNと併用できません。</string>
+    <string name="cancel">キャンセル</string>
+    <string name="apps_search">アプリを検索</string>
+    <string name="apps_user">ユーザー</string>
+    <string name="apps_system">システム</string>
+    <string name="apps_block">ブロック</string>
+    <string name="apps_boost">ブースト</string>
+    <string name="apps_block_desc">このアプリのネット接続を遮断。</string>
+    <string name="apps_boost_desc">このアプリの通信を優先レーンへ。</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="settings_theme_desc">ライト、ダーク、システム追従から選択します。</string>
+    <string name="settings_personalization">パーソナライズ</string>
+    <string name="theme_system">システム</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="settings_dynamic">ダイナミックカラー</string>
+    <string name="settings_background">起動時に調整を適用</string>
+    <string name="settings_background_desc">オフにすると、次回の再起動後は調整が一時停止します。</string>
+    <string name="tweak_apply">今すぐ適用</string>
+    <string name="tweak_import">以前の設定を読み込む</string>
+    <string name="tweak_paused">一時停止中です。変更は保存され、適用すると有効になります。</string>
+    <string name="tweak_active">調整を適用しました</string>
+    <string name="tweak_pending">変更を適用中…</string>
+    <string name="tweak_failed">一部の変更に失敗しました。設定でログを確認してください。</string>
+    <string name="tweak_skipped">一部の調整をスキップしました。設定でログを確認してください。</string>
+    <string name="settings_log">アクティビティログ</string>
+    <string name="log_export">エクスポート</string>
+    <string name="log_empty">まだアクティビティなし</string>
+    <string name="home_card_connection">接続</string>
+    <string name="home_card_connection_online">オンライン</string>
+    <string name="home_card_connection_offline">オフライン</string>
+    <string name="home_card_root">デーモン</string>
+    <string name="install_magisk_module">デーモンに接続できません。対応する PingPimp ZIP を Magisk でインストールし、端末を再起動してください。</string>
+    <string name="home_card_root_ok">付与済み</string>
+    <string name="home_card_root_missing">利用不可</string>
+    <string name="home_device_model">端末モデル</string>
+    <string name="home_device_version">PingPimpバージョン</string>
+    <string name="home_device_android">Androidバージョン</string>
+    <string name="home_device_kernel">カーネル</string>
+    <string name="home_device_chipset">チップセット</string>
+    <string name="home_score_summary">スコア %1$d · %2$d ms · ロス %3$d%%</string>
+    <string name="support_title">サポート</string>
+    <string name="support_row_desc">QRIS、PayPal、Sociabuzzで寄付できます。</string>
+    <string name="support_intro">PingPimpを気に入ったら、開発を支援してください。</string>
+    <string name="support_qris_hint">QRIS対応のアプリでスキャンしてください。</string>
+    <string name="support_paypal" translatable="false">PayPal</string>
+    <string name="support_sociabuzz" translatable="false">Sociabuzz</string>
+    <string name="cd_qris">QRIS決済コード</string>
+    <string name="home_footer">\@fuckyoustan が ♥ で作成</string>
+    <string-array name="banner_messages">
+        <item>ラグのせいにする？それ、完全にスキルの問題では。</item>
+        <item>ping低すぎて未来を予知できるレベル。</item>
+        <item>回線が自分のメンタルより安定してるの、公式事実。</item>
+        <item>スクリプト使ってると思われてる。いや、PingPimpが仕事してるだけ。</item>
+        <item>2026年でラグるとか。ありえない。</item>
+        <item>草触れって言いたいけど、君のpingじゃレンダリングできないよね。</item>
+        <item>PingPimp起動中、脳はオフ、それでもチームをキャリー。</item>
+        <item>PingPimpが人生の選択肢も最適化してくれたらなあ…</item>
+        <item>今のping、学業成績より低いんだけど。まあ受け入れよう。</item>
+        <item>PingPimp搭載。あなたの言い訳は無効になりました。</item>
+        <item>ラグ？ごめん、マクドのWi-Fi語は話せないんで。</item>
+        <item>純カフェインと0%パケットロスで動いてます。</item>
+        <item>敵がチャットで泣くのが一番のBGM。</item>
+        <item>回線は快適、プレイは大混乱。完璧なバランス。</item>
+        <item>PingPimp: スクリプトキディを神様に変える、初日から。</item>
+    </string-array>
+    <string name="log_save">ログを保存</string>
+    <string name="log_save_desc">ログファイルを内部ストレージまたはDownloadフォルダに保存します。</string>
+    <string name="log_share">ログを共有</string>
+    <string name="log_share_desc">ログファイルを別のアプリで送信します。</string>
+    <string name="log_saved_to">ログを %1$s に保存しました</string>
+    <string name="log_save_failed">ログファイルの保存に失敗しました。</string>
+    <string name="apps_no_apps">アプリが見つかりません</string>
+    <string name="apps_label_system">システム</string>
+    <string name="apps_label_blocked">ブロック済み</string>
+    <string name="apps_label_boosted">ブースト済み</string>
+    <string name="apps_loading">アプリを読み込み中…</string>
+    <string name="apps_filter">フィルター</string>
+    <string name="settings_appearance">外観</string>
+    <string name="settings_banner">カスタムバナー</string>
+    <string name="settings_banner_desc">お気に入りの画像をホームバナーに設定します。</string>
+    <string name="banner_upload">アップロード</string>
+    <string name="banner_reset">リセット</string>
+    <string name="banner_updated">バナーを更新しました。</string>
+    <string name="banner_reset_done">バナーをデフォルトに戻しました。</string>
+    <string name="banner_too_large">ファイルが大きすぎます。最大5 MBです。</string>
+    <string name="banner_bad_format">非対応の形式です。JPG、PNG、WebP、GIFを使用してください。</string>
+    <string name="banner_failed">バナーの設定に失敗しました。</string>
+    <string name="settings_floating_nav">フローティングナビゲーションバー</string>
+    <string name="settings_floating_nav_desc">下部バーが浮いて表示され、スクロールしても位置は固定されたまま。</string>
+    <string name="settings_language">言語</string>
+    <string name="settings_language_desc">デフォルトで端末の言語に従います。</string>
+    <string name="settings_uninstall">アンインストール</string>
+    <string name="settings_uninstall_desc">元のネットワーク設定を復元してから PingPimp を削除します。</string>
+    <string name="uninstall_confirm_title">設定を復元してアンインストールしますか？</string>
+    <string name="uninstall_confirm_message">PingPimp は Merge を停止し、ネットワーク設定を復元してアプリを削除します。Magisk は次回の再起動時にモジュールを削除します。Android でアプリだけを削除した場合、モジュールは動作を続けます。</string>
+    <string name="uninstall_working">復元してアンインストール中…</string>
+    <string name="uninstall_root_required">root 権限が必要です。何も変更・アンインストールされていません。</string>
+    <string name="uninstall_stop_failed">Merge を停止できないため、削除を中止しました。</string>
+    <string name="uninstall_restore_failed">アンインストールに失敗しました。アプリはまだインストールされています。</string>
+    <string name="settings_about">アプリについて</string>
+    <string name="about_version_format">バージョン %1$s</string>
+    <string name="about_telegram_group">Telegram グループ</string>
+    <string name="about_telegram_channel">Telegram チャンネル</string>
+    <string name="about_sources">ソース</string>
+    <string name="about_license">ライセンス</string>
+    <string name="about_license_desc">MIT License</string>
+    <string name="about_source">ソースコード</string>
+    <string name="about_source_desc">GitHub でソースコードを見る</string>
+    <string name="about_maintainer">メンテナー</string>
+    <string name="about_maintainer_role">作成者兼メンテナー</string>
+    <string name="cd_app_icon">アプリアイコン</string>
+    <string name="cd_maintainer_photo">メンテナーのプロフィール写真</string>
+    <string name="cd_github">GitHub</string>
+    <string name="cd_telegram">Telegram</string>
+    <string name="about_pingpimp">PingPimpについて</string>
+    <string name="cd_back">戻る</string>
+    <string name="language_title">言語を選択</string>
+    <string name="language_system">システムのデフォルト</string>
+    <string name="home_root_value_ok">OK</string>
+    <string name="home_root_value_missing">NO</string>
+    <string name="home_root_value_checking">…</string>
+
+    <!-- v12.8.0: option info popups + dynamic color description -->
+    <string name="settings_dynamic_desc">壁紙からアプリ全体を着色するMaterial Youスタイル。</string>
+    <string name="tweaks_auto_info">Smart Autoは前面アプリを監視し、それに合う調整セットを自動で選びます——ゲームなら低遅延、ダウンロードならスループット優先。有効中はネットワークプリセットとTCPを自動で制御し（行は非表示）、Wi-FiとモバイルのDNSは別々に設定されます。</string>
+    <string name="tweaks_preset_info">プリセットは、目的別にまとめたカーネルとネットワークの調整の束です。ゲームは遅延重視、ダウンロードはスループット重視、動画とSNSはそのバランス、標準とブラウジングはカーネル準拠、屋外は電波の弱い環境向け。</string>
+    <string name="tweaks_tcp_info">輻輳制御はTCPがどれだけ速く送れるか、パケットロスにどう反応するかを決めます。スループットを追うアルゴリズム（BBR）もあれば公平性重視（Cubic）もあります。回線に合うものを選ぶか、カーネル標準のままに。</string>
+    <string name="tweaks_dns_info">プライベートDNSはすべての名前解決をDNS-over-TLSで暗号化します。ホストを1つ設定すればどこでも同じリゾルバ、Wi-Fiとモバイルで別々にも設定可能。システム標準はOSの設定をそのまま使います。</string>
+    <string name="info_net_state">netstatsの集計、常時動作するWi-Fiスキャン、冗長なネットワークログを無効化します。CPUとバッテリーを少し節約できますが、他アプリのデータカウンターは更新されなくなることがあります。</string>
+    <string name="info_saver">バックグラウンドデータを制限し受信レートに上限を設けて、どのアプリも回線を埋め尽くせないようにします。従量制や弱い回線で有効。ストリーミングやダウンロードは遅くなるかもしれません。</string>
+    <string name="info_nic">ネットワークインターフェースのGRO/GSO（パケット統合）を無効化します。パケットは1つずつ処理され、CPU負荷はわずかに増えますが、遅延は下がり分配も公平になります。</string>
+    <string name="info_irq">ネットワーク割り込みを小核ではなく性能のある大核へ移します。マルチコアSoCが高負荷のときに最も効きます。</string>
+    <string name="info_ksoft">ネットワークのsoftirqキューを処理するksoftirqdスレッドの優先度を上げ、CPUが忙しいときも滞留パケットが早く捌かれるようにします。</string>
+    <string name="info_wifips">Wi-Fiの省電力を無効化し、無線がパケットの合間にスリープしないようにします。バッテリーはやや減りますが、省電力が引き起こす遅延スパイクは消えます。</string>
+    <string name="info_conntrack">コネクション追跡テーブルを調整します：死んだエントリのタイムアウト短縮とテーブル拡大で、高負荷でも新しい接続が失敗しなくなります。オフにすればカーネル標準値へ戻ります。</string>
+    <string name="info_tc">アクティブなインターフェースの送出トラフィックをCAKE、または優先帯付きfq_codelで整流します。負荷がかかってもキューを短く保ち、ダウンロード中もpingが安定します。</string>
+    <string name="info_even_split">既定では接続は統合した回線の速度比で分散します。均等分割は各インターフェースに同数の接続を割り当てるので、遊ぶ回線がなくなります。</string>
+    <string name="info_auto_pause">稼働中の回線が1本しかないときは統合する意味がなく、VPNを回す分バッテリーを消耗します。自動一時停止は2本目の回線が戻るまで統合を待機させます。</string>
+    <string name="info_boot">起動後に自動で統合を開始します。AndroidはVPNの同意を一度だけ求めます——取り消した場合はアプリを開いて一度統合を開始し、再度許可してください。</string>
+    <string name="merge_limit_invalid">0以上の数値を入力してください。</string>
+</resources>

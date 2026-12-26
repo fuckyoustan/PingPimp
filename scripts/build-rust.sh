@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
-# Builds the Rust crates for every ABI the APK ships, and copies the
-# artifacts where Gradle picks them up (jniLibs):
-#   - rust/netmerge  -> libnetmerge.so   (JNI merge engine, dlopen'ed)
-#   - rust/pingtweak -> libpingtweak.so  (native tweak binary, exec'ed via
-#                        the root shell; Android only extracts jniLibs
-#                        entries named lib*.so into nativeLibraryDir)
+# Only the Merge JNI library belongs in the APK.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MANIFEST="$ROOT/rust/netmerge/Cargo.toml"
-TWEAK_MANIFEST="$ROOT/rust/pingtweak/Cargo.toml"
-OUT="$ROOT/app/src/main/jniLibs"
+TWEAK_MANIFEST="$ROOT/archdaemon/Cargo.toml"
+OUT="$ROOT/manager/app/src/main/jniLibs"
+BIN="$ROOT/mainfiles/system/bin"
 API=26
 
 : "${ANDROID_NDK_HOME:=${ANDROID_NDK_LATEST_HOME:-}}"
@@ -116,11 +112,9 @@ build() {
         check_alignment "$lib"
     fi
 
-    # The tweak executable masquerades as libpingtweak.so so the APK
-    # packaging + nativeLibraryDir extraction picks it up. Strip, then prove
-    # it is a real ELF executable (PIE binaries report Type: DYN).
-    local tbin="$OUT/$abi/libpingtweak.so"
-    cp "$ROOT/rust/pingtweak/target/$triple/release/pingtweak" "$tbin"
+    mkdir -p "$BIN"
+    local tbin="$BIN/PingPimp"
+    cp "$ROOT/archdaemon/target/$triple/release/PingPimp" "$tbin"
     if [ -x "$TOOLCHAIN/llvm-strip" ]; then
         "$TOOLCHAIN/llvm-strip" --strip-unneeded "$tbin"
     fi
@@ -132,13 +126,10 @@ build() {
         check_alignment "$tbin"
     fi
     if "$TOOLCHAIN/llvm-nm" "$tbin" 2>/dev/null | grep ' T main$' > /dev/null; then
-        echo "    pingtweak entry point OK"
+        echo "    PingPimp entry point OK"
     fi
 }
 
-rm -rf "$OUT"
 build aarch64-linux-android aarch64-linux-android arm64-v8a CC
-build armv7-linux-androideabi armv7a-linux-androideabi armeabi-v7a CC
-build x86_64-linux-android x86_64-linux-android x86_64 CC
 
-ls -l "$OUT"/*/libnetmerge.so "$OUT"/*/libpingtweak.so
+ls -l "$OUT"/*/libnetmerge.so "$BIN/PingPimp"
