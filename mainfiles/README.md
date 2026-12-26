@@ -9,7 +9,13 @@ Android 8 or later, ARM64 (`arm64-v8a`), Magisk 27 or later. The internal ID `pi
 3. **On upgrade, open the updated app once before deleting it.** Wait for the daemon to connect and check the Tweaks tab for errors. The app transfers old backups before it enables writes. Preferences already in the daemon take priority. If you see **Import previous settings**, choose it to copy your previous app preferences.
 4. A new installation starts paused. Edit settings and select **Apply now**. Enable **Apply tweaks at boot** to resume automatically after reboot. Turning that option off leaves the current session running.
 
-Magisk exposes `/system/bin/PingPimp` systemlessly. The boot service runs the module's own executable and retries a failed launch up to three times. The manager uses a private filesystem socket. Its installed APK must match `apk.sha256` from the same ZIP. Rebuilding or signing it again requires a new module. If offline, check `/data/adb/pingtweakd/daemon.log`, `/system/bin/PingPimp --version` and the app log under Settings. The module adds no SELinux permissions.
+Magisk exposes `/system/bin/PingPimp` systemlessly. The boot service runs the module's own executable and retries a failed launch up to three times. The manager uses a private filesystem socket. Its installed APK must match `apk.sha256` from the same ZIP. Rebuilding or signing it again requires a new module. The module adds no SELinux permissions.
+
+## Diagnostics
+
+- If the manager is offline, check the supervisor startup log at `/data/adb/pingtweakd/daemon.log` and run `/system/bin/PingPimp --version`.
+- The daemon writes tuning activity to `/data/adb/pingpimp/pingpimp.log` even while the app is stopped. Entries use `[yyyy-MM-dd HH:mm:ss] message | STATUS` with `SUCCESS`, `FAILED`, `SKIP` or `INFO`. Once the file exceeds 128 KiB, the next entry starts a new log.
+- Save and Share in Settings fetch a snapshot over the authenticated connection in UTF-8 pages of at most 4 KiB. A failed transfer cancels the export. Reconnect and retry to get a new snapshot.
 
 ## Restore or remove
 

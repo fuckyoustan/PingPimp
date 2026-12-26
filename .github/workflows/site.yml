@@ -30,11 +30,6 @@ jobs:
       pages_enabled: ${{ steps.pagescheck.outputs.enabled }}
     steps:
       - uses: actions/checkout@v4
-      - name: Materialize favicon files from base64 sidecars
-        # favicon.ico / icon-192.png / apple-touch-icon.png are committed
-        # as base64 sidecars (site/public/b64/) so binary files never have
-        # to travel through text-only tooling; decoded before every build.
-        run: python3 site/scripts/decode_icons.py
       - uses: actions/configure-pages@v5
         continue-on-error: true
         with:
@@ -51,19 +46,17 @@ jobs:
             echo "::notice title=Pages not enabled yet::Open Settings > Pages, set Source to 'GitHub Actions', then re-run this workflow to publish the site."
           fi
       - uses: actions/setup-node@v4
-        if: steps.pagescheck.outputs.enabled == 'true'
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: site/package-lock.json
-      - name: Install
-        if: steps.pagescheck.outputs.enabled == 'true'
-        run: npm ci
+      - name: Build and test site
         working-directory: site
-      - name: Build
-        if: steps.pagescheck.outputs.enabled == 'true'
-        run: npm run build
-        working-directory: site
+        run: |
+          npm ci
+          npm test
+          npx playwright install --with-deps chromium
+          npm run test:browser
       - uses: actions/upload-pages-artifact@v3
         if: steps.pagescheck.outputs.enabled == 'true'
         with:

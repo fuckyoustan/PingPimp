@@ -63,6 +63,12 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn('"framer-motion"', site)
         self.assertIn('"test:browser"', site)
 
+    def test_site_checks_run_before_pages_upload(self):
+        workflow = (ROOT / '.github/workflows/site.yml').read_text()
+        checks = workflow.split('uses: actions/upload-pages-artifact')[0]
+        for command in ['npm ci', 'npm test', 'npm run test:browser']:
+            self.assertIn(command, checks.split('uses: actions/setup-node')[-1], command)
+
     def run_shell(self, script, **env):
         path = self.write("case.sh", script)
         return subprocess.run([BASH, "-e", "-o", "pipefail", path.name],
@@ -95,6 +101,16 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn('action.sh', z.namelist())
             for file, name in [(apk,'apk'),(binary,'binary')]:
                 self.assertEqual(z.read(name+'.sha256').decode().strip(), hashlib.sha256(file.read_bytes()).hexdigest())
+        valid = apk.read_bytes()
+        for libs in [[], ['libnetmerge.so', 'libpingtweak.so']]:
+            with self.subTest(libs=libs):
+                with zipfile.ZipFile(apk, 'w') as source:
+                    for lib in libs:
+                        source.writestr('lib/arm64-v8a/' + lib, b'jni')
+                rejected = self.run_shell(build)
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn('Expected an ARM64 manager', rejected.stderr)
+        apk.write_bytes(valid)
         binary.write_bytes(b'invalid')
         self.assertNotEqual(self.run_shell(build).returncode, 0)
 

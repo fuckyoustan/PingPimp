@@ -1,5 +1,7 @@
 # PingPimp audit
 
+The audit below describes earlier builds. For the standalone layout, see the [module guide](mainfiles/README.md). The manager under `manager/app/` controls the daemon and runs Merge VPN. `archdaemon/` owns tuning, restoration and the activity log.
+
 ## Scope and checklist
 
 - [x] Establish repository baseline, architecture, and available toolchains.
