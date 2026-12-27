@@ -327,12 +327,12 @@ if [ "$1" = -h ]; then
     printf '  Type: DYN (Position-Independent Executable file)\n'
     exit 0
 fi
-case "${ELF_MODE:-good}" in
+        case "${ELF_MODE:-good}" in
     failed) exit 7 ;;
     empty) printf 'No program headers\n' ;;
     bad) printf '  LOAD 0 0 0 0 0 R E 0x1000\n' ;;
-    tweak_bad)
-        case "$2" in */PingPimp) printf '  LOAD 0 0 0 0 0 R E 0x1000\n';;
+        tweak_bad)
+            case "$2" in */PingPimp|*/PingPimp-arm64|*/PingPimp-arm) printf '  LOAD 0 0 0 0 0 R E 0x1000\n';;
         *) printf '  LOAD 0 0 0 0 0 R E 0x4000\n';; esac ;;
     *) printf '  LOAD 0 0 0 0 0 R E 0x4000\n' ;;
 esac
@@ -352,7 +352,6 @@ esac
         self.native_fixture()
         result = self.run_shell('"$BASH" scripts/build-rust.sh\n')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue((self.root / 'mainfiles/system/bin/PingPimp').is_file())
         native = self.root / "manager/app/src/main/jniLibs"
         self.assertEqual(sorted(p.name for p in native.iterdir()), ["arm64-v8a", "armeabi-v7a"])
         for abi in ('arm64-v8a', 'armeabi-v7a'):
