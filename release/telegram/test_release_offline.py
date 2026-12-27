@@ -297,7 +297,10 @@ API=26
         for name in ["llvm-ar", "llvm-strip", "aarch64-linux-android26-clang",
                      "armv7a-linux-androideabi26-clang", "x86_64-linux-android26-clang"]:
             self.write(tools + name, "#!/bin/sh\nexit 0\n")
-        self.write("bin/cargo", "#!/bin/sh\nexit 0\n")
+        self.write("bin/cargo", """#!/bin/sh
+printf '%s|%s|%s\n' "$*" "${CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER:-}" "${CC_armv7_linux_androideabi:-}" >> cargo_calls
+exit 0
+""")
         self.write(tools + "llvm-nm", """#!/bin/sh
 case "${NM_MODE:-good}" in
     prefix) printf '00001000 T Java_netmerge_Native_startMonitor\n'; exit 0 ;;
@@ -341,8 +344,19 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((self.root / 'mainfiles/system/bin/PingPimp').is_file())
         native = self.root / "manager/app/src/main/jniLibs"
-        self.assertEqual([p.name for p in native.iterdir()], ["arm64-v8a"])
-        self.assertEqual([p.name for p in (native / 'arm64-v8a').glob('*.so')], ['libnetmerge.so'])
+        self.assertEqual(sorted(p.name for p in native.iterdir()), ["arm64-v8a", "armeabi-v7a"])
+        for abi in ('arm64-v8a', 'armeabi-v7a'):
+            self.assertEqual([p.name for p in (native / abi).glob('*.so')], ['libnetmerge.so'])
+        self.assertTrue((self.root / 'mainfiles/system/bin/PingPimp-arm64').is_file())
+        self.assertTrue((self.root / 'mainfiles/system/bin/PingPimp-arm').is_file())
+
+    def test_native_uses_arm32_toolchain(self):
+        self.native_fixture()
+        result = self.run_shell('"$BASH" scripts/build-rust.sh\n')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = (self.root / 'cargo_calls').read_text()
+        self.assertIn('--target armv7-linux-androideabi', calls)
+        self.assertIn('armv7a-linux-androideabi26-clang', calls)
 
     def test_native_alignment_rejects_failed_empty_and_small_headers(self):
         self.native_fixture()

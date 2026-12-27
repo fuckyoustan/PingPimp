@@ -15,7 +15,7 @@ android {
         targetSdk = 37
         versionCode = 12151
         versionName = "12.15.1"
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // Rilis ditandatangani lewat env CI; build lain memakai debug key.

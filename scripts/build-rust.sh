@@ -58,7 +58,7 @@ check_alignment() {
 }
 
 build() {
-    local triple="$1" clang="$2" abi="$3" cc_env="$4"
+    local triple="$1" clang="$2" abi="$3" cc_env="$4" payload="$5"
     local linker="$TOOLCHAIN/${clang}${API}-clang"
     if [ ! -x "$linker" ]; then
         echo "missing linker $linker" >&2
@@ -113,7 +113,7 @@ build() {
     fi
 
     mkdir -p "$BIN"
-    local tbin="$BIN/PingPimp"
+    local tbin="$BIN/$payload"
     cp "$ROOT/archdaemon/target/$triple/release/PingPimp" "$tbin"
     if [ -x "$TOOLCHAIN/llvm-strip" ]; then
         "$TOOLCHAIN/llvm-strip" --strip-unneeded "$tbin"
@@ -130,6 +130,7 @@ build() {
     fi
 }
 
-build aarch64-linux-android aarch64-linux-android arm64-v8a CC
+build aarch64-linux-android aarch64-linux-android arm64-v8a CC PingPimp-arm64
+build armv7-linux-androideabi armv7a-linux-androideabi armeabi-v7a CC PingPimp-arm
 
-ls -l "$OUT"/*/libnetmerge.so "$BIN/PingPimp"
+ls -l "$OUT"/*/libnetmerge.so "$BIN"/PingPimp-*
