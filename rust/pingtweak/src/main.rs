@@ -1,24 +1,25 @@
-//! pingtweak: the native tweak engine of PingPimp. One binary runs every
-//! tweak in the app - it replaced the shell scripts that used to live in
-//! assets/sh (those are gone; there is no script fallback anymore) plus the
-//! inline root-shell probes of the daemon loop. It runs through the app's
-//! persistent `su` session:
+//! PingPimp: the daemon and tweak engine shipped by the Magisk module as `/system/bin/PingPimp`.
 //!
-//!   su$ /path/to/libpingtweak.so <command> [args...]
-//!
-//! When the binary cannot execute on some device, the Kotlin layer sees a
-//! failed command and logs it; nothing silently falls back to shell scripts.
+//! `daemon`, `set`, `status`, `log`, `apply`, `restore`, `import` are the remote
+//! interface (module scripts, manager app, WebUI). The other subcommands are single tweak
+//! operations; the daemon runs them as child processes.
 
+mod classify;
+mod cli;
+mod daemon;
 mod fg;
 mod icmp;
 mod ipv6;
 mod ipv6check;
 mod ipv6opt;
+mod presets;
 mod procs;
 mod route;
 mod sched;
 mod snap;
+mod store;
 mod sys;
+mod tuner;
 mod tweaks;
 mod util;
 
@@ -30,6 +31,9 @@ fn run() -> i32 {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let cmd = argv.first().map(|s| s.as_str()).unwrap_or("");
     let rest: Vec<&str> = argv.iter().skip(1).map(|s| s.as_str()).collect();
+    if let Some(code) = cli::dispatch(cmd, &rest) {
+        return code;
+    }
     match cmd {
         "selftest" => {
             println!("OK 1");
@@ -93,7 +97,7 @@ fn run() -> i32 {
         "mtu-search" => cmd_mtu_search(&rest),
         _ => {
             eprintln!(
-                "usage: pingtweak <selftest|fg|snapshot|settle|qdisc|nic|wifips|hwtweak|tc|tclear|ifstat|wifilink|setlink|ksoft|rtboost|irq|ipv6|ipv6opt|ipv6check|sysctl-read|sysctl-write|retrans|bincheck|bootmisc|route|routedetails|getprop|softap|health|mtu-search> [args]"
+                "usage: PingPimp <daemon|set|status|log|apply|restore|import|selftest|fg|snapshot|settle|qdisc|nic|wifips|hwtweak|tc|tclear|ifstat|wifilink|setlink|ksoft|rtboost|irq|ipv6|ipv6opt|ipv6check|sysctl-read|sysctl-write|retrans|bincheck|bootmisc|route|routedetails|getprop|softap|health|mtu-search> [args]"
             );
             64
         }

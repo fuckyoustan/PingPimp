@@ -6,9 +6,6 @@
     <string name="notif_paused_title">การรวมถูกพักไว้</string>
     <string name="notif_paused">เครือข่ายเดียวก็เพียงพอแล้ว การรวมจะเริ่มต่อเมื่อเครือข่ายที่สองพร้อม</string>
     <string name="stop">หยุด</string>
-    <string name="tweak_channel">ปรับแต่ง</string>
-    <string name="tweak_title">PingPimp กำลังปรับแต่งเครือข่ายของคุณ</string>
-    <string name="notif_auto_preset">สมาร์ทออโต้: %1$s</string>
     <string name="nav_home">หน้าแรก</string>
     <string name="nav_tweaks">ปรับแต่ง</string>
     <string name="nav_merge">รวม</string>
@@ -126,10 +123,8 @@
     <string name="theme_light">สว่าง</string>
     <string name="theme_dark">มืด</string>
     <string name="settings_dynamic">สีแบบไดนามิก</string>
-    <string name="settings_background">ทำงานเบื้องหลัง</string>
-    <string name="settings_background_desc">คง daemon ปรับแต่งให้ทำงานต่อพร้อมการแจ้งเตือน</string>
-    <string name="settings_hide_notif">ซ่อนการแจ้งเตือนแบบเงียบ</string>
-    <string name="settings_hide_notif_desc">เรียกใช้ดีมอนปรับจูนโดยไม่มีการแจ้งเตือนสถานะ ระหว่างซ่อนอยู่ Android อาจหยุดมันก่อนกำหนด</string>
+    <string name="settings_background">ใช้การปรับแต่งเมื่อบูต</string>
+    <string name="settings_background_desc">ดีมอนของโมดูลจะใช้การตั้งค่าหลังรีสตาร์ตทุกครั้ง</string>
     <string name="settings_log">บันทึกกิจกรรม</string>
     <string name="log_export">ส่งออก</string>
     <string name="log_empty">ยังไม่มีกิจกรรม</string>

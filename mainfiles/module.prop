@@ -1,0 +1,7 @@
+id=PingPimp
+name=PingPimp
+version=@VERSION@
+versionCode=@VERSION_CODE@
+author=@fuckyoustan
+description=Elevating connections with optimized performance
+banner=banner.png

@@ -45,7 +45,8 @@
 - Per-app firewall (block/boost)
 - Adaptive engine and Smart Auto
 - Combines Wi-Fi and mobile data bandwidth into a single connection
-- Full Rust tweak engine - no shell-script fallback, one native binary
+- Magisk module daemon in Rust (`/system/bin/PingPimp`): tweaks keep running when the app is closed
+- At install, choose the app or a WebUI (Merge is app-only)
 
 ## Project Structure
 
@@ -53,13 +54,14 @@
 ├── app/                        # Android app (Kotlin + Compose)
 │   └── src/main/java/org/pingpimp/
 │       ├── merge/              # VPN service, engine, tracker, stats
-│       ├── root/               # Persistent su shell + Rust tweak binary bridge
-│       ├── tweaks/             # Presets, DNS, kernel tuner, firewall, etc.
+│       ├── root/               # Persistent su shell + daemon command line
+│       ├── tweaks/             # Remote control of the daemon
 │       ├── ui/                 # Compose screens (Home, Tweaks, Merge, Apps, ...)
 │       └── theme/              # Material 3 Expressive theme
 ├── rust/netmerge/              # Rust merge engine (JNI, smoltcp netstack)
-├── rust/pingtweak/             # Rust tweak engine (every tweak runs here, no scripts)
-├── scripts/build-rust.sh       # Builds the .so files for every ABI
+├── rust/pingtweak/             # PingPimp daemon and tweak engine
+├── mainfiles/                  # Magisk module: installer, boot service, WebUI, packaging
+├── scripts/build-rust.sh       # Builds libnetmerge.so and the arm64 daemon
 ├── screenshot/                 # App screenshots
 ├── site/                       # Marketing site (Astro, deploys to Pages)
 └── .github/workflows/          # build.yml: engine + APK · site.yml: Pages
@@ -71,10 +73,22 @@ Got a question, bug report, or just want to hang out with fellow flashaholics? J
 [![Telegram Channel](https://img.shields.io/badge/Telegram-Channel-2CA5E0.svg?style=for-the-badge&logo=telegram)](https://t.me/EverythingAboutArchive)
 [![Telegram Group](https://img.shields.io/badge/Telegram-Group-2CA5E0.svg?style=for-the-badge&logo=telegram)](https://t.me/EverythingAboutArchiveGroup)
 
+## Install
+
+Flash `PingPimp-v<version>.zip` in Magisk, KernelSU or APatch (arm64, Android 8+). Press volume
+down for the app (default after 60 seconds) or volume up for the WebUI, then reboot. Magisk has no
+built-in WebUI: use KsuWebUI or WebUI X.
+
+```sh
+su -c PingPimp status
+su -c PingPimp set preset game
+su -c PingPimp restore
+```
+
 ## Disclaimer & Credits
 PingPimp messes with core Linux networking tables. It is designed to be reversible: tweaks
-back up the values they change and restore them when switched off, and uninstalling the app
-removes everything except sysctl values already restored on the way out. I am not responsible
+back up the values they change and restore them when switched off, and removing the module
+restores the saved values on the next boot. I am not responsible
 for thermonuclear wars, missed alarms, or you getting banned from your favorite game (though
 you won't, because we don't touch game files).
 

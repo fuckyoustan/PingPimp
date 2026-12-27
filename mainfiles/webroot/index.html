@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PingPimp</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>PingPimp</h1><button id="lang" type="button">EN</button></header>
+<p class="note" data-t="merge">Fitur Merge tidak tersedia di WebUI. Pasang ulang modul dan pilih Aplikasi untuk memakai Merge.</p>
+<p class="note error" id="error" role="alert" hidden></p>
+
+<section>
+  <h2 data-t="status">Status</h2>
+  <pre id="status">…</pre>
+  <div class="row">
+    <button type="button" id="apply" data-t="apply">Terapkan sekarang</button>
+    <button type="button" id="restore" data-t="restore">Pulihkan semua</button>
+  </div>
+</section>
+
+<section>
+  <h2 data-t="tweaks">Tweak</h2>
+  <label><span data-t="preset">Preset</span>
+    <select data-key="preset">
+      <option>default</option><option>game</option><option>download</option><option>streaming</option>
+      <option>social</option><option>browsing</option><option>outdoor</option>
+    </select></label>
+  <label class="switch"><span data-t="auto">Smart Auto</span><input type="checkbox" data-key="auto"></label>
+  <label><span>IPv6</span>
+    <select data-key="ipv6"><option>system</option><option>optimize</option><option>disable</option></select></label>
+  <label><span>TCP congestion</span><select data-key="tcp" id="tcp"><option value="">default</option></select></label>
+  <label class="switch"><span>Network State off</span><input type="checkbox" data-key="t_net_state"></label>
+  <label class="switch"><span>Data Saver</span><input type="checkbox" data-key="t_saver"></label>
+  <label class="switch"><span>NIC offload off</span><input type="checkbox" data-key="t_nic"></label>
+  <label class="switch"><span>IRQ affinity</span><input type="checkbox" data-key="t_irq"></label>
+  <label class="switch"><span>ksoftirqd boost</span><input type="checkbox" data-key="t_ksoft"></label>
+  <label class="switch"><span>Wi-Fi low jitter</span><input type="checkbox" data-key="t_wifips"></label>
+  <label class="switch"><span>ConnTrack</span><input type="checkbox" data-key="t_conntrack"></label>
+  <label class="switch"><span>Traffic control</span><input type="checkbox" data-key="t_tc"></label>
+  <label class="switch"><span data-t="boot">Terapkan saat boot</span><input type="checkbox" data-key="boot_apply"></label>
+</section>
+
+<section>
+  <h2>Private DNS</h2>
+  <p class="hint" data-t="dnshint">Isi "default" untuk memakai pengaturan sistem. Wi-Fi dan seluler dipakai saat Smart Auto aktif.</p>
+  <label><span data-t="manual">Manual</span><input type="text" data-key="dns_manual" autocapitalize="off"></label>
+  <label><span>Wi-Fi</span><input type="text" data-key="dns_wifi" autocapitalize="off"></label>
+  <label><span data-t="mobile">Seluler</span><input type="text" data-key="dns_mobile" autocapitalize="off"></label>
+</section>
+
+<section>
+  <h2 data-t="apps">Aplikasi</h2>
+  <p class="hint" data-t="appshint">Nama paket, dipisah koma.</p>
+  <label><span data-t="isolated">Diblokir</span><input type="text" data-key="isolated" autocapitalize="off"></label>
+  <label><span data-t="boosted">Diprioritaskan</span><input type="text" data-key="boosted" autocapitalize="off"></label>
+</section>
+
+<section>
+  <h2>Log</h2>
+  <pre id="log"></pre>
+</section>
+<script src="app.js"></script>
+</body>
+</html>

@@ -28,7 +28,6 @@ import org.pingpimp.tweaks.Language
 import org.pingpimp.tweaks.LogStatus
 import org.pingpimp.tweaks.Preset
 import org.pingpimp.tweaks.Toggle
-import org.pingpimp.tweaks.TweakService
 import java.io.File
 import java.text.Collator
 import java.util.Locale
@@ -44,7 +43,7 @@ data class AppEntry(
     val searchPackage: String = packageName.lowercase(Locale.getDefault()),
 )
 
-enum class RootState { CHECKING, GRANTED, MISSING }
+enum class RootState { CHECKING, GRANTED, MISSING, NO_MODULE }
 
 enum class UninstallRestoreResult { SUCCESS, ROOT_REQUIRED, STOP_FAILED, RESTORE_FAILED }
 
@@ -92,12 +91,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // when the VPN actually starts, not on every app launch.
         Engine.loadPrefs(app)
         viewModelScope.launch {
-            val ok = engine.hasRoot()
-            _root.value = if (ok) RootState.GRANTED else RootState.MISSING
-            if (ok) {
-                ensureTcpLoaded()
-                if (config.value.runInBackground) TweakService.start(app)
-            }
+            connect()
         }
         // The installed-app list and the TCP algorithm list are only needed by
         // their own tabs. Loading them in the background at launch kept a full
@@ -181,12 +175,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun recheckRoot() = viewModelScope.launch {
         if (_root.value == RootState.CHECKING) return@launch
         _root.value = RootState.CHECKING
-        val ok = engine.hasRoot()
-        _root.value = if (ok) RootState.GRANTED else RootState.MISSING
-        if (ok) {
-            ensureTcpLoaded()
-            if (config.value.runInBackground) TweakService.start(getApplication())
+        connect()
+    }
+
+    private suspend fun connect() {
+        if (!engine.hasRoot()) {
+            _root.value = RootState.MISSING
+            return
         }
+        ensureTcpLoaded()
+        _root.value = if (engine.connect()) RootState.GRANTED else RootState.NO_MODULE
     }
 
     /**
@@ -232,16 +230,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setRunInBackground(on: Boolean) {
-        store.update { it.copy(runInBackground = on) }
-        val app = getApplication<Application>()
-        if (on) TweakService.start(app) else TweakService.stop(app)
-    }
-
-    /** Hides (or restores) the daemon's silent status notification while it runs. */
-    fun setHideNotification(on: Boolean) {
-        store.update { it.copy(hideNotification = on) }
-    }
+    fun setRunInBackground(on: Boolean) = viewModelScope.launch { engine.setApplyOnBoot(on) }
 
     fun setTheme(mode: org.pingpimp.tweaks.ThemeMode) = store.update { it.copy(theme = mode) }
     fun setDynamicColor(on: Boolean) = store.update { it.copy(dynamicColor = on) }
@@ -277,13 +266,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Root-gated shutdown, limited restore and package-manager uninstall. */
     suspend fun restoreBeforeUninstall(): UninstallRestoreResult = withContext(Dispatchers.IO) {
         if (!engine.hasRoot()) return@withContext UninstallRestoreResult.ROOT_REQUIRED
-        if (!TweakService.stopAndWait(getApplication())) return@withContext UninstallRestoreResult.STOP_FAILED
         if (!MergeVpnService.stopAndWait(getApplication())) return@withContext UninstallRestoreResult.STOP_FAILED
         // The persistent su shell may still be finishing a command interrupted by coroutine
         // cancellation; this serialized marker is a barrier before any restore writes.
         if (!engine.awaitRootShell()) return@withContext UninstallRestoreResult.STOP_FAILED
         // Restore is best-effort; the package must still be removed if one resetprop is missing.
-        engine.restoreForUninstall()
+        if (!engine.restoreForUninstall()) return@withContext UninstallRestoreResult.RESTORE_FAILED
         if (!engine.uninstallSelf()) UninstallRestoreResult.RESTORE_FAILED else UninstallRestoreResult.SUCCESS
     }
     fun setEvenSplit(on: Boolean) = Engine.setEvenSplit(getApplication(), on)

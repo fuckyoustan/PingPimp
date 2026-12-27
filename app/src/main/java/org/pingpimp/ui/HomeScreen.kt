@@ -208,6 +208,8 @@ private fun RootCard(root: RootState, onRecheck: () -> Unit, modifier: Modifier 
             MaterialTheme.colorScheme.primary
         RootState.MISSING -> stringResource(R.string.home_root_value_missing) to
             MaterialTheme.colorScheme.error
+        RootState.NO_MODULE -> stringResource(R.string.home_root_value_no_module) to
+            MaterialTheme.colorScheme.error
     }
     InfoStatCard(
         label = R.string.home_card_root,

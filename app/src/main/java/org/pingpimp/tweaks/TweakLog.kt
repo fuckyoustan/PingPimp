@@ -24,8 +24,18 @@ class TweakLog(private val file: File) {
         }
     }
 
+    /** Last log read from the daemon: `epochSeconds|status|message` lines. */
+    @Volatile var daemon: String = ""
+
     @Synchronized
-    fun exportText(): String = runCatching { file.readText() }.getOrDefault("")
+    fun exportText(): String {
+        val remote = daemon.lineSequence().filter { it.isNotBlank() }.joinToString("") { line ->
+            val parts = line.split('|', limit = 3)
+            val time = parts[0].toLongOrNull()
+            if (parts.size < 3 || time == null) "$line\n" else "[${format.format(Date(time * 1000))}] ${parts[2]} | ${parts[1]}\n"
+        }
+        return runCatching { file.readText() }.getOrDefault("") + remote
+    }
 
     private companion object {
         const val MAX_FILE_BYTES = 128 * 1024L

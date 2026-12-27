@@ -6,9 +6,6 @@
     <string name="notif_paused_title">الدمج متوقف مؤقتًا</string>
     <string name="notif_paused">شبكة واحدة تكفي. يُستأنف الدمج عندما تصبح الشبكة الثانية جاهزة.</string>
     <string name="stop">إيقاف</string>
-    <string name="tweak_channel">التحسينات</string>
-    <string name="tweak_title">PingPimp يضبط شبكتك الآن</string>
-    <string name="notif_auto_preset">الوضع التلقائي الذكي: %1$s</string>
     <string name="nav_home">الرئيسية</string>
     <string name="nav_tweaks">التحسينات</string>
     <string name="nav_merge">الدمج</string>
@@ -126,10 +123,8 @@
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
     <string name="settings_dynamic">الألوان الديناميكية</string>
-    <string name="settings_background">العمل في الخلفية</string>
-    <string name="settings_background_desc">يبقي خادم الضبط يعمل مع إشعار.</string>
-    <string name="settings_hide_notif">إخفاء الإشعار الصامت</string>
-    <string name="settings_hide_notif_desc">تشغيل خادم الضبط دون إشعار الحالة. أثناء إخفائه قد يوقفه النظام في وقت أقرب.</string>
+    <string name="settings_background">تطبيق التعديلات عند الإقلاع</string>
+    <string name="settings_background_desc">يطبّق برنامج الوحدة إعداداتك بعد كل إعادة تشغيل.</string>
     <string name="settings_log">سجل النشاط</string>
     <string name="log_export">تصدير</string>
     <string name="log_empty">لا يوجد نشاط بعد</string>

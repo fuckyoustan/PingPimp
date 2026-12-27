@@ -226,16 +226,6 @@ fun SettingsScreen(vm: MainViewModel, onOpenAbout: () -> Unit, pad: PaddingValue
                             vm.setRunInBackground(it)
                         }
                     },
-                    {
-                        SwitchRow(
-                            R.string.settings_hide_notif,
-                            R.string.settings_hide_notif_desc,
-                            config.hideNotification,
-                            icon = R.drawable.ic_close,
-                        ) {
-                            vm.setHideNotification(it)
-                        }
-                    },
                 ),
             )
         }

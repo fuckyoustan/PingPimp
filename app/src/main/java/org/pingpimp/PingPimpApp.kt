@@ -9,8 +9,6 @@ import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
 import coil.memory.MemoryCache
 import java.io.File
-import org.pingpimp.root.NativeTweak
-import org.pingpimp.root.Scripts
 import org.pingpimp.root.SuShell
 import org.pingpimp.tweaks.SettingsStore
 import org.pingpimp.tweaks.TweakEngine
@@ -20,10 +18,8 @@ class PingPimpApp : Application(), ImageLoaderFactory {
     val shell: SuShell by lazy { SuShell() }
 
     /** The Rust tweak binary: every tweak in the app runs inside it. */
-    val native: NativeTweak by lazy { NativeTweak(this, shell) }
-
     val engine: TweakEngine by lazy {
-        TweakEngine(this, shell, native, Scripts(native), SettingsStore(this), TweakLog(File(filesDir, "pingpimp.log")))
+        TweakEngine(this, shell, SettingsStore(this), TweakLog(File(filesDir, "pingpimp.log")))
     }
 
     /**

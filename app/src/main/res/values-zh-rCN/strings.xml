@@ -7,9 +7,6 @@
     <string name="notif_paused_title">合并已暂停</string>
     <string name="notif_paused">当前只需一个网络就够用了。当第二个网络就绪后，合并会自动恢复。</string>
     <string name="stop">停止</string>
-    <string name="tweak_channel">网络调优</string>
-    <string name="tweak_title">PingPimp 正在优化你的网络</string>
-    <string name="notif_auto_preset">智能自动：%1$s</string>
     <string name="nav_home">首页</string>
     <string name="nav_tweaks">调优</string>
     <string name="nav_merge">合并</string>
@@ -128,10 +125,8 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="settings_dynamic">动态取色</string>
-    <string name="settings_background">后台运行</string>
-    <string name="settings_background_desc">让调优守护进程持续运行并显示通知。</string>
-    <string name="settings_hide_notif">隐藏静音通知</string>
-    <string name="settings_hide_notif_desc">调优守护进程运行时不显示状态通知。隐藏后 Android 可能会更早停止它。</string>
+    <string name="settings_background">开机时应用调整</string>
+    <string name="settings_background_desc">每次重启后由模块守护进程应用您的设置。</string>
     <string name="settings_log">活动日志</string>
     <string name="log_export">导出</string>
     <string name="log_empty">暂无活动记录</string>

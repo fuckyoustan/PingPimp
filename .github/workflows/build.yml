@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'module-test-v2*']
     tags: ['v*']
     # The APK is unaffected by docs/site-only commits, so skip the
     # ~20 minute build (and the Telegram ping) for those.
@@ -61,6 +61,11 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           bash scripts/build-rust.sh
+      - name: Check module scripts
+        run: |
+          shellcheck -s sh mainfiles/{customize,service,uninstall,action}.sh -e SC2034
+          shellcheck mainfiles/build.sh
+          node --check mainfiles/webroot/app.js
       - name: Release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -86,6 +91,18 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
+      - name: Package module
+        run: |
+          VERSION_NAME="$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)"
+          VERSION_CODE="$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)"
+          bash mainfiles/build.sh rust/pingtweak/target/aarch64-linux-android/release/PingPimp \
+            app/build/outputs/apk/release/app-release.apk "$VERSION_NAME" "$VERSION_CODE" \
+            "module-out/PingPimp-v${VERSION_NAME}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: module
+          path: module-out/*.zip
+          if-no-files-found: error
       - name: Show signing certificate
         run: |
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort | tail -1)"
@@ -143,12 +160,17 @@ jobs:
           mkdir -p release-out
           cp app/build/outputs/apk/release/app-release.apk \
             "release-out/PingPimp-${RELEASE_TAG//\//-}.apk"
+      - name: Stage release module
+        if: steps.meta.outputs.release_tag != ''
+        run: cp module-out/*.zip release-out/
       - name: Publish GitHub Release
         if: steps.meta.outputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.release_tag }}
-          files: release-out/*.apk
+          files: |
+            release-out/*.apk
+            release-out/*.zip
           generate_release_notes: true
           fail_on_unmatched_files: true
 

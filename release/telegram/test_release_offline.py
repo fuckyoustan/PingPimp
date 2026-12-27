@@ -78,14 +78,14 @@ case "${ELF_MODE:-good}" in
     empty) printf 'No program headers\n' ;;
     bad) printf '  LOAD 0 0 0 0 0 R E 0x1000\n' ;;
     tweak_bad)
-        case "$2" in *libpingtweak.so) printf '  LOAD 0 0 0 0 0 R E 0x1000\n';;
+        case "$2" in */PingPimp) printf '  LOAD 0 0 0 0 0 R E 0x1000\n';;
         *) printf '  LOAD 0 0 0 0 0 R E 0x4000\n';; esac ;;
     *) printf '  LOAD 0 0 0 0 0 R E 0x4000\n' ;;
 esac
 """)
         for triple in ["aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android"]:
             self.write(f"rust/netmerge/target/{triple}/release/libnetmerge.so", "fixture")
-            self.write(f"rust/pingtweak/target/{triple}/release/pingtweak", "fixture")
+        self.write("rust/pingtweak/target/aarch64-linux-android/release/PingPimp", "fixture")
         self.env["PATH"] = str(self.root / "bin") + os.pathsep + self.env["PATH"]
         # Use a relative path so MSYS and Unix receive the same toolchain path.
         self.env["ANDROID_NDK_HOME"] = "ndk"
@@ -95,8 +95,7 @@ esac
         result = self.run_shell('"$BASH" scripts/build-rust.sh\n', LARGE_NM="1")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         for abi in ["arm64-v8a", "armeabi-v7a", "x86_64"]:
-            for lib in ["libnetmerge.so", "libpingtweak.so"]:
-                self.assertTrue((self.root / "app/src/main/jniLibs" / abi / lib).is_file())
+            self.assertTrue((self.root / "app/src/main/jniLibs" / abi / "libnetmerge.so").is_file())
 
     def test_native_alignment_rejects_failed_empty_and_small_headers(self):
         self.native_fixture()
