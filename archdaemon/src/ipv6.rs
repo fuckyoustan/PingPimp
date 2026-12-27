@@ -166,29 +166,32 @@ fn update_apns(
         return if disable { Err(()) } else { Ok((0, 0)) };
     };
     let rows = backup_rows(&body).ok_or(())?;
-    let mut failed = 0;
+    let mut groups = std::collections::BTreeMap::new();
     for row in &rows {
-        // AOSP permits selections on the collection URI, not on a row URI.
-        // Restrict the selection to a saved ID and protect IMS/emergency rows.
-        let selection = format!("_id={} AND {DATA_APNS}", row.id);
-        let mut args = if disable {
-            vec![
-                "update".into(),
-                "--uri".into(),
-                "content://telephony/carriers".into(),
-                "--bind".into(),
-                "protocol:s:IP".into(),
-                "--bind".into(),
-                "roaming_protocol:s:IP".into(),
-            ]
+        let target = if disable {
+            ("IP", "IP")
         } else {
-            restore_args(row)
+            (row.proto.as_deref().ok_or(())?, row.roam.as_deref().ok_or(())?)
         };
-        args.extend(["--where".into(), selection.clone()]);
-        let argv: Vec<&str> = args.iter().map(String::as_str).collect();
-        let updated = matches!(run("content", &argv), Some((0, _)));
-        let verified = updated
-            && match run(
+        groups.entry(target).or_insert_with(Vec::new).push(row.id.as_str());
+    }
+    let mut failed = 0;
+    for ((proto, roam), ids) in groups {
+        for batch in ids.chunks(500) {
+            let filter = if batch.len() == 1 {
+                format!("_id={}", batch[0])
+            } else {
+                format!("_id IN ({})", batch.join(","))
+            };
+            let selection = format!("{filter} AND {DATA_APNS}");
+            let mut args = protocol_args(proto, roam);
+            args.extend(["--where".into(), selection.clone()]);
+            let argv: Vec<&str> = args.iter().map(String::as_str).collect();
+            if !matches!(run("content", &argv), Some((0, _))) {
+                failed += batch.len();
+                continue;
+            }
+            let current = match run(
                 "content",
                 &[
                     "query",
@@ -200,28 +203,17 @@ fn update_apns(
                     &selection,
                 ],
             ) {
-                Some((0, body)) => backup_rows(&body).is_some_and(|current| {
-                    current.len() == 1
-                        && current[0].id == row.id
-                        && current[0].proto.as_deref()
-                            == if disable {
-                                Some("IP")
-                            } else {
-                                row.proto.as_deref()
-                            }
-                        && current[0].roam.as_deref()
-                            == if disable {
-                                Some("IP")
-                            } else {
-                                row.roam.as_deref()
-                            }
-                }),
-                _ => false,
+                Some((0, body)) => backup_rows(&body),
+                _ => None,
             };
-        if !verified {
-            println!("MISS APN {}", row.id);
-            failed += 1;
+            let verified: std::collections::BTreeSet<_> = current.unwrap_or_default().into_iter()
+                .filter(|row| row.proto.as_deref() == Some(proto) && row.roam.as_deref() == Some(roam))
+                .map(|row| row.id).collect();
+            failed += batch.iter().filter(|id| !verified.contains(**id)).count();
         }
+    }
+    if failed > 0 {
+        println!("MISS APN {failed}");
     }
     Ok((failed, rows.len()))
 }
@@ -324,9 +316,10 @@ fn backup_rows(body: &str) -> Option<Vec<ApnRow>> {
         return Some(Vec::new());
     }
     let mut rows = Vec::new();
+    let mut ids = std::collections::BTreeSet::new();
     for line in body.lines() {
         let row = parse_apn_row(line)?;
-        if row.proto.is_none() || row.roam.is_none() || rows.iter().any(|r: &ApnRow| r.id == row.id)
+        if row.proto.is_none() || row.roam.is_none() || !ids.insert(row.id.clone())
         {
             return None;
         }
@@ -339,28 +332,19 @@ fn backup_rows(body: &str) -> Option<Vec<ApnRow>> {
     }
 }
 
-fn restore_args(row: &ApnRow) -> Vec<String> {
-    if !valid_id(&row.id)
-        || [&row.proto, &row.roam]
-            .iter()
-            .any(|p| p.as_deref().is_some_and(|p| !valid_protocol(p)))
-    {
-        return Vec::new();
-    }
+fn protocol_args(proto: &str, roam: &str) -> Vec<String> {
     let mut args = vec![
         "update".into(),
         "--uri".into(),
         "content://telephony/carriers".into(),
     ];
-    for (name, value) in [("protocol", &row.proto), ("roaming_protocol", &row.roam)] {
-        if let Some(value) = value {
+    for (name, value) in [("protocol", proto), ("roaming_protocol", roam)] {
             let binding = if value == "NULL" {
                 format!("{name}:n:")
             } else {
                 format!("{name}:s:{value}")
             };
             args.extend(["--bind".into(), binding]);
-        }
     }
     args
 }
@@ -410,6 +394,61 @@ fn valid_protocol(value: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn large_apn_backup_roundtrips_in_bounded_batches() {
+        use std::collections::BTreeMap;
+        let dir = crate::util::tests::scratch("large-apn");
+        let path = dir.join("backup");
+        let mut db = BTreeMap::new();
+        let mut backup = String::new();
+        for i in 1..=4901 {
+            let id = i * 3;
+            let (p, r) = match i % 3 {
+                0 => ("IPV4V6", "IP"),
+                1 => ("NULL", ""),
+                _ => ("IP", "IPV4V6"),
+            };
+            db.insert(id, (p.to_owned(), r.to_owned()));
+            backup.push_str(&format!("Row: {i} _id={id}, protocol={p}, roaming_protocol={r}\n"));
+        }
+        let originals = db.clone();
+        assert!(write_backup(path.to_str().unwrap(), &backup));
+        for disable in [true, false] {
+            let mut calls = 0;
+            let mut checked = std::collections::BTreeSet::new();
+            let result = update_apns(path.to_str().unwrap(), disable, |_, args| {
+                calls += 1;
+                assert!(calls <= 32, "too many provider processes for the 90s worker");
+                assert_eq!(args[2], "content://telephony/carriers");
+                let where_clause = args.windows(2).find(|a| a[0] == "--where").unwrap()[1];
+                let filter = where_clause.strip_suffix(&format!(" AND {DATA_APNS}")).unwrap();
+                let ids = filter.strip_prefix("_id=").or_else(|| filter.strip_prefix("_id IN (")?.strip_suffix(')')).unwrap();
+                let mut output = String::new();
+                for (index, id) in ids.split(',').rev().enumerate() {
+                    assert!(index < 500);
+                    let id = id.parse::<usize>().unwrap();
+                    let row = db.get_mut(&id).unwrap();
+                    if args[0] == "update" {
+                        let value = |s: &str| if s.ends_with(":n:") { "NULL".to_owned() } else { s.split_once(":s:").unwrap().1.to_owned() };
+                        *row = (value(args[4]), value(args[6]));
+                    } else {
+                        assert!(checked.insert(id));
+                        output.push_str(&format!("Row: {index} _id={id}, protocol={}, roaming_protocol={}\n", row.0, row.1));
+                    }
+                }
+                Some((0, output))
+            });
+            assert_eq!(result, Ok((0, 4901)));
+            assert_eq!(checked.len(), 4901);
+            if disable {
+                assert!(db.values().all(|(p, r)| p == "IP" && r == "IP"));
+            } else {
+                assert_eq!(db, originals);
+            }
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn apn_update_uses_provider_supported_selection_and_verifies_readback() {
@@ -550,7 +589,7 @@ mod tests {
     fn apn_restore_supplies_distinct_content_arguments() {
         let row = parse_apn_row("Row: 12 _id=12, protocol=IPV4V6, roaming_protocol=IP").unwrap();
         assert_eq!(
-            restore_args(&row),
+            protocol_args(row.proto.as_deref().unwrap(), row.roam.as_deref().unwrap()),
             vec![
                 "update",
                 "--uri",
@@ -634,13 +673,14 @@ mod tests {
                 if args[0] == "query" {
                     Some((0, "Row: 0 _id=1, protocol=NULL, roaming_protocol=".into()))
                 } else {
-                    Some((if calls.len() == 1 { 0 } else { 1 }, String::new()))
+                    Some((if args.last().unwrap().starts_with("_id=1 ") { 0 } else { 1 }, String::new()))
                 }
             }),
             Ok((1, 2))
         );
+        let first = calls.iter().find(|a| a[0] == "update" && a.last().unwrap().starts_with("_id=1 ")).unwrap();
         assert_eq!(
-            &calls[0][..7],
+            &first[..7],
             [
                 "update",
                 "--uri",
@@ -652,31 +692,21 @@ mod tests {
             ]
         );
         assert_eq!(
-            &calls[0][7..],
+            &first[7..],
             ["--where", &format!("_id=1 AND {DATA_APNS}")]
         );
-        let mut ids = Vec::new();
         assert_eq!(
             update_apns(path.to_str().unwrap(), true, |_, args| {
                 let selection = args.windows(2).find(|p| p[0] == "--where").unwrap()[1];
-                let id = if selection.starts_with("_id=1 ") {
-                    "1"
-                } else {
-                    "2"
-                };
+                assert_eq!(selection, format!("_id IN (1,2) AND {DATA_APNS}"));
                 if args[0] == "query" {
-                    Some((
-                        0,
-                        format!("Row: 0 _id={id}, protocol=IP, roaming_protocol=IP"),
-                    ))
+                    Some((0, "Row: 0 _id=1, protocol=IP, roaming_protocol=IP".into()))
                 } else {
-                    ids.push(id.to_string());
                     Some((0, String::new()))
                 }
             }),
-            Ok((0, 2))
+            Ok((1, 2))
         );
-        assert_eq!(ids, ["1", "2"]);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -815,7 +845,7 @@ mod tests {
     fn null_apn_protocol_is_restored_as_null() {
         let row = parse_apn_row("Row: 0 _id=1, protocol=NULL, roaming_protocol=IP").unwrap();
         assert_eq!(
-            restore_args(&row),
+            protocol_args(row.proto.as_deref().unwrap(), row.roam.as_deref().unwrap()),
             vec![
                 "update",
                 "--uri",
