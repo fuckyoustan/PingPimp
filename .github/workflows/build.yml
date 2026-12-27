@@ -108,6 +108,8 @@ jobs:
             "$tools/apksigner" verify "$apk"
             "$tools/zipalign" -c -P 16 4 "$apk"
             "$tools/aapt2" dump badging "$apk" | grep -F "package: name='org.pingpimp' versionCode='$code' versionName='$version'"
+            echo "Native libraries in $apk:"
+            unzip -Z1 "$apk" | awk '/^lib\/.*\.so$/ { print }' | sort
             sh mainfiles/build.sh "$apk" "$dir"
             unzip -t "$dir/PingPimp-$version.zip"
           done
