@@ -120,6 +120,10 @@ class ReleaseTests(unittest.TestCase):
             self.write(mod + src.name, src.read_text().replace('/data/adb/', 'adb/'))
         self.write(mod+'PingPimp.apk','apk')
         self.write(mod+'system/bin/PingPimp','#!/bin/sh\necho "$*" >> attempts\nexit "$FAIL"\n')
+        for suffix in ('arm64', 'arm'):
+            payload = f'{suffix}\n'
+            self.write(mod+f'system/bin/PingPimp-{suffix}', payload)
+            self.write(mod+f'binary-{suffix}.sha256', hashlib.sha256(payload.encode()).hexdigest()+'\n')
         for name,file in [('apk','PingPimp.apk'),('binary','system/bin/PingPimp')]:
             self.write(mod+name+'.sha256',hashlib.sha256((self.root/mod/file).read_bytes()).hexdigest()+'\n')
         self.write('bin/pm', '#!/bin/sh\necho "$*" >> pm_calls\nexit "$PM"\n')
@@ -132,9 +136,89 @@ python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read(
         self.env.update(FAIL='0',PM='1')
         return 'export PATH="$PWD/bin:$PATH" MODPATH=adb/modules/pingtweakd\n'
 
+    def customize_fixture(self):
+        mod = 'adb/modules/pingtweakd/'
+        for src in (ROOT/'mainfiles').glob('*.sh'):
+            self.write(mod + src.name, src.read_text().replace('/data/adb/', 'adb/'))
+        self.write(mod+'PingPimp.apk','apk')
+        self.write(mod+'system/bin/PingPimp','stale\n')
+        for suffix, data in [('arm64', 'aarch64 payload\n'), ('arm', 'arm32 payload\n')]:
+            self.write(mod+f'system/bin/PingPimp-{suffix}', data)
+            self.write(mod+f'binary-{suffix}.sha256', hashlib.sha256(data.encode()).hexdigest()+'\n')
+        self.write(mod+'apk.sha256', hashlib.sha256(b'apk').hexdigest()+'\n')
+        self.write('bin/pm', '#!/bin/sh\nexit 0\n')
+        self.write('bin/timeout', '#!/bin/sh\n[ "$1" = 60 ] || exit 2\nshift\nexec "$@"\n')
+        self.write('bin/sha256sum', '''#!/bin/sh
+python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
+''')
+        self.write('bin/ln', '#!/bin/sh\necho "$*" >> links\nexit 0\n')
+        for path in ('adb/ap/bin', 'adb/ksu/bin'):
+            (self.root / path).mkdir(parents=True, exist_ok=True)
+        self.env.update(PM='0')
+        return '''export PATH="$PWD/bin:$PATH" MODPATH=adb/modules/pingtweakd
+abort() { echo "$*"; exit 1; }
+ui_print() { echo "$*"; }
+set_perm_recursive() { :; }
+set_perm() { :; }
+API=26
+'''
+
+    def test_customize_detects_root_manager_precedence(self):
+        for variables, expected in [
+                ({'APATCH': 'true', 'KSU': 'true', 'KSU_NEXT': 'true', 'MAGISK_VER_CODE': '27000'}, 'APatch'),
+                ({'KSU': 'true', 'KSU_NEXT': 'true'}, 'KernelSU Next'),
+                ({'KSU': 'true'}, 'KernelSU'),
+                ({'MAGISK_VER_CODE': '27000'}, 'Magisk')]:
+            with self.subTest(expected=expected):
+                setup = self.customize_fixture()
+                run = self.run_shell(setup + '. "$MODPATH/customize.sh"', ARCH='arm64', **variables)
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertIn(f'Method     : {expected}', run.stdout)
+        setup = self.customize_fixture()
+        run = self.run_shell(setup + '. "$MODPATH/customize.sh"', ARCH='arm64',
+                             APATCH='true', KSU='true', KSU_NEXT='true')
+        self.assertIn('adb/ap/bin/PingPimp', (self.root/'links').read_text())
+        self.assertIn('adb/ksu/bin/PingPimp', (self.root/'links').read_text())
+
+    def test_customize_selects_arm_payload(self):
+        setup = self.customize_fixture()
+        run = self.run_shell(setup + '. "$MODPATH/customize.sh"', ARCH='arm', MAGISK_VER_CODE='27000')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((self.root/'adb/modules/pingtweakd/system/bin/PingPimp').read_text(), 'arm32 payload\n')
+
+    def test_customize_normalizes_selected_binary_checksum(self):
+        setup = self.customize_fixture()
+        run = self.run_shell(setup + '. "$MODPATH/customize.sh"', ARCH='arm64', MAGISK_VER_CODE='27000')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        selected = self.root/'adb/modules/pingtweakd/system/bin/PingPimp'
+        checksum = self.root/'adb/modules/pingtweakd/binary.sha256'
+        self.assertEqual(checksum.read_text(), hashlib.sha256(selected.read_bytes()).hexdigest()+'\n')
+
+    def test_customize_rejects_unknown_root_manager(self):
+        setup = self.customize_fixture()
+        run = self.run_shell(setup + '. "$MODPATH/customize.sh"', ARCH='arm64',
+                             APATCH='', KSU='', KSU_NEXT='', MAGISK_VER_CODE='')
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('root manager', run.stdout.lower())
+
+    def test_customize_rejects_unsupported_architecture(self):
+        setup = self.customize_fixture()
+        run = self.run_shell(setup + '. "$MODPATH/customize.sh"', ARCH='x86', MAGISK_VER_CODE='27000')
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('arm64-v8a or armeabi-v7a', run.stdout)
+
+    def test_customize_removes_unselected_payloads(self):
+        setup = self.customize_fixture()
+        run = self.run_shell(setup + '. "$MODPATH/customize.sh"', ARCH='arm64', MAGISK_VER_CODE='27000')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        mod = self.root/'adb/modules/pingtweakd'
+        self.assertFalse((mod/'system/bin/PingPimp-arm64').exists())
+        self.assertFalse((mod/'system/bin/PingPimp-arm').exists())
+
     def test_manager_install_failure_is_nonfatal(self):
         self.write('bin/timeout', '#!/bin/sh\n[ "$1" = 60 ] || exit 2\nshift\n[ "$PM" != stuck ] || { echo expired; exit 124; }\nexec "$@"\n')
-        setup = self.module_fixture() + '''
+        def setup_for_run():
+            return self.module_fixture() + '''
         abort() { echo "$*"; exit 1; }
         ui_print() { echo "$*"; }
         set_perm_recursive() { :; }
@@ -143,10 +227,11 @@ python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read(
         . "$MODPATH/customize.sh"
         '''
         for code in ('1','127','0'):
+            setup = setup_for_run()
             run = self.run_shell(setup, ARCH='arm64', PM=code)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             if code != '0': self.assertIn('PingPimp.apk', run.stdout)
-        timed = self.run_shell(setup, ARCH='arm64', PM='stuck')
+        timed = self.run_shell(setup_for_run(), ARCH='arm64', PM='stuck')
         self.assertEqual(timed.returncode,0)
         self.assertIn('expired', timed.stdout)
         self.assertIn('Extract PingPimp.apk', timed.stdout)
