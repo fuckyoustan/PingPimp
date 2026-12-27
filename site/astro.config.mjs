@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 
-// PingPimp marketing site - static, zero client framework.
+// PingPimp marketing site - static-first, with React islands for motion.
 //
 // `site` is the GitHub Pages project page served from /PingPimp/, so
 // canonical and Open Graph URLs come out absolute. `base` must match that

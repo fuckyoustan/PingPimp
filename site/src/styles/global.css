@@ -33,6 +33,8 @@
   --warm:#ffb597;--on-warm:#522510;--warm-soft:#6f3820;--on-warm-soft:#ffdbcd;
   --shadow:0 12px 32px rgba(0,0,0,.5);
 }
+html:not(.js) [data-motion-reveal]{opacity:1!important;transform:none!important}
+html:not(.js) #hero .ph{opacity:1!important}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:88px}
 body{margin:0;background:var(--bg);color:var(--text);font:400 16px/26px var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -68,19 +70,15 @@ code{font:14px var(--mono);background:var(--bg);padding:2px 8px;border-radius:8p
   .lead{font-size:16px;line-height:24px}
 }
 
-/* reveal on scroll (class .js is set on <html> by the inline head script) */
-.js .rv{opacity:0;transform:translateY(32px);transition:opacity .5s var(--effects),transform .7s var(--spatial);transition-delay:calc(var(--i,0)*70ms)}
-.js .rv.in{opacity:1;transform:none}
-
 /* buttons: pill at rest, squarer on hover and press (M3E shape morph) */
-.btn{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 28px;border-radius:999px;border:0;font:700 16px var(--font);text-decoration:none;transition:border-radius .35s var(--spatial),transform .35s var(--spatial),background-color .2s}
+.btn{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 28px;border-radius:28px;border:0;font:700 16px var(--font);text-decoration:none}
 .btn:hover{border-radius:20px}
-.btn:active{border-radius:12px;transform:scale(.96)}
+.btn:active{border-radius:12px}
 .btn.p{background:var(--accent);color:var(--on-accent)}
 .btn.t{background:var(--soft);color:var(--on-soft)}
 .btn.s{height:44px;padding:0 20px;font-size:14px}
 .btn.w{background:var(--on-accent);color:var(--accent)}
-.ibtn{width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:var(--text);display:grid;place-items:center;transition:border-radius .35s var(--spatial),background-color .2s,opacity .2s}
+.ibtn{width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:var(--text);display:grid;place-items:center}
 .ibtn:hover:not(:disabled){background:var(--surface);border-radius:16px}
 .ibtn.tn{background:var(--soft);color:var(--on-soft)}
 .ibtn.tn:hover:not(:disabled){background:var(--soft);border-radius:16px}
@@ -89,5 +87,5 @@ code{font:14px var(--mono);background:var(--bg);padding:2px 8px;border-radius:8p
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}
-  .js .rv,.js .hero h1 .w{opacity:1;transform:none}
+  .js [data-motion-reveal],.js [data-stagger-item],.js .hero h1 .w{opacity:1;transform:none}
 }

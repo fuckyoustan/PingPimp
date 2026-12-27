@@ -1,9 +1,30 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import FathomSections from '../components/FathomSections.jsx';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Specs from '../components/Specs.astro';
+import Features from '../components/Features.astro';
+import Screens from '../components/Screens.astro';
+import Install from '../components/Install.astro';
+import Faq from '../components/Faq.astro';
+import Cta from '../components/Cta.astro';
+import Footer from '../components/Footer.astro';
+import main from '../scripts/main.js?raw';
 ---
 <Layout>
+  <Header />
   <main id="main">
-    <FathomSections client:only="react" />
+    <div id="top" class="wrap">
+      <Hero />
+      <Specs />
+    </div>
+    <Features />
+    <Screens />
+    <Install />
+    <Faq />
+    <Cta />
   </main>
+  <Footer />
 </Layout>
+
+<script is:inline set:html={main}></script>

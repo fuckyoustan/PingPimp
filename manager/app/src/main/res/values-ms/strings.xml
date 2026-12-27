@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">Gabung rangkaian</string>
+    <string name="notif_title">Menggabungkan rangkaian</string>
+    <string name="notif_waiting">Menunggu rangkaian…</string>
+    <string name="notif_paused_title">Gabungan dijeda</string>
+    <string name="notif_paused">Satu rangkaian sudah memadai. Gabungan disambung semula apabila rangkaian kedua sedia.</string>
+    <string name="stop">Berhenti</string>
+    <string name="tweak_channel">Penalaan</string>
+    <string name="tweak_title">PingPimp sedang menala rangkaian anda</string>
+    <string name="notif_auto_preset">Auto Pintar: %1$s</string>
+    <string name="nav_home">Utama</string>
+    <string name="nav_tweaks">Penalaan</string>
+    <string name="nav_merge">Gabung</string>
+    <string name="nav_apps">Apl</string>
+    <string name="nav_settings">Tetapan</string>
+    <string name="home_status">Status</string>
+    <string name="home_stat_score">Skor</string>
+    <string name="home_stat_rtt">RTT</string>
+    <string name="home_stat_loss">Kehilangan</string>
+    <string name="home_stat_unit_ms">%1$d ms</string>
+    <string name="home_stat_loss_value">%1$d%%</string>
+    <string name="home_root_checking">Menyemak akses root…</string>
+    <string name="home_merge">Wi-Fi + data mudah alih</string>
+    <string name="home_offline">Luar talian</string>
+    <string name="home_link">Pautan</string>
+    <string name="home_score">Skor %1$d · RTT %2$d ms · kehilangan %3$d%%</string>
+    <string name="home_profile">Profil giliran</string>
+    <string name="home_auto">Aktiviti Smart Auto</string>
+    <string name="profile_weak">Rangkaian lemah</string>
+    <string name="profile_low">Latensi rendah</string>
+    <string name="merge_off">Tutup</string>
+    <string name="merge_starting">Memulakan</string>
+    <string name="merge_on">Buka</string>
+    <string name="merge_paused">Dijeda</string>
+    <string name="tweaks_preset">Preset rangkaian</string>
+    <string name="tweaks_preset_desc">Pilih profil penalaan untuk permainan, penstriman atau muat turun.</string>
+    <string name="tweaks_auto">Smart Auto</string>
+    <string name="tweaks_auto_desc">Mengesan apl di latar depan dan memilih set penalaan yang sepadan.</string>
+    <string name="tweaks_toggles">Penalaan</string>
+    <string name="tweaks_tcp">Kawalan kesesakan TCP</string>
+    <string name="tweaks_tcp_desc">Algoritma kawalan kesesakan untuk sambungan aktif.</string>
+    <string name="tcp_kernel_default">Lalai kernel</string>
+    <string name="tweaks_dns">DNS peribadi</string>
+    <string name="dns_default">Lalai sistem</string>
+    <string name="dns_manual">Hos DNS</string>
+    <string name="dns_wifi">DNS Wi-Fi</string>
+    <string name="dns_mobile">DNS mudah alih</string>
+    <string name="dns_search">Cari penyedia</string>
+    <string name="dns_custom">Hos tersuai</string>
+    <string name="preset_default">Lalai</string>
+    <string name="preset_game">Permainan</string>
+    <string name="preset_download">Muat turun</string>
+    <string name="preset_streaming">Penstriman</string>
+    <string name="preset_social">Sosial</string>
+    <string name="preset_browsing">Pelayaran</string>
+    <string name="preset_outdoor">Luar rumah</string>
+    <string name="t_net_state">Matikan keadaan rangkaian</string>
+    <string name="d_net_state">Mematikan imbasan Wi-Fi sentiasa aktif dan log terperinci.</string>
+    <string name="t_saver">Penjimat data</string>
+    <string name="d_saver">Mengehadkan data latar belakang; di Android 13+ turut mengehadkan semua ingress ~8 Mbit/s.</string>
+    <string name="tweaks_ipv6">IPv6</string>
+    <string name="tweaks_ipv6_options">Pilihan IPv6</string>
+    <string name="tweaks_ipv6_options_desc">Satu tempat untuk mengoptimumkan atau melumpuhkan IPv6.</string>
+    <string name="ipv6_mode_system">Piawai sistem</string>
+    <string name="ipv6_mode_optimize">Optimumkan</string>
+    <string name="ipv6_mode_disable">Lumpuhkan</string>
+    <string name="tweaks_ipv6_info">Piawai sistem membiarkan IPv6 mengikut tetapan kernel dan pengendala. Optimumkan mengekalkan IPv6 dan menjadikannya lebih laju dan stabil: cache neighbor discovery dibesarkan ke 512/1024/2048 entri supaya jiran yang sudah selesai tidak diselesaikan semula, dan kernel menghantar tiga router solicitation supaya alamat baharu diperoleh dengan pantas selepas bertukar rangkaian. Lumpuhkan memaksa IPv4 melalui sysctl dan APN pengendala - APN IMS dan kecemasan tidak pernah disentuh, pengendala IPv6 sahaja ditolak, dan kembali memulihkan nilai asal.</string>
+    <string name="ipv6_check">Semakan IPv6</string>
+    <string name="ipv6_check_desc">Kernel, alamat awam, gateway dan sambungan dalam satu imbasan.</string>
+    <string name="ipv6_check_running">Menyemak IPv6…</string>
+    <string name="ipv6_check_run">Jalankan semakan</string>
+    <string name="ipv6_check_kernel_ok">Kernel: IPv6 disokong dan aktif</string>
+    <string name="ipv6_check_kernel_disabled">Kernel: disokong tetapi dilumpuhkan</string>
+    <string name="ipv6_check_kernel_missing">Kernel: tiada sokongan IPv6</string>
+    <string name="ipv6_check_addr">IPv6 awam: %1$s (%2$s)</string>
+    <string name="ipv6_check_addr_none">Tiada alamat IPv6 awam (IPv4 atau link-local sahaja)</string>
+    <string name="ipv6_check_gw">Gateway lalai: %1$s</string>
+    <string name="ipv6_check_gw_none">Tiada laluan lalai IPv6</string>
+    <string name="ipv6_check_ping">Internet IPv6: %1$d ms melalui %2$s</string>
+    <string name="ipv6_check_ping_none">Internet IPv6 tidak dapat dihubungi (timeout)</string>
+    <string name="ipv6_check_ready">IPv6 aktif dan dapat dihubungi, %1$d ms</string>
+    <string name="ipv6_check_unsupported">Kernel ini tiada IPv6</string>
+    <string name="ipv6_check_disabled">IPv6 dilumpuhkan pada peranti ini</string>
+    <string name="ipv6_check_down">IPv6 ada tetapi tidak dapat dihubungi</string>
+    <string name="ipv6_check_native_fail">Enjin native tidak tersedia</string>
+    <string name="t_nic">Matikan ofload NIC</string>
+    <string name="d_nic">Mematikan GRO/GSO pada antara muka rangkaian.</string>
+    <string name="t_irq">Semat IRQ rangkaian</string>
+    <string name="d_irq">Memindahkan gangguan rangkaian ke teras besar.</string>
+    <string name="t_ksoft">Tingkatkan ksoftirqd</string>
+    <string name="d_ksoft">Menaikkan keutamaan urutan softirq rangkaian.</string>
+    <string name="t_wifips">Jitter Wi-Fi rendah</string>
+    <string name="d_wifips">Mematikan penjimatan kuasa Wi-Fi.</string>
+    <string name="t_conntrack">Optimumkan conntrack</string>
+    <string name="d_conntrack">Memperbesar jadual conntrack; tamat masa kekal nilai lalai kernel.</string>
+    <string name="t_tc">Kawalan trafik</string>
+    <string name="d_tc">CAKE, atau fq_codel dengan jalur keutamaan, pada antara muka aktif.</string>
+    <string name="merge_networks">Rangkaian</string>
+    <string name="merge_none">Tiada rangkaian dikesan</string>
+    <string name="merge_no_limit">Tiada had</string>
+    <string name="merge_options">Pilihan</string>
+    <string name="merge_limit">Had kelajuan: %1$s</string>
+    <string name="merge_limit_unit">Mbit/s (0 = tiada had)</string>
+    <string name="merge_even_split">Pembahagian sama rata</string>
+    <string name="merge_even_split_desc">Membahagikan sambungan sama rata, bukan mengikut kelajuan.</string>
+    <string name="merge_auto_pause">Jeda automatik</string>
+    <string name="merge_auto_pause_desc">Jeda gabungan semasa hanya satu rangkaian berfungsi.</string>
+    <string name="merge_boot">Mula semasa but</string>
+    <string name="merge_boot_desc">Perlukan persetujuan VPN sekali sahaja.</string>
+    <string name="merge_about_title">Tentang penggabungan</string>
+    <string name="merge_about_body">Penggabungan menyatukan Wi-Fi dan data mudah alih menjadi satu sambungan, jadi satu muat turun boleh menggunakan kedua-dua talian serentak. Trafik mengalir melalui VPN tempatan dan diedarkan ke setiap rangkaian yang berfungsi. Ia dijeda secara automatik apabila hanya satu rangkaian aktif, dan tidak boleh berjalan bersama VPN lain atau semasa hotspot aktif.</string>
+    <string name="merge_vpn_note">Gabungan berjalan sebagai VPN, jadi tidak boleh berjalan bersama VPN lain.</string>
+    <string name="cancel">Batal</string>
+    <string name="apps_search">Cari apl</string>
+    <string name="apps_user">Pengguna</string>
+    <string name="apps_system">Sistem</string>
+    <string name="apps_block">Sekat</string>
+    <string name="apps_boost">Boost</string>
+    <string name="apps_block_desc">Putuskan internet aplikasi ini.</string>
+    <string name="apps_boost_desc">Laluan pantas untuk trafik aplikasi ini.</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_desc">Pilih cerah, gelap atau ikut sistem.</string>
+    <string name="settings_personalization">Personalisasi</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Cerah</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="settings_dynamic">Warna dinamik</string>
+    <string name="settings_background">Gunakan pelarasan semasa but</string>
+    <string name="settings_background_desc">Matikan untuk menjeda pelarasan selepas peranti dimulakan semula.</string>
+    <string name="tweak_apply">Gunakan sekarang</string>
+    <string name="tweak_import">Import tetapan lama</string>
+    <string name="tweak_paused">Dijeda. Perubahan disimpan sehingga anda menggunakannya.</string>
+    <string name="tweak_active">Pelarasan telah digunakan</string>
+    <string name="tweak_pending">Menggunakan perubahan…</string>
+    <string name="tweak_failed">Sesetengah perubahan gagal. Semak log dalam Tetapan.</string>
+    <string name="tweak_skipped">Sesetengah pelarasan dilangkau. Semak log dalam Tetapan.</string>
+    <string name="settings_log">Log aktiviti</string>
+    <string name="log_export">Eksport</string>
+    <string name="log_empty">Belum ada aktiviti</string>
+    <string name="home_card_connection">Sambungan</string>
+    <string name="home_card_connection_online">Atas talian</string>
+    <string name="home_card_connection_offline">Luar talian</string>
+    <string name="home_card_root">Daemon</string>
+    <string name="install_magisk_module">Daemon belum disambungkan. Pasang ZIP PingPimp yang sepadan dalam Magisk dan mulakan semula peranti.</string>
+    <string name="home_card_root_ok">Diberikan</string>
+    <string name="home_card_root_missing">Tidak tersedia</string>
+    <string name="home_device_model">Model peranti</string>
+    <string name="home_device_version">Versi PingPimp</string>
+    <string name="home_device_android">Versi Android</string>
+    <string name="home_device_kernel">Kernel</string>
+    <string name="home_device_chipset">Cipset</string>
+    <string name="home_score_summary">Skor %1$d · %2$d ms · kehilangan %3$d%%</string>
+    <string name="support_title">Sokongan</string>
+    <string name="support_row_desc">Derma melalui QRIS, PayPal atau Sociabuzz.</string>
+    <string name="support_intro">Suka PingPimp? Sokong pembangunannya.</string>
+    <string name="support_qris_hint">Imbas dengan mana-mana aplikasi yang menerima QRIS.</string>
+    <string name="support_paypal" translatable="false">PayPal</string>
+    <string name="support_sociabuzz" translatable="false">Sociabuzz</string>
+    <string name="cd_qris">Kod pembayaran QRIS</string>
+    <string name="home_footer">Dibina dengan ♥ oleh \@fuckyoustan</string>
+    <string-array name="banner_messages">
+        <item>Salahkan lag? Nampak sangat itu masalah skill.</item>
+        <item>Ping aku rendah sampai boleh meramal masa depan.</item>
+        <item>Sambungan aku rasminya lebih stabil daripada kesihatan mental aku.</item>
+        <item>Mereka sangka aku guna skrip. Tak, itu PingPimp buat kerja.</item>
+        <item>Bayangkan masih lag tahun 2026. Bukan aku.</item>
+        <item>Nak suruh sentuh rumput, tapi ping kau terlalu tinggi untuk render-nya.</item>
+        <item>PingPimp menyala, otak tutup, masih bawa pasukan ini menang.</item>
+        <item>Kalaulah PingPimp boleh optimumkan pilihan hidup aku…</item>
+        <item>Ping aku lebih rendah daripada PNGK aku sekarang. Kami terima itu.</item>
+        <item>Dikuasakan oleh PingPimp. Alasan anda rasminya tidak sah.</item>
+        <item>Lag? Maaf, aku tak fasih bahasa \'Wi-Fi McDonald\'s\'.</item>
+        <item>Berjalan dengan kafein tulen dan 0% kehilangan paket.</item>
+        <item>Musuh menangis dalam sembang umum ialah muzik latar kegemaranku.</item>
+        <item>Sambungan lancar, main berterabur. Seimbang sempurna.</item>
+        <item>PingPimp: Mengubah script kiddie jadi dewa sejak hari pertama.</item>
+    </string-array>
+    <string name="log_save">Simpan log</string>
+    <string name="log_save_desc">Simpan fail log ke storan dalaman atau folder Download.</string>
+    <string name="log_share">Kongsi log</string>
+    <string name="log_share_desc">Hantar fail log melalui apl lain.</string>
+    <string name="log_saved_to">Log disimpan di %1$s</string>
+    <string name="log_save_failed">Gagal menyimpan fail log.</string>
+    <string name="apps_no_apps">Tiada apl ditemui</string>
+    <string name="apps_label_system">Sistem</string>
+    <string name="apps_label_blocked">Disekat</string>
+    <string name="apps_label_boosted">Diboost</string>
+    <string name="apps_loading">Memuatkan apl…</string>
+    <string name="apps_filter">Tapis</string>
+    <string name="settings_appearance">Penampilan</string>
+    <string name="settings_banner">Sepanduk tersuai</string>
+    <string name="settings_banner_desc">Pasang gambar pilihan anda sebagai sepanduk halaman utama.</string>
+    <string name="banner_upload">Muat naik</string>
+    <string name="banner_reset">Set semula</string>
+    <string name="banner_updated">Sepanduk dikemas kini.</string>
+    <string name="banner_reset_done">Sepanduk dikembalikan kepada lalai.</string>
+    <string name="banner_too_large">Fail terlalu besar. Maksimum 5 MB.</string>
+    <string name="banner_bad_format">Format tidak disokong. Guna JPG, PNG, WebP atau GIF.</string>
+    <string name="banner_failed">Gagal memasang sepanduk.</string>
+    <string name="settings_floating_nav">Bar navigasi terapung</string>
+    <string name="settings_floating_nav_desc">Bar bawah terapung dan kekal di tempat semasa anda menatal.</string>
+    <string name="settings_language">Bahasa</string>
+    <string name="settings_language_desc">Lalai mengikut bahasa peranti.</string>
+    <string name="settings_uninstall">Nyahpasang</string>
+    <string name="settings_uninstall_desc">Pulihkan tetapan rangkaian asal, kemudian buang PingPimp.</string>
+    <string name="uninstall_confirm_title">Pulihkan tetapan dan nyahpasang?</string>
+    <string name="uninstall_confirm_message">PingPimp akan menghentikan Merge, memulihkan tetapan rangkaian dan menyahpasang aplikasi. Magisk akan memadam modul selepas peranti dimulakan semula. Jika anda hanya menyahpasang aplikasi melalui Android, modul terus berjalan.</string>
+    <string name="uninstall_working">Memulihkan dan menyahpasang…</string>
+    <string name="uninstall_root_required">Akses root diperlukan. Tiada apa-apa diubah atau dinyahpasang.</string>
+    <string name="uninstall_stop_failed">Merge gagal dihentikan. Nyahpasang dibatalkan.</string>
+    <string name="uninstall_restore_failed">Nyahpasang gagal. Aplikasi masih dipasang.</string>
+    <string name="settings_about">Tentang</string>
+    <string name="about_version_format">Versi %1$s</string>
+    <string name="about_telegram_group">Kumpulan Telegram</string>
+    <string name="about_telegram_channel">Saluran Telegram</string>
+    <string name="about_sources">Sumber</string>
+    <string name="about_license">Lesen</string>
+    <string name="about_license_desc">MIT License</string>
+    <string name="about_source">Kod sumber</string>
+    <string name="about_source_desc">Lihat kod sumber di GitHub</string>
+    <string name="about_maintainer">Penyelenggara</string>
+    <string name="about_maintainer_role">Pencipta &amp; penyelenggara</string>
+    <string name="cd_app_icon">Ikon aplikasi</string>
+    <string name="cd_maintainer_photo">Foto profil penyelenggara</string>
+    <string name="cd_github">GitHub</string>
+    <string name="cd_telegram">Telegram</string>
+    <string name="about_pingpimp">Tentang PingPimp</string>
+    <string name="cd_back">Kembali</string>
+    <string name="language_title">Pilih bahasa</string>
+    <string name="language_system">Lalai sistem</string>
+    <string name="home_root_value_ok">OK</string>
+    <string name="home_root_value_missing">NO</string>
+    <string name="home_root_value_checking">…</string>
+
+    <!-- v12.8.0: option info popups + dynamic color description -->
+    <string name="settings_dynamic_desc">Warnakan aplikasi daripada kertas dinding anda, gaya Material You.</string>
+    <string name="tweaks_auto_info">Smart Auto memerhati aplikasi di hadapan dan memilih set penalaan yang sesuai — latensi rendah untuk permainan, daya pemprosesan untuk muat turun. Semasa aktif, pratetap rangkaian dan TCP dikawalnya sendiri (baris disembunyikan) dan DNS Wi-Fi/selular dipisahkan.</string>
+    <string name="tweaks_preset_info">Pratetap ialah himpunan penalaan kernel dan rangkaian yang sedia untuk satu kegunaan: Permainan kekalkan latensi rendah, Muat Turun utamakan daya pemprosesan, Penstriman dan Sosial imbangkan kedua-duanya, Pelayaran dan Lalai kekal dekat dengan kernel, Luar Rumah ditala untuk isyarat lemah.</string>
+    <string name="tweaks_tcp_info">Kawalan kesesakan menentukan seberapa pantas TCP boleh menghantar dan bagaimana ia bertindak balas terhadap kehilangan. Sesetengah algoritma mengejar daya pemprosesan (BBR), yang lain keadilan (Cubic). Pilih yang sesuai dengan rangkaian anda, atau kekalkan lalai kernel.</string>
+    <string name="tweaks_dns_info">DNS peribadi menyulitkan semua pertanyaan melalui DNS-over-TLS. Tetapkan satu hos agar penyelesai sama di semua tempat, atau hos berbeza untuk Wi-Fi dan selular. Lalai sistem kekal menggunakan apa yang OS gunakan.</string>
+    <string name="info_net_state">Mematikan perakaunan netstats, imbasan Wi-Fi yang sentiasa berjalan dan log kernel rangkaian yang terperinci. Jimat sedikit CPU dan bateri; pengira data dalam aplikasi lain mungkin berhenti dikemas kini.</string>
+    <string name="info_saver">Mengehadkan data latar belakang dan kadar masuk supaya tiada aplikasi boleh memenuhi talian anda. Berguna pada sambungan berkuota atau lemah; penstriman dan muat turun mungkin perlahan.</string>
+    <string name="info_nic">Mematikan GRO/GSO, cantuman paket kernel pada antara muka rangkaian. Paket diproses satu demi satu: CPU sedikit lebih sibuk tetapi latensi lebih rendah dan agihan lebih adil.</string>
+    <string name="info_irq">Memindahkan gangguan rangkaian ke teras besar tempat prestasi berada, bukan dibiarkan pada teras kecil. Paling ketara pada cip berbilang teras di bawah bebanan.</string>
+    <string name="info_ksoft">Menaikkan keutamaan bebenang ksoftirqd yang mengosongkan baris gilir softirq rangkaian, supaya paket yang menunggu segera dikendalikan apabila CPU sibuk.</string>
+    <string name="info_wifips">Mematikan penjimatan kuasa Wi-Fi supaya radio tidak tidur di antara paket. Bateri sedikit lebih habis, tetapi lonjakan latensi akibat penjimatan kuasa hilang.</string>
+    <string name="info_conntrack">Menala jadual penjejakan sambungan: tamat masa lebih pendek untuk koneksi mati dan jadual lebih besar, supaya sambungan baru kekal berfungsi di bawah bebanan berat. Nilai kernel kembali apabila dimatikan.</string>
+    <string name="info_tc">Membentuk trafik pada antara muka aktif dengan CAKE, atau fq_codel dengan jalur keutamaan. Baris gilir kekal pendek di bawah bebanan supaya ping stabil semasa memuat turun.</string>
+    <string name="info_even_split">Secara lalai sambungan tersebar merentasi rangkaian bergabung mengikut kelajuan. Pembahagian sama rata memberi setiap antara muka bilangan sambungan yang sama, jadi tiada talian terbiar.</string>
+    <string name="info_auto_pause">Apabila hanya satu rangkaian aktif, tiada apa untuk digabungkan dan VPN hanya membazirkan bateri. Jeda sendiri meletakkan penggabungan sehingga rangkaian kedua kembali.</string>
+    <string name="info_boot">Memulakan penggabungan secara automatik selepas boot. Android meminta izin VPN sekali sahaja — jika anda membatalkannya, buka aplikasi dan jalankan penggabungan sekali untuk memberikannya semula.</string>
+    <string name="merge_limit_invalid">Masukkan nombor yang lebih besar daripada atau sama dengan 0.</string>
+</resources>

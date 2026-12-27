@@ -4,3 +4,13 @@
 /.gradle/
 /app/build/
 /local.properties
+/archconfig/target/
+/archdaemon/target/
+/manager/.gradle/
+/manager/.kotlin/
+/manager/local.properties
+/manager/app/build/
+/manager/app/src/main/jniLibs/
+/manager/build/
+/mainfiles/system/bin/PingPimp
+/.superpowers/sdd/

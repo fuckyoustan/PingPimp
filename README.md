@@ -1,11 +1,9 @@
 <div align="center">
 
 # PingPimp
-**The Ultimate Android Network Alchemist for Gamers & Power Users.**
+**A Magisk network tuning module with an Android remote and Merge VPN.**
 
 <a href="https://github.com/fuckyoustan/PingPimp/blob/main/LICENSE"><img src="https://img.shields.io/badge/MIT-white?style=for-the-badge&logo=andela&logoColor=white&label=License&labelColor=222" alt="License"></a>
-
-*Stop blaming lag. It's time to take absolute control of your connection.*
 
 ---
 
@@ -14,6 +12,7 @@
 | | |
 |---|---|
 | Min SDK | Android 8.0 (API 26) |
+| Module | Magisk 27+, arm64-v8a |
 | Target SDK | Android 17 (API 37) |
 | Languages | Kotlin · Rust |
 | License | MIT |
@@ -25,15 +24,15 @@
 | ![Home](screenshot/1.png) | ![Tweaks](screenshot/2.png) | ![Merge](screenshot/3.png) |
 | ![Apps](screenshot/4.png) | ![Settings](screenshot/5.png) | ![Info](screenshot/6.png) |
 
-## PingPimp vs The Rest
+## Installation and upgrades
 
-| Feature | PingPimp | Other tweak apps |
-| :--- | :--- | :--- |
-| **Interface** | Gorgeous Material You | Terminal / cryptic sliders |
-| **App Targeting** | Yes (Select specific apps to boost/isolate) | No (Applies globally, causing instability) |
-| **Mechanism** | Real `iptables` & kernel-level routing | Placebo `build.prop` edits |
-| **Flexibility** | Change tweaks on the fly | Requires rebooting every time |
-| **Reversibility** | Vendor values are backed up and restored | Leftovers survive uninstall |
+Install `PingPimp-12.15.1.zip` in Magisk and reboot. The ZIP includes a normal Android app, `PingPimp.apk`. If the installer could not update the app, extract it from the same ZIP and install it manually. Keep your existing data and use a build signed by the same key.
+
+**Upgrading? Open the new app once and let it connect before removing it.** This transfers original network settings that may exist only in the old app's private storage. A fresh install starts paused. Choose **Apply now** for this boot and **Apply tweaks at boot** to start automatically on future boots.
+
+The Rust daemon runs independently of the app. Merge requires the app and Android VPN consent. See the [module guide](mainfiles/README.md) for builds, diagnostics, removal and device checks.
+
+To export tuning activity, connect the manager and use **Settings > Save log** or **Share log**. The daemon keeps recording while the manager is closed. If the connection fails, reconnect and retry the export.
 
 ## Features
 
@@ -50,19 +49,21 @@
 ## Project Structure
 
 ```
-├── app/                        # Android app (Kotlin + Compose)
+├── manager/app/                # Android app (Kotlin + Compose)
 │   └── src/main/java/org/pingpimp/
 │       ├── merge/              # VPN service, engine, tracker, stats
-│       ├── root/               # Persistent su shell + Rust tweak binary bridge
-│       ├── tweaks/             # Presets, DNS, kernel tuner, firewall, etc.
+│       ├── ipc/                # Authenticated remote, protocol v3
+│       ├── tweaks/             # Display models and legacy preferences
 │       ├── ui/                 # Compose screens (Home, Tweaks, Merge, Apps, ...)
 │       └── theme/              # Material 3 Expressive theme
 ├── rust/netmerge/              # Rust merge engine (JNI, smoltcp netstack)
-├── rust/pingtweak/             # Rust tweak engine (every tweak runs here, no scripts)
-├── scripts/build-rust.sh       # Builds the .so files for every ABI
+├── archconfig/                 # Settings, migrations and presets
+├── archdaemon/                 # Rust policy, probes, tweak execution and restore
+├── mainfiles/                  # Magisk lifecycle and system/bin/PingPimp
+├── scripts/build-rust.sh       # ARM64 executable and Merge JNI library
 ├── screenshot/                 # App screenshots
-├── site/                       # Marketing site (Astro, deploys to Pages)
-└── .github/workflows/          # build.yml: engine + APK · site.yml: Pages
+├── site/                       # Astro, React and Framer Motion website
+└── .github/workflows/          # build.yml: Magisk ZIP · site.yml: Pages
 ```
 
 ## Community & Support
@@ -71,12 +72,9 @@ Got a question, bug report, or just want to hang out with fellow flashaholics? J
 [![Telegram Channel](https://img.shields.io/badge/Telegram-Channel-2CA5E0.svg?style=for-the-badge&logo=telegram)](https://t.me/EverythingAboutArchive)
 [![Telegram Group](https://img.shields.io/badge/Telegram-Group-2CA5E0.svg?style=for-the-badge&logo=telegram)](https://t.me/EverythingAboutArchiveGroup)
 
-## Disclaimer & Credits
-PingPimp messes with core Linux networking tables. It is designed to be reversible: tweaks
-back up the values they change and restore them when switched off, and uninstalling the app
-removes everything except sysctl values already restored on the way out. I am not responsible
-for thermonuclear wars, missed alarms, or you getting banned from your favorite game (though
-you won't, because we don't touch game files).
+## Removal
+
+Removing the app through Android leaves the module and its settings in place. To restore settings and remove both components, use **Settings > Uninstall** inside PingPimp and reboot. Removing the module in Magisk keeps Merge available and schedules restoration after Android starts. If restoration fails, keep `/data/adb/pingpimp` intact for the next boot.
 
 ---
 <div align="center">
