@@ -1,7 +1,10 @@
 //! Commands used by the module scripts, the manager app and the WebUI.
 
-use std::process::Command;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::io::Read;
+use std::os::unix::process::CommandExt;
+use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::daemon::Daemon;
 use crate::store::{Config, Store, DATA_DIR};
@@ -9,19 +12,59 @@ use crate::tuner::{Out, System};
 
 pub struct Device;
 
-fn capture(command: &mut Command) -> Out {
-    match command.output() {
-        Ok(o) => Out { ok: o.status.success(), text: String::from_utf8_lossy(&o.stdout).into_owned() },
-        Err(_) => Out { ok: false, text: String::new() },
+/** Longer than the slowest engine command (MTU search), short enough to keep the daemon alive. */
+const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
+
+/** Runs `command` in its own process group. None when it did not finish in `limit`; the group is killed. */
+fn capture(command: &mut Command, limit: Duration) -> Option<Out> {
+    let deadline = Instant::now() + limit;
+    let spawned = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).process_group(0).spawn();
+    let Ok(mut child) = spawned else { return Some(Out { ok: false, text: String::new() }) };
+    let mut pipe = child.stdout.take()?;
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = pipe.read_to_end(&mut bytes);
+        let _ = sender.send(bytes);
+    });
+    let bytes = receiver.recv_timeout(limit).ok();
+    let mut status = None;
+    while bytes.is_some() {
+        status = child.try_wait().ok().flatten();
+        if status.is_some() || Instant::now() >= deadline {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
     }
+    match (bytes, status) {
+        (Some(bytes), Some(status)) => {
+            Some(Out { ok: status.success(), text: String::from_utf8_lossy(&bytes).into_owned() })
+        }
+        _ => {
+            // SAFETY: plain syscall; the group id is the child that was spawned as its leader.
+            unsafe { libc::kill(-(child.id() as i32), libc::SIGKILL) };
+            let _ = child.wait();
+            None
+        }
+    }
+}
+
+/** A command that hangs must not stop the daemon: give up on it and name it in the log. */
+fn bounded(command: &mut Command, what: &str) -> Out {
+    capture(command, COMMAND_TIMEOUT).unwrap_or_else(|| {
+        if let Ok(store) = Store::open(DATA_DIR) {
+            store.log("FAIL", &format!("Command timed out: {}", what.replace('\n', "; ")));
+        }
+        Out { ok: false, text: String::new() }
+    })
 }
 
 impl System for Device {
     fn engine(&self, args: &[&str]) -> Out {
-        capture(Command::new("/proc/self/exe").args(args))
+        bounded(Command::new("/proc/self/exe").args(args), &args.join(" "))
     }
     fn sh(&self, script: &str) -> Out {
-        capture(Command::new("/system/bin/sh").arg("-c").arg(script))
+        bounded(Command::new("/system/bin/sh").arg("-c").arg(script), script)
     }
     fn read(&self, path: &str) -> Option<String> {
         std::fs::read_to_string(path).ok()
@@ -114,6 +157,16 @@ fn network_ready() -> bool {
     line.contains("netd=running") && line.contains("iface=1")
 }
 
+/** `key=value` of every setting that differs, so the log shows what the daemon received. */
+fn changes(old: &Config, new: &Config) -> Vec<String> {
+    old.pairs()
+        .into_iter()
+        .zip(new.pairs())
+        .filter(|(a, b)| a != b)
+        .map(|(_, (k, v))| format!("{k}={v}"))
+        .collect()
+}
+
 fn daemon(store: &Store) -> i32 {
     let Some(_guard) = store.lock("daemon.lock", false) else {
         eprintln!("PingPimp daemon is already running");
@@ -150,6 +203,11 @@ fn daemon(store: &Store) -> i32 {
             }
             let text = store.read("config.conf");
             if boot || text != seen {
+                if !boot {
+                    for change in changes(&Config::parse(&seen), &Config::parse(&text)) {
+                        store.log("INFO", &format!("Setting: {change}"));
+                    }
+                }
                 daemon.reconcile(store.config(), boot);
                 if boot {
                     Device.engine(&["bootmisc"]);
@@ -220,4 +278,39 @@ pub fn dispatch(cmd: &str, args: &[&str]) -> Option<i32> {
         "restore" => restore(&store),
         _ => import(&store, args),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sh(script: &str) -> Command {
+        let mut c = Command::new("sh");
+        c.arg("-c").arg(script);
+        c
+    }
+
+    #[test]
+    fn changes_lists_only_what_differs() {
+        let mut new = Config::default();
+        new.set("auto", "1").unwrap();
+        assert_eq!(changes(&Config::default(), &new), ["auto=1"]);
+    }
+
+    #[test]
+    fn capture_returns_output_and_status() {
+        let out = capture(&mut sh("echo hi"), Duration::from_secs(5)).unwrap();
+        assert!(out.ok);
+        assert_eq!(out.text, "hi\n");
+    }
+
+    #[test]
+    fn capture_gives_up_on_a_hanging_command() {
+        // The second case exits at once but leaves a child holding the pipe.
+        for script in ["sleep 20", "sleep 20 & echo started"] {
+            let started = Instant::now();
+            assert!(capture(&mut sh(script), Duration::from_millis(300)).is_none());
+            assert!(started.elapsed() < Duration::from_secs(5), "{script}");
+        }
+    }
 }
