@@ -83,35 +83,45 @@ class ReleaseTests(unittest.TestCase):
         package = (ROOT/'archdaemon/Cargo.toml').read_text().split('[[bin]]')[0]
         self.assertIn(f'version = "{prop["version"]}"', package.splitlines())
 
-    def test_single_zip(self):
+    def test_dual_abi_zip(self):
         shutil.copytree(ROOT/'mainfiles', self.root/'mainfiles', ignore=shutil.ignore_patterns('system'))
-        binary = self.write('mainfiles/system/bin/PingPimp', '')
-        binary.write_bytes(b'\x7fELF\x02\x01' + bytes(10) + b'\x03\x00\xb7\x00' + bytes(44))
+        arm64 = self.write('mainfiles/system/bin/PingPimp-arm64', '')
+        arm64.write_bytes(b'\x7fELF\x02\x01' + bytes(10) + b'\x03\x00\xb7\x00' + bytes(44))
+        arm32 = self.write('mainfiles/system/bin/PingPimp-arm', '')
+        arm32.write_bytes(b'\x7fELF\x01\x01' + bytes(10) + b'\x03\x00\x28\x00' + bytes(44))
         apk = self.root/'manager.apk'
         with zipfile.ZipFile(apk, 'w') as source:
             source.writestr('lib/arm64-v8a/libnetmerge.so', b'jni')
+            source.writestr('lib/armeabi-v7a/libnetmerge.so', b'jni')
         build = 'sh mainfiles/build.sh manager.apk out'
         self.env['PYTHON'] = sys.executable
         result = self.run_shell(build)
         self.assertEqual(result.returncode, 0, result.stderr)
         with zipfile.ZipFile(self.root/'out/PingPimp-12.15.1.zip') as z:
             self.assertEqual(z.read('PingPimp.apk'), apk.read_bytes())
-            self.assertEqual(z.read('system/bin/PingPimp'), binary.read_bytes())
-            self.assertEqual(z.getinfo('system/bin/PingPimp').external_attr >> 16 & 0o777, 0o755)
+            self.assertEqual(z.read('system/bin/PingPimp-arm64'), arm64.read_bytes())
+            self.assertEqual(z.read('system/bin/PingPimp-arm'), arm32.read_bytes())
+            for name in ('system/bin/PingPimp-arm64', 'system/bin/PingPimp-arm'):
+                self.assertEqual(z.getinfo(name).external_attr >> 16 & 0o777, 0o755)
             self.assertIn('action.sh', z.namelist())
-            for file, name in [(apk,'apk'),(binary,'binary')]:
+            self.assertIn('system.prop', z.namelist())
+            for file, name in [(apk,'apk'), (arm64,'binary-arm64'), (arm32,'binary-arm')]:
                 self.assertEqual(z.read(name+'.sha256').decode().strip(), hashlib.sha256(file.read_bytes()).hexdigest())
         valid = apk.read_bytes()
-        for libs in [[], ['libnetmerge.so', 'libpingtweak.so']]:
+        for libs in [[], ['lib/arm64-v8a/libnetmerge.so'],
+                     ['lib/arm64-v8a/libnetmerge.so', 'lib/armeabi-v7a/libnetmerge.so',
+                      'lib/x86/libnetmerge.so'],
+                     ['lib/arm64-v8a/libnetmerge.so', 'lib/armeabi-v7a/libnetmerge.so',
+                      'lib/armeabi-v7a/libpingtweak.so']]:
             with self.subTest(libs=libs):
                 with zipfile.ZipFile(apk, 'w') as source:
                     for lib in libs:
-                        source.writestr('lib/arm64-v8a/' + lib, b'jni')
+                        source.writestr(lib, b'jni')
                 rejected = self.run_shell(build)
                 self.assertNotEqual(rejected.returncode, 0)
-                self.assertIn('Expected an ARM64 manager', rejected.stderr)
+                self.assertIn('Expected ARM manager', rejected.stderr)
         apk.write_bytes(valid)
-        binary.write_bytes(b'invalid')
+        arm32.write_bytes(b'invalid')
         self.assertNotEqual(self.run_shell(build).returncode, 0)
 
     def module_fixture(self):

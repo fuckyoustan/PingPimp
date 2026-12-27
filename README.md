@@ -12,7 +12,7 @@
 | | |
 |---|---|
 | Min SDK | Android 8.0 (API 26) |
-| Module | Magisk 27+, arm64-v8a |
+| Module | Magisk, APatch, KernelSU, KernelSU Next; arm64-v8a and armeabi-v7a |
 | Target SDK | Android 17 (API 37) |
 | Languages | Kotlin · Rust |
 | License | MIT |
@@ -26,7 +26,7 @@
 
 ## Installation and upgrades
 
-Install `PingPimp-12.15.1.zip` in Magisk and reboot. The ZIP includes a normal Android app, `PingPimp.apk`. If the installer could not update the app, extract it from the same ZIP and install it manually. Keep your existing data and use a build signed by the same key.
+Install `PingPimp-12.15.1.zip` in Magisk, APatch, KernelSU, or KernelSU Next and reboot. The installer selects the ARM64 or ARM32 Rust daemon for the device and exposes it as `/system/bin/PingPimp`. The ZIP includes a normal Android app, `PingPimp.apk`. If the installer could not update the app, extract it from the same ZIP and install it manually. Keep your existing data and use a build signed by the same key.
 
 **Upgrading? Open the new app once and let it connect before removing it.** This transfers original network settings that may exist only in the old app's private storage. A fresh install starts paused. Choose **Apply now** for this boot and **Apply tweaks at boot** to start automatically on future boots.
 
@@ -59,8 +59,8 @@ To export tuning activity, connect the manager and use **Settings > Save log** o
 ├── rust/netmerge/              # Rust merge engine (JNI, smoltcp netstack)
 ├── archconfig/                 # Settings, migrations and presets
 ├── archdaemon/                 # Rust policy, probes, tweak execution and restore
-├── mainfiles/                  # Magisk lifecycle and system/bin/PingPimp
-├── scripts/build-rust.sh       # ARM64 executable and Merge JNI library
+├── mainfiles/                  # Root-manager lifecycle and system/bin/PingPimp
+├── scripts/build-rust.sh       # ARM64/ARM32 executables and Merge JNI libraries
 ├── screenshot/                 # App screenshots
 ├── site/                       # Astro, React and Framer Motion website
 └── .github/workflows/          # build.yml: Magisk ZIP · site.yml: Pages

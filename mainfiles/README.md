@@ -1,15 +1,24 @@
 # PingPimp 12.15.1
 
-Android 8 or later, ARM64 (`arm64-v8a`), Magisk 27 or later. The internal ID `pingtweakd` allows Magisk to update the previous module in place.
+Android 8 or later, ARM64 (`arm64-v8a`) or ARM32 (`armeabi-v7a`). The module
+works with Magisk, APatch, KernelSU, and KernelSU Next. The internal ID
+`pingtweakd` allows an existing module to update in place. x86 and x86_64 are
+not supported.
 
 ## Install or update
 
-1. Select `PingPimp-12.15.1.zip` in Magisk under **Modules > Install from storage**. The installer checks both payloads and asks Android to install or update the manager once.
+1. Select `PingPimp-12.15.1.zip` in your root manager's module installer. The ZIP contains both ARM payloads; `customize.sh` selects the matching one and exposes it as `/system/bin/PingPimp`. It also asks Android to install or update the manager once.
 2. Reboot. If Android could not install the manager, extract `PingPimp.apk` from that ZIP and install it manually. If the signing keys differ, obtain a compatible build. Uninstalling the old app or clearing its data can destroy the only copy of your original settings.
 3. **On upgrade, open the updated app once before deleting it.** Wait for the daemon to connect and check the Tweaks tab for errors. The app transfers old backups before it enables writes. Preferences already in the daemon take priority. If you see **Import previous settings**, choose it to copy your previous app preferences.
 4. A new installation starts paused. Edit settings and select **Apply now**. Enable **Apply tweaks at boot** to resume automatically after reboot. Turning that option off leaves the current session running.
 
-Magisk exposes `/system/bin/PingPimp` systemlessly. The boot service runs the module's own executable and retries a failed launch up to three times. The manager uses a private filesystem socket. Its installed APK must match `apk.sha256` from the same ZIP. Rebuilding or signing it again requires a new module. The module adds no SELinux permissions.
+The root manager exposes `/system/bin/PingPimp` systemlessly. APatch and
+KernelSU-compatible installations also receive a symlink when the manager's
+binary directory exists. The boot service runs the selected executable and
+retries a failed launch up to three times. The manager uses a private
+filesystem socket. Its installed APK must match `apk.sha256` from the same
+ZIP. Rebuilding or signing it again requires a new module. The module adds no
+SELinux permissions.
 
 ## Diagnostics
 
@@ -25,7 +34,10 @@ Magisk exposes `/system/bin/PingPimp` systemlessly. The boot service runs the mo
 
 ## Build from the repository root
 
-Use Linux, Python 3, the Android SDK and NDK, JDK 17 or later and the Rust `aarch64-linux-android` target. Set `ANDROID_NDK_HOME` and configure signing as in `.github/workflows/build.yml` for a release. A debug key cannot update an app signed with a release key.
+Use Linux, Python 3, the Android SDK and NDK, JDK 17 or later and the Rust
+`aarch64-linux-android` and `armv7-linux-androideabi` targets. Set
+`ANDROID_NDK_HOME` and configure signing as in `.github/workflows/build.yml`
+for a release. A debug key cannot update an app signed with a release key.
 
 ```sh
 bash scripts/build-rust.sh
