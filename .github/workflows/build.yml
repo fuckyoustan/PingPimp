@@ -98,10 +98,12 @@ jobs:
           bash mainfiles/build.sh rust/pingtweak/target/aarch64-linux-android/release/PingPimp \
             app/build/outputs/apk/release/app-release.apk "$VERSION_NAME" "$VERSION_CODE" \
             "module-out/PingPimp-v${VERSION_NAME}.zip"
-      - uses: actions/upload-artifact@v4
+      # archive: false uploads the module ZIP as-is, so the download is
+      # flash-ready (not a ZIP inside a ZIP). The artifact takes the file name.
+      - uses: actions/upload-artifact@v7
         with:
-          name: module
           path: module-out/*.zip
+          archive: false
           if-no-files-found: error
       - name: Show signing certificate
         run: |
@@ -142,34 +144,19 @@ jobs:
             echo "cert_dn=${CERT_DN}"
             echo "release_tag=${RELEASE_TAG}"
           } >> "$GITHUB_OUTPUT"
-      # Transport artifact for the notify job (workbench pattern):
-      # short retention, consumed by the Telegram sender below.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apks
-          retention-days: 1
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-      - name: Stage release APK
+      - name: Stage release module
         if: steps.meta.outputs.release_tag != ''
         env:
           RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
         run: |
           mkdir -p release-out
-          cp app/build/outputs/apk/release/app-release.apk \
-            "release-out/PingPimp-${RELEASE_TAG//\//-}.apk"
-      - name: Stage release module
-        if: steps.meta.outputs.release_tag != ''
-        run: cp module-out/*.zip release-out/
+          cp module-out/*.zip "release-out/PingPimp-${RELEASE_TAG//\//-}.zip"
       - name: Publish GitHub Release
         if: steps.meta.outputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.release_tag }}
           files: |
-            release-out/*.apk
             release-out/*.zip
           generate_release_notes: true
           fail_on_unmatched_files: true
@@ -205,11 +192,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Download staged APKs
+      - name: Download module ZIP
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
-          name: apks
+          pattern: PingPimp-*.zip
+          merge-multiple: true
+          skip-decompress: true
           path: stage
       - name: Send post
         run: bash release/telegram/post.sh

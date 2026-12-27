@@ -15,7 +15,7 @@
 #
 # Environment consumed:
 #   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID   (from repo secrets)
-#   STAGE_DIR   - directory holding the downloaded APK artifact
+#   STAGE_DIR   - directory holding the downloaded module ZIP
 #   RUN_MODE    - "Test" | "Release"
 #   BUILD_STATUS- apk job result: success | failure | cancelled | skipped
 #   VERSION_NAME / VERSION_CODE / CERT_DN  - build metadata
@@ -113,7 +113,7 @@ if [ "$BUILD_STATUS" != "success" ]; then
         printf '\n'
         printf 'Maintainer: @fuckyoustan\n'
         printf '\n'
-        printf 'Build gagal @ %s - tidak ada APK yang dikirim.\n' "$COMMIT_SHORT"
+        printf 'Build gagal @ %s - tidak ada ZIP yang dikirim.\n' "$COMMIT_SHORT"
         printf '\n'
         if [ -n "$COMMIT_SHA" ]; then
             printf 'See commit details %s\n' "$(html_link "$COMMIT_URL" "$COMMIT_SHORT")"
@@ -134,20 +134,20 @@ if [ "$BUILD_STATUS" != "success" ]; then
 fi
 
 # ------------------------------------------------------
-# Success: locate the release APK in the staged artifact
+# Success: locate the flashable module ZIP (contains the app)
 # ------------------------------------------------------
-APK="$(find "$STAGE_DIR" -type f -name 'app-release.apk' -print -quit || true)"
-if [ -z "$APK" ] || [ ! -f "$APK" ]; then
-    warn "Skipping post: no app-release.apk under ${STAGE_DIR}"
+ZIP="$(find "$STAGE_DIR" -type f -name 'PingPimp-*.zip' -print -quit || true)"
+if [ -z "$ZIP" ] || [ ! -f "$ZIP" ]; then
+    warn "Skipping post: no PingPimp-*.zip under ${STAGE_DIR}"
     exit 0
 fi
 
-SIZE_MB="$(awk -v b="$(stat -c %s "$APK")" 'BEGIN{printf "%.1f", b/1048576}')"
+SIZE_MB="$(awk -v b="$(stat -c %s "$ZIP")" 'BEGIN{printf "%.1f", b/1048576}')"
 
 # Ship with a meaningful filename (chat download name).
 MODE_LC="$(echo "$RUN_MODE" | tr '[:upper:]' '[:lower:]')"
-OUT_APK="${STAGING_DIR}/PingPimp-${VERSION_NAME}-${MODE_LC}.apk"
-cp "$APK" "$OUT_APK"
+OUT_ZIP="${STAGING_DIR}/PingPimp-${VERSION_NAME}-${MODE_LC}.zip"
+cp "$ZIP" "$OUT_ZIP"
 
 # ------------------------------------------------------
 # Caption
@@ -174,11 +174,11 @@ cp "$APK" "$OUT_APK"
     fi
 } > "$PAYLOAD_FILE"
 
-log "Sending ${RUN_MODE} build (${OUT_APK##*/}, ${SIZE_MB} MB)..."
+log "Sending ${RUN_MODE} build (${OUT_ZIP##*/}, ${SIZE_MB} MB)..."
 TELEGRAM_API_TIMEOUT="$TELEGRAM_UPLOAD_TIMEOUT" \
     telegram_api_call "sendDocument" "$RESPONSE_FILE" "${RUN_MODE} post" \
     -F "chat_id=${TELEGRAM_CHAT_ID}" \
-    -F "document=@${OUT_APK}" \
+    -F "document=@${OUT_ZIP}" \
     -F "caption=<${PAYLOAD_FILE}" \
     -F "parse_mode=HTML" \
     || error "Telegram post could not be delivered"

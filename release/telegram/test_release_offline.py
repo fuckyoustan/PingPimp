@@ -123,14 +123,14 @@ esac
                 self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_release_tag_is_data_and_slashes_are_safe_in_asset_name(self):
-        self.write("app/build/outputs/apk/release/app-release.apk", "apk")
+        self.write("module-out/PingPimp-v13.0.0.zip", "zip")
         tag = 'v$(touch${IFS}INJECTED)/candidate'
-        script = workflow_step("Stage release APK").replace(
+        script = workflow_step("Stage release module").replace(
             "${{ steps.meta.outputs.release_tag }}", tag)
         result = self.run_shell(script, RELEASE_TAG=tag)
         self.assertFalse((self.root / "INJECTED").exists(), result.stdout + result.stderr)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(len(list((self.root / "release-out").glob("*.apk"))), 1)
+        self.assertEqual(len(list((self.root / "release-out").glob("*.zip"))), 1)
 
     def test_release_requires_complete_signing_secrets_but_test_build_does_not(self):
         script = workflow_step("Release signing key")

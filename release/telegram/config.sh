@@ -4,7 +4,7 @@
 # TELEGRAM - Post Configuration
 # Layout mirrors dikafarabian/workbench release/telegram.
 #
-# The default endpoint is the public Bot API. PingPimp APKs
+# The default endpoint is the public Bot API. PingPimp module ZIPs
 # (~25 MB) are far below the 50 MB sendDocument limit, so the
 # local bot-api docker server used by workbench is not needed.
 # Set TELEGRAM_API_BASE to a local server if that ever changes.
