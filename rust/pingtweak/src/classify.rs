@@ -54,6 +54,7 @@ const STREAMING_SUBSTR: &[&str] = &[
     "zee5",
     "sonyliv",
     "catchplay",
+    "sonara",
 ];
 const STREAMING_TOKEN: &[&str] = &[
     "vlc",
@@ -97,6 +98,7 @@ const SOCIAL_SUBSTR: &[&str] = &[
     "social",
     "tencent.mm",
     "thoughtcrime.securesms",
+    "entinygram",
 ];
 const SOCIAL_TOKEN: &[&str] = &[
     "line",
@@ -158,6 +160,8 @@ mod tests {
         assert_eq!(classify("com.tencent.ig", ""), "game");
         assert_eq!(classify("com.google.android.youtube", ""), "streaming");
         assert_eq!(classify("com.whatsapp", ""), "social");
+        assert_eq!(classify("ua.entaytion.entinygram", ""), "social");
+        assert_eq!(classify("com.sonara.app", ""), "streaming");
         assert_eq!(classify("com.android.chrome", ""), "browsing");
         assert_eq!(classify("com.example.notes", "com.example.notes=game\n"), "game");
         assert_eq!(classify("com.example.notes", "com.example.notes=rm -rf\n"), "default");

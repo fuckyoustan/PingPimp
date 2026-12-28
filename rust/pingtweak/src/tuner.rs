@@ -362,6 +362,11 @@ impl<S: System> Tuner<'_, S> {
         };
         let script = format!("{}\n{}", set("private_dns_specifier", &host), set("private_dns_mode", &mode));
         let ok = self.sys.sh(&script).ok;
+        if ok {
+            // Forget the original, so later network changes leave the user's DNS alone.
+            self.store.put("dns_original_mode", None);
+            self.store.put("dns_original_specifier", None);
+        }
         self.log(ok, "Private DNS: original settings restored");
         ok
     }
@@ -593,6 +598,10 @@ mod tests {
         t.dns_apply("dns.google");
         assert!(t.dns_restore());
         assert_eq!(f.count("settings put global private_dns_mode 'off'"), 1);
+        // Once restored, a DNS the user picks in Android settings must be left alone.
+        f.calls.borrow_mut().clear();
+        assert!(t.dns_restore());
+        assert!(f.calls.borrow().is_empty());
     }
 
     #[test]

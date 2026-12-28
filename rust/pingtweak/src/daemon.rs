@@ -529,6 +529,21 @@ mod tests {
     }
 
     #[test]
+    fn download_stays_while_a_social_app_is_in_front() {
+        let (f, s) = (Fake::default(), test_store("d6"));
+        f.answer("route", true, "wlan0\n");
+        f.answer("fg", true, "com.whatsapp\n");
+        f.answer("ifstat", true, "rx=0");
+        let mut d = Daemon::new(&f, &s);
+        d.sample(0);
+        f.answer("ifstat", true, "rx=60000000");
+        d.sample(15);
+        d.detect(15);
+        d.detect(15 + CONFIRM_S);
+        assert_eq!(d.activity, Some("download"));
+    }
+
+    #[test]
     fn score_is_clamped() {
         assert_eq!(score(12, 0, 2, 0), 96);
         assert_eq!(score(999, 100, 99, 50), 0);

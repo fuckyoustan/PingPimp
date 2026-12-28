@@ -26,6 +26,7 @@ import android.net.Uri
 internal class AppClassifier(private val context: Context) {
     private val cache = HashMap<String, Preset>()
     private val browsers: Set<String> by lazy { findBrowsers() }
+    private val telegramClients: Set<String> by lazy { findTelegramClients() }
 
     fun classify(pkg: String): Preset {
         if (pkg.isEmpty() || pkg == context.packageName) return Preset.DEFAULT
@@ -45,6 +46,8 @@ internal class AppClassifier(private val context: Context) {
             ApplicationInfo.CATEGORY_VIDEO, ApplicationInfo.CATEGORY_AUDIO -> return Preset.STREAMING
             ApplicationInfo.CATEGORY_SOCIAL -> return Preset.SOCIAL
         }
+        // Third-party Telegram clients rarely carry the name, but they all open tg:// links.
+        if (pkg in telegramClients) return Preset.SOCIAL
         if (pkg in browsers) return Preset.BROWSING
         val tokens = lower.split('.', '_', '-').filter { it.isNotEmpty() }
         return when {
@@ -70,6 +73,14 @@ internal class AppClassifier(private val context: Context) {
             .toSet()
     }.getOrDefault(emptySet())
 
+    private fun findTelegramClients(): Set<String> = runCatching {
+        val probe = Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=telegram"))
+        context.packageManager
+            .queryIntentActivities(probe, PackageManager.MATCH_ALL)
+            .map { it.activityInfo.packageName }
+            .toSet()
+    }.getOrDefault(emptySet())
+
     private companion object {
         val GAME_PREFIXES = listOf(
             "com.tencent.ig", "com.pubg", "com.activision", "com.mobile.legends", "com.moonton",
@@ -80,14 +91,14 @@ internal class AppClassifier(private val context: Context) {
             "music", "video", "movie", "stream", "player", "anime", "iptv", "radio", "podcast",
             "vimeo", "dailymotion", "soundcloud", "deezer", "tidal", "crunchyroll", "bilibili",
             "iqiyi", "youku", "vidio", "wetv", "tving", "hulu", "peacock", "paramount",
-            "jellyfin", "kodi", "shahid", "jiocinema", "zee5", "sonyliv", "catchplay",
+            "jellyfin", "kodi", "shahid", "jiocinema", "zee5", "sonyliv", "catchplay", "sonara",
         )
         val STREAMING_TOKEN = setOf("vlc", "tv", "hbo", "emby", "dazn", "plex", "viu", "nrk", "bbc", "itv")
         val SOCIAL_SUBSTR = listOf(
             "whatsapp", "telegram", "instagram", "facebook", "twitter", "tiktok", "discord", "snapchat",
             "messenger", "threads", "reddit", "pinterest", "linkedin", "kakao", "wechat", "viber",
             "weibo", "bluesky", "mastodon", "tumblr", "sharechat", "douyin", "kuaishou", "xiaohongshu",
-            "bereal", "zhihu", "social", "tencent.mm", "thoughtcrime.securesms",
+            "bereal", "zhihu", "social", "tencent.mm", "thoughtcrime.securesms", "entinygram",
         )
         val SOCIAL_TOKEN = setOf("line", "vk", "imo", "zalo", "kik")
         val BROWSING_SUBSTR = listOf(
