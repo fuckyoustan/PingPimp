@@ -63,6 +63,7 @@ pub struct Daemon<'a, S: System> {
     profile: Option<Profile>,
     pending: Option<Profile>,
     activity: Option<&'static str>,
+    notified: Option<&'static str>,
     candidate: Option<(&'static str, u64)>,
     samples: VecDeque<(u64, u64)>,
     rx_base: Option<(String, u64, u64)>,
@@ -87,6 +88,7 @@ impl<'a, S: System> Daemon<'a, S> {
             profile: None,
             pending: None,
             activity: None,
+            notified: None,
             candidate: None,
             samples: VecDeque::new(),
             rx_base: None,
@@ -175,6 +177,33 @@ impl<'a, S: System> Daemon<'a, S> {
             || old.auto != new.auto
         {
             self.sync_dns();
+        }
+        if old.auto && old.notify && !(new.auto && new.notify) {
+            self.notify(if new.auto { "Notifikasi mode auto dimatikan" } else { "Mode auto nonaktif" });
+            self.notified = None;
+        }
+        self.announce();
+    }
+
+    /** `text` is one of our own fixed strings: it is interpolated into a root shell. */
+    fn notify(&self, text: &str) {
+        // Posted as the shell user; `cmd notification` refuses uid 0 on some ROMs.
+        let sent = self.sys().sh(&format!(
+            "su 2000 -c \"cmd notification post -t PingPimp pingpimp_auto '{text}'\""
+        ));
+        if !sent.ok {
+            self.store().log("FAIL", "Notification: could not be posted");
+        }
+    }
+
+    /** Shows the profile auto mode is on, once per change. */
+    fn announce(&mut self) {
+        if !(self.applied.auto && self.applied.notify) || self.activity == self.notified {
+            return;
+        }
+        if let Some(activity) = self.activity {
+            self.notify(&format!("Mode auto: {activity}"));
+            self.notified = self.activity;
         }
     }
 
@@ -361,6 +390,7 @@ impl<'a, S: System> Daemon<'a, S> {
                     self.activity = Some(found);
                     self.store().log("OK", &format!("Smart Auto: {found} ({fg})"));
                     self.apply_activity(found);
+                    self.announce();
                 }
             }
             _ => self.candidate = Some((found, now)),
@@ -514,6 +544,55 @@ mod tests {
         assert_eq!(d.profile, Some(Profile::LowLatency));
         d.adapt(240, 240);
         assert_eq!(d.profile, Some(Profile::Weak));
+    }
+
+    #[test]
+    fn auto_mode_notifies_each_new_profile_once() {
+        let (f, s) = (Fake::default(), test_store("n1"));
+        f.answer("fg", true, "com.tencent.ig\n");
+        let mut d = Daemon::new(&f, &s);
+        d.reconcile(config(&[("auto", "1"), ("notify", "1")]), false);
+        for now in [0, CONFIRM_S, CONFIRM_S * 2] {
+            d.detect(now);
+        }
+        assert_eq!(f.count("cmd notification post"), 1);
+        assert_eq!(f.count("'Mode auto: game'"), 1);
+    }
+
+    #[test]
+    fn profile_notification_is_off_unless_asked() {
+        let (f, s) = (Fake::default(), test_store("n2"));
+        f.answer("fg", true, "com.tencent.ig\n");
+        let mut d = Daemon::new(&f, &s);
+        d.reconcile(config(&[("auto", "1")]), false);
+        d.detect(0);
+        d.detect(CONFIRM_S);
+        d.reconcile(config(&[]), false);
+        assert_eq!(f.count("cmd notification"), 0);
+    }
+
+    #[test]
+    fn enabling_the_notification_shows_the_current_profile() {
+        let (f, s) = (Fake::default(), test_store("n3"));
+        f.answer("fg", true, "com.tencent.ig\n");
+        let mut d = Daemon::new(&f, &s);
+        d.reconcile(config(&[("auto", "1")]), false);
+        d.detect(0);
+        d.detect(CONFIRM_S);
+        d.reconcile(config(&[("auto", "1"), ("notify", "1")]), false);
+        assert_eq!(f.count("'Mode auto: game'"), 1);
+    }
+
+    #[test]
+    fn stale_profile_is_replaced_when_auto_or_notification_goes_off() {
+        let (f, s) = (Fake::default(), test_store("n4"));
+        let mut d = Daemon::new(&f, &s);
+        d.reconcile(config(&[("auto", "1"), ("notify", "1")]), false);
+        d.reconcile(config(&[("notify", "1")]), false);
+        assert_eq!(f.count("'Mode auto nonaktif'"), 1);
+        d.reconcile(config(&[("auto", "1"), ("notify", "1")]), false);
+        d.reconcile(config(&[("auto", "1")]), false);
+        assert_eq!(f.count("'Notifikasi mode auto dimatikan'"), 1);
     }
 
     #[test]

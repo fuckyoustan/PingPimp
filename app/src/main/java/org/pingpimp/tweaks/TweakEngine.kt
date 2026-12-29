@@ -164,6 +164,11 @@ class TweakEngine(
         push(key to config.apps(rule).joinToString(","))
     }
 
+    suspend fun setAutoNotify(on: Boolean) {
+        store.update { it.copy(autoNotify = on) }
+        push("notify" to DaemonState.flag(on))
+    }
+
     suspend fun setApplyOnBoot(on: Boolean) {
         store.update { it.copy(runInBackground = on) }
         push("boot_apply" to DaemonState.flag(on))

@@ -240,4 +240,6 @@
     <string name="info_auto_pause">เมื่อมีเครือข่ายเดียวที่ใช้งานได้ ก็ไม่มีอะไรต้องรวม และ VPN ก็เปลืองแบตเตอรี่เปล่า พักอัตโนมัติจะจอดการรวมไว้จนกว่าเครือข่ายที่สองกลับมา</string>
     <string name="info_boot">เริ่มการรวมอัตโนมัติหลังบูต Android ขอความยินยอม VPN เพียงครั้งเดียว — หากคุณถอนความยินยอม ให้เปิดแอปและเริ่มการรวมหนึ่งครั้งเพื่อให้สิทธิ์อีกครั้ง</string>
     <string name="merge_limit_invalid">ป้อนตัวเลขที่มากกว่าหรือเท่ากับ 0</string>
+    <string name="tweaks_notify">การแจ้งเตือนโหมดอัตโนมัติ</string>
+    <string name="tweaks_notify_desc">แสดงโปรไฟล์ที่ Smart Auto กำลังใช้อยู่</string>
 </resources>

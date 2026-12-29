@@ -105,6 +105,7 @@ class SettingsStore(context: Context) {
             isolated = sp.getStringSet("isolated", emptySet()).orEmpty().toSet(),
             boosted = sp.getStringSet("boosted", emptySet()).orEmpty().toSet(),
             runInBackground = sp.getBoolean("run_in_background", true),
+            autoNotify = sp.getBoolean("auto_notify", false),
             theme = runCatching { ThemeMode.valueOf(sp.getString("theme", "SYSTEM").orEmpty()) }
                 .getOrDefault(ThemeMode.SYSTEM),
             dynamicColor = sp.getBoolean("dynamic_color", true),
@@ -134,6 +135,7 @@ class SettingsStore(context: Context) {
             putStringSet("isolated", c.isolated)
             putStringSet("boosted", c.boosted)
             putBoolean("run_in_background", c.runInBackground)
+            putBoolean("auto_notify", c.autoNotify)
             putString("theme", c.theme.name)
             putBoolean("dynamic_color", c.dynamicColor)
             putString("language", c.language)

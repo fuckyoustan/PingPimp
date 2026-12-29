@@ -13,6 +13,7 @@ class DaemonStateTest {
             toggles = mapOf(Toggle.IRQ_AFFINITY to true),
             isolated = setOf("com.a", "com.b"),
             runInBackground = false,
+            autoNotify = true,
             floatingNav = true,
         )
         val lines = DaemonState.arguments(wanted).chunked(2).joinToString("\n") { "cfg.${it[0]}=${it[1]}" }

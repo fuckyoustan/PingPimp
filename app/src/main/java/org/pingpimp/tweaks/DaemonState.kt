@@ -23,6 +23,7 @@ data class DaemonState(val values: Map<String, String>) {
         isolated = packages("isolated"),
         boosted = packages("boosted"),
         runInBackground = cfg("boot_apply") != "0",
+        autoNotify = cfg("notify") == "1",
     )
 
     private fun packages(key: String) = cfg(key).orEmpty().split(',').filter { it.isNotEmpty() }.toSet()
@@ -62,6 +63,7 @@ data class DaemonState(val values: Map<String, String>) {
             "isolated" to c.isolated.joinToString(","),
             "boosted" to c.boosted.joinToString(","),
             "boot_apply" to flag(c.runInBackground),
+            "notify" to flag(c.autoNotify),
         ).plus(Toggle.entries.map { "t_${it.key}" to flag(c.isOn(it)) })
             .flatMap { listOf(it.first, it.second) }
 

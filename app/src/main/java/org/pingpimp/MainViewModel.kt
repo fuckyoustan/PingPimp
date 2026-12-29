@@ -230,6 +230,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun setAutoNotify(on: Boolean) = viewModelScope.launch { engine.setAutoNotify(on) }
     fun setRunInBackground(on: Boolean) = viewModelScope.launch { engine.setApplyOnBoot(on) }
 
     fun setTheme(mode: org.pingpimp.tweaks.ThemeMode) = store.update { it.copy(theme = mode) }

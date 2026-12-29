@@ -65,7 +65,8 @@ jobs:
         run: |
           shellcheck -s sh mainfiles/{customize,service,uninstall,action}.sh -e SC2034
           shellcheck mainfiles/build.sh
-          node --check mainfiles/webroot/app.js
+          node --check mainfiles/webroot/assets/app.js
+          node --check mainfiles/webroot/assets/vue.js
       - name: Release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

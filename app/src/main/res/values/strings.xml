@@ -266,4 +266,6 @@
     <string name="info_even_split">By default connections spread across the merged networks by their speed. Even split hands the same number of connections to each interface instead, so neither link sits idle.</string>
     <string name="info_auto_pause">While only one network is up there is nothing to merge, and running the VPN costs battery. Pause by itself parks the merge until a second network comes back.</string>
     <string name="info_boot">Starts the merge automatically after boot. Android demands VPN consent once — if you revoked it, open the app and start the merge once to grant it again.</string>
+    <string name="tweaks_notify">Auto mode notification</string>
+    <string name="tweaks_notify_desc">Shows which profile Smart Auto is using.</string>
 </resources>

@@ -253,4 +253,6 @@
     <string name="home_stat_loss_value">%1$d%%</string>
     <string name="tweaks_auto">Smart Auto</string>
     <string name="tweaks_toggles">Tweak</string>
+    <string name="tweaks_notify">Notifikasi mode auto</string>
+    <string name="tweaks_notify_desc">Menampilkan profil yang sedang dipakai Smart Auto.</string>
 </resources>

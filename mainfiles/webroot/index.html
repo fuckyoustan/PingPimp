@@ -1,66 +1,179 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en" id="html-root">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PingPimp</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>PingPimp</title>
+  <link rel="icon" href="data:," />
+  <script>
+    // 1) BOOTSTRAP — WAJIB: set atribut SEBELUM CSS dimuat (anti FOUC)
+    (function () {
+      var root = document.documentElement;
+      var monet = 'on', nav = 'bar';
+      try {
+        monet = localStorage.getItem('pingpimp_monet') === 'off' ? 'off' : 'on';
+        nav = localStorage.getItem('pingpimp_nav') === 'floating' ? 'floating' : 'bar';
+      } catch (e) {}
+      root.setAttribute('data-monet', monet);
+      root.setAttribute('data-nav', nav);
+    })();
+  </script>
+  <style>
+    /* 3) OVERLAY BOOT — inline & mandiri: tetap tampil benar walau
+       style.css / modul aplikasi gagal dimuat. Dua state:
+       loading (spinner) dan failed (kartu error + tombol reload).
+       Warna mengikuti palet M3 dasar gelap/terang aplikasi. */
+    #loading-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #101418; color: #e1e2e8;
+      font-family: Roboto, "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; padding: 24px;
+      transition: opacity .3s ease;
+    }
+    .pp-boot-spinner {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid rgba(194, 199, 207, .25);
+      border-top-color: #9acbff;
+      animation: pp-boot-spin .8s linear infinite;
+    }
+    .pp-boot-label { font-size: 14px; font-weight: 500; opacity: .8; }
+    .pp-boot-error {
+      display: flex; flex-direction: column; gap: 10px;
+      width: min(320px, calc(100vw - 48px));
+      padding: 20px; border-radius: 24px; background: #1d2024;
+    }
+    .pp-boot-error-title { font-size: 16px; font-weight: 600; color: #e1e2e8; }
+    .pp-boot-error-detail { font-size: 12px; line-height: 1.45; color: #c2c7cf; word-break: break-word; }
+    .pp-boot-retry {
+      margin-top: 4px; align-self: center;
+      border: 0; border-radius: 100px; padding: 10px 24px;
+      background: #9acbff; color: #003354;
+      font-size: 14px; font-weight: 600; font-family: inherit;
+      cursor: pointer;
+    }
+    .pp-boot-retry:active { transform: scale(.97); }
+    .pp-boot-retry:focus-visible { outline: 2px solid #9acbff; outline-offset: 3px; }
+    @keyframes pp-boot-spin { to { transform: rotate(360deg); } }
+    @media (prefers-color-scheme: light) {
+      #loading-overlay { background: #f7f9ff; color: #181c20; }
+      .pp-boot-spinner { border-color: rgba(66, 71, 78, .25); border-top-color: #00629d; }
+      .pp-boot-error { background: #eceef4; }
+      .pp-boot-error-title { color: #181c20; }
+      .pp-boot-error-detail { color: #42474e; }
+      .pp-boot-retry { background: #00629d; color: #ffffff; }
+      .pp-boot-retry:focus-visible { outline-color: #00629d; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pp-boot-spinner { animation: none; }
+      .pp-boot-retry:active { transform: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<header><h1>PingPimp</h1><button id="lang" type="button">EN</button></header>
-<p class="note" data-t="merge">Fitur Merge tidak tersedia di WebUI. Pasang ulang modul dan pilih Aplikasi untuk memakai Merge.</p>
-<p class="note error" id="error" role="alert" hidden></p>
-
-<section>
-  <h2 data-t="status">Status</h2>
-  <pre id="status">…</pre>
-  <div class="row">
-    <button type="button" id="apply" data-t="apply">Terapkan sekarang</button>
-    <button type="button" id="restore" data-t="restore">Pulihkan semua</button>
+  <div id="app">
+    <div class="boot-fallback">Loading...</div>
   </div>
-</section>
 
-<section>
-  <h2 data-t="tweaks">Tweak</h2>
-  <label><span data-t="preset">Preset</span>
-    <select data-key="preset">
-      <option>default</option><option>game</option><option>download</option><option>streaming</option>
-      <option>social</option><option>browsing</option><option>outdoor</option>
-    </select></label>
-  <label class="switch"><span data-t="auto">Smart Auto</span><input type="checkbox" data-key="auto"></label>
-  <label><span>IPv6</span>
-    <select data-key="ipv6"><option>system</option><option>optimize</option><option>disable</option></select></label>
-  <label><span>TCP congestion</span><select data-key="tcp" id="tcp"><option value="">default</option></select></label>
-  <label class="switch"><span>Network State off</span><input type="checkbox" data-key="t_net_state"></label>
-  <label class="switch"><span>Data Saver</span><input type="checkbox" data-key="t_saver"></label>
-  <label class="switch"><span>NIC offload off</span><input type="checkbox" data-key="t_nic"></label>
-  <label class="switch"><span>IRQ affinity</span><input type="checkbox" data-key="t_irq"></label>
-  <label class="switch"><span>ksoftirqd boost</span><input type="checkbox" data-key="t_ksoft"></label>
-  <label class="switch"><span>Wi-Fi low jitter</span><input type="checkbox" data-key="t_wifips"></label>
-  <label class="switch"><span>ConnTrack</span><input type="checkbox" data-key="t_conntrack"></label>
-  <label class="switch"><span>Traffic control</span><input type="checkbox" data-key="t_tc"></label>
-  <label class="switch"><span data-t="boot">Terapkan saat boot</span><input type="checkbox" data-key="boot_apply"></label>
-</section>
+  <div id="loading-overlay" role="status" aria-live="polite">
+    <div class="pp-boot-spinner" aria-hidden="true"></div>
+    <div class="pp-boot-label">Loading...</div>
+  </div>
 
-<section>
-  <h2>Private DNS</h2>
-  <p class="hint" data-t="dnshint">Isi "default" untuk memakai pengaturan sistem. Wi-Fi dan seluler dipakai saat Smart Auto aktif.</p>
-  <label><span data-t="manual">Manual</span><input type="text" data-key="dns_manual" autocapitalize="off"></label>
-  <label><span>Wi-Fi</span><input type="text" data-key="dns_wifi" autocapitalize="off"></label>
-  <label><span data-t="mobile">Seluler</span><input type="text" data-key="dns_mobile" autocapitalize="off"></label>
-</section>
+  <script>
+    // 2) BOOT CONTROLLER — pemilik tunggal siklus hidup overlay:
+    //    - ready(): dipanggil modul aplikasi setelah Vue mounted +
+    //      init fase-1 (settings persisten + bahasa) selesai,
+    //      overlay fade out.
+    //    - fail(title, detail): kartu error + tombol reload.
+    //    - Watchdog 12 detik: modul tidak kunjung siap (gagal load,
+    //      bridge macet) → fallback terlihat, bukan layar mati.
+    //    - window error (capture): error runtime pra-siap dan gagal
+    //      load <script> langsung masuk state failed dengan pesan
+    //      aslinya (memudahkan debug fork manager).
+    (function () {
+      var overlay = document.getElementById('loading-overlay');
+      var WATCHDOG_MS = 12000;
+      var state = 'loading';
+      var watchdog = null;
 
-<section>
-  <h2 data-t="apps">Aplikasi</h2>
-  <p class="hint" data-t="appshint">Nama paket, dipisah koma.</p>
-  <label><span data-t="isolated">Diblokir</span><input type="text" data-key="isolated" autocapitalize="off"></label>
-  <label><span data-t="boosted">Diprioritaskan</span><input type="text" data-key="boosted" autocapitalize="off"></label>
-</section>
+      function clearWatchdog() {
+        if (watchdog !== null) { clearTimeout(watchdog); watchdog = null; }
+      }
 
-<section>
-  <h2>Log</h2>
-  <pre id="log"></pre>
-</section>
-<script src="app.js"></script>
+      function fadeOut() {
+        if (!overlay || !overlay.parentNode) return;
+        overlay.style.opacity = '0';
+        setTimeout(function () {
+          if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }, 350);
+      }
+
+      function ready() {
+        if (state !== 'loading') return;
+        state = 'ready';
+        clearWatchdog();
+        fadeOut();
+      }
+
+      function fail(title, detail) {
+        if (state !== 'loading') return;
+        state = 'failed';
+        clearWatchdog();
+        if (!overlay) return;
+        overlay.innerHTML = '';
+        overlay.setAttribute('role', 'alert');
+        var card = document.createElement('div');
+        card.className = 'pp-boot-error';
+        var h = document.createElement('div');
+        h.className = 'pp-boot-error-title';
+        h.textContent = title || 'Failed to load WebUI';
+        card.appendChild(h);
+        if (detail) {
+          var d = document.createElement('div');
+          d.className = 'pp-boot-error-detail';
+          d.textContent = detail;
+          card.appendChild(d);
+        }
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pp-boot-retry';
+        btn.textContent = 'Reload WebUI';
+        btn.addEventListener('click', function () { location.reload(); });
+        card.appendChild(btn);
+        overlay.appendChild(card);
+      }
+
+      watchdog = setTimeout(function () {
+        fail('Failed to load WebUI',
+             'The app did not become ready in time. The root manager bridge may be unavailable, or an unexpected error occurred.');
+      }, WATCHDOG_MS);
+
+      window.addEventListener('error', function (e) {
+        if (state !== 'loading') return;
+        // Error subresource LINK bersifat non-fatal (mis. @import
+        // mui.kernelsu.org/insets+colors.css yang hanya tersedia di dalam
+        // manager, atau favicon 404 di browser biasa) — tidak boleh
+        // mematikan boot. Fatal tetap: error runtime JS & gagal load
+        // <script>; watchdog 12 detik tetap menjaga app mati total.
+        if (e && !e.message && e.target && e.target !== window &&
+            String(e.target.tagName).toUpperCase() === 'LINK') { return; }
+        var msg = '';
+        if (e && typeof e.message === 'string' && e.message) msg = e.message;
+        else if (e && e.target && e.target !== window && e.target.tagName) {
+          msg = 'Failed to load resource: ' + String(e.target.tagName).toLowerCase() +
+                (e.target.src ? ' (' + e.target.src + ')' : '');
+        } else {
+          msg = 'Unknown script error';
+        }
+        fail('Failed to load WebUI', msg);
+      }, true);
+
+      window.__PP_BOOT__ = { ready: ready, fail: fail, state: function () { return state; } };
+    })();
+  </script>
+  <script src="assets/vue.js"></script>
+  <script src="assets/app.js"></script>
 </body>
 </html>

@@ -77,6 +77,7 @@ data class TweakConfig(
     val isolated: Set<String> = emptySet(),
     val boosted: Set<String> = emptySet(),
     val runInBackground: Boolean = true,
+    val autoNotify: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     /** App language tag; [Language.SYSTEM] follows the device language. */

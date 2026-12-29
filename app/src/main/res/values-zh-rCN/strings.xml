@@ -254,4 +254,6 @@
     <string name="info_auto_pause">只剩一个网络时没有可合并的东西，VPN 空跑还耗电。自动暂停会在第二条网络回来前收起合并。</string>
     <string name="info_boot">开机后自动开始合并。Android 要求一次性授予 VPN 权限——如果你撤销过，打开应用手动开一次合并即可重新授权。</string>
     <string name="merge_limit_invalid">请输入大于或等于0的数字。</string>
+    <string name="tweaks_notify">自动模式通知</string>
+    <string name="tweaks_notify_desc">显示智能自动当前使用的方案。</string>
 </resources>

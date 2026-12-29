@@ -240,4 +240,6 @@
     <string name="info_auto_pause">稼働中の回線が1本しかないときは統合する意味がなく、VPNを回す分バッテリーを消耗します。自動一時停止は2本目の回線が戻るまで統合を待機させます。</string>
     <string name="info_boot">起動後に自動で統合を開始します。AndroidはVPNの同意を一度だけ求めます——取り消した場合はアプリを開いて一度統合を開始し、再度許可してください。</string>
     <string name="merge_limit_invalid">0以上の数値を入力してください。</string>
+    <string name="tweaks_notify">自動モードの通知</string>
+    <string name="tweaks_notify_desc">Smart Autoが使用中のプロファイルを表示します。</string>
 </resources>

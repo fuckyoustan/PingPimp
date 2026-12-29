@@ -65,7 +65,7 @@ fun TweaksScreen(vm: MainViewModel, onOpenIpv6Check: () -> Unit, pad: PaddingVal
         item {
             GroupedCard(
                 modifier = Modifier.padding(horizontal = ScreenMargin),
-                rows = listOf {
+                rows = listOfNotNull<@Composable () -> Unit>({
                     SwitchRow(
                         R.string.tweaks_auto,
                         R.string.tweaks_auto_desc,
@@ -75,7 +75,16 @@ fun TweaksScreen(vm: MainViewModel, onOpenIpv6Check: () -> Unit, pad: PaddingVal
                     ) {
                         vm.setAutoMode(it)
                     }
-                },
+                }, if (config.autoMode) ({
+                    SwitchRow(
+                        R.string.tweaks_notify,
+                        R.string.tweaks_notify_desc,
+                        config.autoNotify,
+                        icon = R.drawable.ic_info,
+                    ) {
+                        vm.setAutoNotify(it)
+                    }
+                }) else null),
             )
         }
 

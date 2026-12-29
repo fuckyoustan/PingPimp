@@ -47,6 +47,8 @@ pub struct Config {
     pub isolated: BTreeSet<String>,
     pub boosted: BTreeSet<String>,
     pub boot_apply: bool,
+    /** Post a notification naming the auto mode profile. */
+    pub notify: bool,
 }
 
 impl Default for Config {
@@ -63,6 +65,7 @@ impl Default for Config {
             isolated: BTreeSet::new(),
             boosted: BTreeSet::new(),
             boot_apply: true,
+            notify: false,
         }
     }
 }
@@ -101,6 +104,7 @@ impl Config {
             "isolated" => self.isolated = packages(value)?,
             "boosted" => self.boosted = packages(value)?,
             "boot_apply" => self.boot_apply = parse_bool(value)?,
+            "notify" => self.notify = parse_bool(value)?,
             _ => {
                 let Some(t) = key.strip_prefix("t_").filter(|t| TOGGLES.contains(t)) else {
                     return Err(format!("unknown key or bad value: {key}"));
@@ -133,6 +137,7 @@ impl Config {
             ("isolated".into(), join(&self.isolated)),
             ("boosted".into(), join(&self.boosted)),
             ("boot_apply".into(), b(self.boot_apply)),
+            ("notify".into(), b(self.notify)),
         ];
         out.extend(TOGGLES.iter().map(|t| (format!("t_{t}"), b(self.on(t)))));
         out
