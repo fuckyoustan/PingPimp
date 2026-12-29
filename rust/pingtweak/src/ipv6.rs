@@ -20,6 +20,8 @@ use std::time::Duration;
 const BACKUP: &str = "/data/local/tmp/pingpimp_apn_backup";
 const DATA_APNS: &str =
     "type IS NOT NULL AND type NOT LIKE '%ims%' AND type NOT LIKE '%emergency%'";
+/** IDs per provider call; keeps one argument far below the kernel limit. */
+const APN_CHUNK: usize = 500;
 const EMPTY_APN_BACKUP: &str = "PINGPIMP_APN_BACKUP_V1\n";
 
 pub fn cmd_ipv6(args: &[&str]) -> i32 {
@@ -117,66 +119,78 @@ fn update_apns(
         return if disable { Err(()) } else { Ok((0, 0)) };
     };
     let rows = backup_rows(&body).ok_or(())?;
-    let mut failed = 0;
+    // Rows that need the same values are written by one provider call.
+    let mut groups: Vec<(Option<&str>, Option<&str>, Vec<&ApnRow>)> = Vec::new();
     for row in &rows {
-        // AOSP permits selections on the collection URI, not on a row URI.
-        // Restrict the selection to a saved ID and protect IMS/emergency rows.
-        let selection = format!("_id={} AND {DATA_APNS}", row.id);
-        let mut args = if disable {
-            vec![
-                "update".into(),
-                "--uri".into(),
-                "content://telephony/carriers".into(),
-                "--bind".into(),
-                "protocol:s:IP".into(),
-                "--bind".into(),
-                "roaming_protocol:s:IP".into(),
-            ]
+        let (proto, roam) = if disable {
+            (Some("IP"), Some("IP"))
         } else {
-            restore_args(row)
+            (row.proto.as_deref(), row.roam.as_deref())
         };
-        args.extend(["--where".into(), selection.clone()]);
-        let argv: Vec<&str> = args.iter().map(String::as_str).collect();
-        let updated = matches!(run("content", &argv), Some((0, _)));
-        let verified = updated
-            && match run(
-                "content",
-                &[
-                    "query",
-                    "--uri",
-                    "content://telephony/carriers",
-                    "--projection",
-                    "_id,protocol,roaming_protocol",
-                    "--where",
-                    &selection,
-                ],
-            ) {
-                Some((0, body)) => backup_rows(&body).is_some_and(|current| {
-                    current.len() == 1
-                        && current[0].id == row.id
-                        && current[0].proto.as_deref()
-                            == if disable {
-                                Some("IP")
-                            } else {
-                                row.proto.as_deref()
-                            }
-                        && current[0].roam.as_deref()
-                            == if disable {
-                                Some("IP")
-                            } else {
-                                row.roam.as_deref()
-                            }
-                }),
-                _ => false,
+        match groups.iter_mut().find(|g| g.0 == proto && g.1 == roam) {
+            Some(group) => group.2.push(row),
+            None => groups.push((proto, roam, vec![row])),
+        }
+    }
+    let mut failed = 0;
+    for (proto, roam, group) in groups {
+        for chunk in group.chunks(APN_CHUNK) {
+            // AOSP permits selections on the collection URI, not on a row URI.
+            // Restrict the selection to saved IDs and protect IMS/emergency rows.
+            let ids: Vec<&str> = chunk.iter().map(|row| row.id.as_str()).collect();
+            let selection = format!("_id IN ({}) AND {DATA_APNS}", ids.join(","));
+            let mut args = if disable {
+                vec![
+                    "update".into(),
+                    "--uri".into(),
+                    "content://telephony/carriers".into(),
+                    "--bind".into(),
+                    "protocol:s:IP".into(),
+                    "--bind".into(),
+                    "roaming_protocol:s:IP".into(),
+                ]
+            } else {
+                restore_args(chunk[0])
             };
-        if !verified {
-            println!("MISS APN {}", row.id);
-            failed += 1;
+            args.extend(["--where".into(), selection.clone()]);
+            let argv: Vec<&str> = args.iter().map(String::as_str).collect();
+            let current = if matches!(run("content", &argv), Some((0, _))) {
+                match run(
+                    "content",
+                    &[
+                        "query",
+                        "--uri",
+                        "content://telephony/carriers",
+                        "--projection",
+                        "_id,protocol,roaming_protocol",
+                        "--where",
+                        &selection,
+                    ],
+                ) {
+                    Some((0, body)) => body.lines().filter_map(parse_apn_row).collect(),
+                    _ => Vec::new(),
+                }
+            } else {
+                Vec::new()
+            };
+            let current: std::collections::HashMap<&str, &ApnRow> =
+                current.iter().map(|row: &ApnRow| (row.id.as_str(), row)).collect();
+            let missed = chunk
+                .iter()
+                .filter(|row| {
+                    !current.get(row.id.as_str()).is_some_and(|now| {
+                        now.proto.as_deref() == proto && now.roam.as_deref() == roam
+                    })
+                })
+                .count();
+            if missed > 0 {
+                println!("MISS APN {missed} rows");
+                failed += missed;
+            }
         }
     }
     Ok((failed, rows.len()))
 }
-
 fn reattach(
     mut run: impl FnMut(&str, &[&str]) -> Option<(i32, String)>,
     pause: impl FnOnce(),
@@ -404,7 +418,7 @@ mod tests {
                         return Some((0, String::new()));
                     }
                     let selection = args.windows(2).find(|p| p[0] == "--where").unwrap()[1];
-                    assert_eq!(selection, "_id=12 AND type IS NOT NULL AND type NOT LIKE '%ims%' AND type NOT LIKE '%emergency%'");
+                    assert_eq!(selection, "_id IN (12) AND type IS NOT NULL AND type NOT LIKE '%ims%' AND type NOT LIKE '%emergency%'");
                     proto = if disable { "IP" } else { "IPV4V6" }.into();
                     roam = if disable { "IP" } else { "NULL" }.into();
                     Some((0, String::new()))
@@ -451,6 +465,32 @@ mod tests {
                 Ok((1, 1))
             );
         }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_full_carrier_table_needs_only_a_few_provider_calls() {
+        // Each `content` call boots a runtime (about a second on a phone) and the
+        // provider holds thousands of APNs: one call per row never finishes.
+        let dir = crate::util::tests::scratch("apn-bulk");
+        let path = dir.join("backup");
+        let rows: Vec<String> = (1..=2000)
+            .map(|i| format!("Row: {i} _id={i}, protocol=IPV4V6, roaming_protocol=IP"))
+            .collect();
+        assert!(write_backup(path.to_str().unwrap(), &rows.join("\n")));
+        let mut calls = 0;
+        let result = update_apns(path.to_str().unwrap(), true, |_, args| {
+            calls += 1;
+            if args[0] != "query" {
+                return Some((0, String::new()));
+            }
+            let selection = args.windows(2).find(|p| p[0] == "--where").unwrap()[1];
+            let ids = selection.split_once('(').unwrap().1.split_once(')').unwrap().0;
+            let body = ids.split(',').map(|i| format!("Row: 0 _id={i}, protocol=IP, roaming_protocol=IP"));
+            Some((0, body.collect::<Vec<_>>().join("\n")))
+        });
+        assert_eq!(result, Ok((0, 2000)));
+        assert!(calls <= 10, "{calls} provider calls");
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -623,30 +663,21 @@ mod tests {
         );
         assert_eq!(
             &calls[0][7..],
-            ["--where", &format!("_id=1 AND {DATA_APNS}")]
+            ["--where", &format!("_id IN (1) AND {DATA_APNS}")]
         );
-        let mut ids = Vec::new();
+        let mut updates = Vec::new();
         assert_eq!(
             update_apns(path.to_str().unwrap(), true, |_, args| {
-                let selection = args.windows(2).find(|p| p[0] == "--where").unwrap()[1];
-                let id = if selection.starts_with("_id=1 ") {
-                    "1"
-                } else {
-                    "2"
-                };
                 if args[0] == "query" {
-                    Some((
-                        0,
-                        format!("Row: 0 _id={id}, protocol=IP, roaming_protocol=IP"),
-                    ))
+                    Some((0, "Row: 0 _id=1, protocol=IP, roaming_protocol=IP\nRow: 1 _id=2, protocol=IP, roaming_protocol=IP".into()))
                 } else {
-                    ids.push(id.to_string());
+                    updates.push(args.last().unwrap().to_string());
                     Some((0, String::new()))
                 }
             }),
             Ok((0, 2))
         );
-        assert_eq!(ids, ["1", "2"]);
+        assert_eq!(updates, [format!("_id IN (1,2) AND {DATA_APNS}")]);
         fs::remove_dir_all(dir).unwrap();
     }
 
