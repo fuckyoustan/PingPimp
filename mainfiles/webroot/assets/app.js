@@ -266,6 +266,7 @@ const S = reactive({
   paused: false,
   algos: [],
   log: [],
+  ipv6: { running: false, result: null },
   apps: { started: false, loading: true, error: false, user: [], system: [] },
   langDialog: false,
   info: { open: false, icon: '', title: '', desc: '' },
@@ -355,6 +356,58 @@ async function saveLog() {
 async function restoreAll() {
   if (!window.confirm(t('confirmRestore', 'Restore every original value and turn all tweaks off?'))) return;
   await command('restore');
+}
+
+/* ---------- IPv6 check (read-only) ---------- */
+function parseIpv6Check(out) {
+  const result = { kernel: '', addresses: [], gateway: '', ping: null };
+  for (const line of out.split('\n')) {
+    const [tag, first, ...rest] = line.trim().split(' ');
+    if (tag === 'KERNEL') result.kernel = first;
+    else if (tag === 'ADDR' && first !== 'none' && rest.length) result.addresses.push({ ip: first, iface: rest.join(' ') });
+    else if (tag === 'GW' && first !== 'none') result.gateway = first;
+    else if (tag === 'PING' && /^\d+$/.test(first) && rest.length) result.ping = { ms: first, target: rest.join(' ') };
+  }
+  return result;
+}
+
+async function runIpv6Check() {
+  if (S.ipv6.running) return;
+  S.ipv6.running = true;
+  try { S.ipv6.result = parseIpv6Check(await pp('ipv6check')); }
+  catch (e) { S.ipv6.result = parseIpv6Check(''); toast(e.message); }
+  finally { S.ipv6.running = false; }
+}
+
+/* Fills the app's %1$s / %2$d placeholders. */
+const fill = (text, ...values) => text.replace(/%(\d)\$[sd]/g, (_, n) => values[n - 1]);
+
+/* [status, text] per fact; a missing kernel or engine ends the list there. */
+function ipv6Lines(r) {
+  const say = (key, fallback, ...values) => fill(t(key, fallback), ...values);
+  if (r.kernel === 'missing') return [['fail', say('ipv6_check_kernel_missing', 'Kernel: no IPv6 compiled in')]];
+  if (r.kernel !== 'ok' && r.kernel !== 'disabled') return [['fail', say('ipv6_check_native_fail', 'Native engine unavailable')]];
+  const lines = [r.kernel === 'ok'
+    ? ['ok', say('ipv6_check_kernel_ok', 'Kernel: IPv6 supported and active')]
+    : ['warn', say('ipv6_check_kernel_disabled', 'Kernel: supported but currently disabled')]];
+  if (!r.addresses.length) lines.push(['fail', say('ipv6_check_addr_none', 'No public IPv6 address (IPv4 or link-local only)')]);
+  for (const a of r.addresses) lines.push(['ok', say('ipv6_check_addr', 'Public IPv6: %1$s (%2$s)', a.ip, a.iface)]);
+  lines.push(r.gateway
+    ? ['ok', say('ipv6_check_gw', 'Default gateway: %1$s', r.gateway)]
+    : ['fail', say('ipv6_check_gw_none', 'No IPv6 default route')]);
+  lines.push(r.ping
+    ? ['ok', say('ipv6_check_ping', 'IPv6 internet: %1$d ms via %2$s', r.ping.ms, r.ping.target)]
+    : ['fail', say('ipv6_check_ping_none', 'IPv6 internet unreachable (timeout)')]);
+  return lines;
+}
+
+function ipv6Verdict(r) {
+  if (r.ping) return fill(t('ipv6_check_ready', 'IPv6 up and reachable, %1$d ms'), r.ping.ms);
+  const [key, fallback] = r.kernel === 'missing' ? ['ipv6_check_unsupported', 'This kernel has no IPv6']
+    : r.kernel === 'disabled' ? ['ipv6_check_disabled', 'IPv6 is disabled on this device']
+    : r.kernel === 'ok' ? ['ipv6_check_down', 'IPv6 present but not reachable']
+    : ['ipv6_check_native_fail', 'Native engine unavailable'];
+  return t(key, fallback);
 }
 
 /* ---------- device ---------- */
@@ -682,11 +735,6 @@ const HomeTab = {
     </div>
   </div>
 
-  <div class="notice">
-    <pp-icon name="call_merge"></pp-icon>
-    <span>{{ $t('mergeNote', 'Merge is not available in the WebUI. Reinstall the module and choose Application to use Merge.') }}</span>
-  </div>
-
   <div class="dev-card">
     <div class="dev-profile">
       <img src="assets/profil.png" alt="" class="dev-avatar" />
@@ -840,7 +888,14 @@ const ConfigTab = {
       ...S.algos.map((a) => ({ value: a, text: a })),
     ]);
     const onInfo = (info) => { S.info = { open: true, icon: info.icon, title: info.title, desc: info.desc }; };
-    return { S, auto, presetOptions, ipv6Options, tcpOptions, set, onInfo };
+    const checkText = computed(() => {
+      if (S.ipv6.running) return t('ipv6_check_running', 'Checking IPv6…');
+      return S.ipv6.result ? ipv6Verdict(S.ipv6.result)
+        : t('ipv6_check_desc', 'Kernel, public address, gateway and connectivity in one scan.');
+    });
+    const checkLines = computed(() => (S.ipv6.result ? ipv6Lines(S.ipv6.result) : []));
+    const checkIcons = { ok: 'check', warn: 'info', fail: 'close' };
+    return { S, auto, presetOptions, ipv6Options, tcpOptions, set, onInfo, runIpv6Check, checkText, checkLines, checkIcons };
   },
   template: `
 <div>
@@ -882,23 +937,19 @@ const ConfigTab = {
 
   <div class="pp-section-title">{{ $t('secIpv6', 'IPv6') }}</div>
   <div class="pp-card">
+    <option-row data-opt="ipv6check" clickable icon="language" :title="$t('ipv6_check', 'IPv6 check')"
+      :desc="checkText" @click="runIpv6Check">
+      <span v-if="S.ipv6.running" class="pp-spinner" role="progressbar"></span>
+      <pp-icon v-else name="search" class="option-arrow"></pp-icon>
+    </option-row>
+    <div v-for="([status, text], i) in checkLines" :key="i" class="check-line" :class="'check-' + status">
+      <pp-icon :name="checkIcons[status]"></pp-icon><span>{{ text }}</span>
+    </div>
     <option-row data-opt="ipv6" icon="vpn_lock" :title="$t('optIpv6Mode', 'IPv6 mode')"
       :desc="$t('optIpv6ModeDesc', 'Leave as is, optimize, or turn IPv6 off.')" :ext="$t('optIpv6ModeExt')" @info="onInfo">
       <select-ctl :model-value="S.cfg.ipv6 || 'system'" :options="ipv6Options"
         :title="$t('optIpv6Mode', 'IPv6 mode')" @change="v => set('ipv6', v)"></select-ctl>
     </option-row>
-  </div>
-
-  <div class="pp-section-title">{{ $t('tabConfigTitle6', 'Advanced Tweaks') }}</div>
-  <div class="pp-card">
-    <setting-row name="nic" cfg="t_nic" icon="settings_ethernet" :title="$t('optNic', 'NIC Offloading')"
-      :desc="$t('tabConfigDesc6')" :ext="$t('optNicExt')" @info="onInfo"></setting-row>
-    <setting-row name="irq" cfg="t_irq" icon="developer_board" :title="$t('optIrq', 'Hardware IRQ Affinity')"
-      :desc="$t('tabConfigDesc7')" :ext="$t('optIrqExt')" @info="onInfo"></setting-row>
-    <setting-row name="ksoft" cfg="t_ksoft" icon="bolt" :title="$t('optKsoft', 'Ksoftirqd Boost')"
-      :desc="$t('tabConfigDesc9')" :ext="$t('optKsoftExt')" @info="onInfo"></setting-row>
-    <setting-row name="tc" cfg="t_tc" icon="speed" :title="$t('optTc', 'Traffic control')"
-      :desc="$t('optTcDesc', 'Queues packets so games stay responsive under load.')" :ext="$t('optTcExt')" @info="onInfo"></setting-row>
   </div>
 
   <div class="pp-section-title">{{ $t('tabConfigTitle3', 'Optimize Internet') }}</div>
@@ -911,6 +962,18 @@ const ConfigTab = {
       :desc="$t('optConntrackDesc')" :ext="$t('optConntrackExt')" @info="onInfo"></setting-row>
     <setting-row name="saver" cfg="t_saver" icon="data_saver_on" :title="$t('optDataSaver', 'Enable Data Saver')"
       :desc="$t('tabConfigDesc5')" :ext="$t('optDataSaverExt')" @info="onInfo"></setting-row>
+  </div>
+
+  <div class="pp-section-title">{{ $t('tabConfigTitle6', 'Advanced Tweaks') }}</div>
+  <div class="pp-card">
+    <setting-row name="nic" cfg="t_nic" icon="settings_ethernet" :title="$t('optNic', 'NIC Offloading')"
+      :desc="$t('tabConfigDesc6')" :ext="$t('optNicExt')" @info="onInfo"></setting-row>
+    <setting-row name="irq" cfg="t_irq" icon="developer_board" :title="$t('optIrq', 'Hardware IRQ Affinity')"
+      :desc="$t('tabConfigDesc7')" :ext="$t('optIrqExt')" @info="onInfo"></setting-row>
+    <setting-row name="ksoft" cfg="t_ksoft" icon="bolt" :title="$t('optKsoft', 'Ksoftirqd Boost')"
+      :desc="$t('tabConfigDesc9')" :ext="$t('optKsoftExt')" @info="onInfo"></setting-row>
+    <setting-row name="tc" cfg="t_tc" icon="speed" :title="$t('optTc', 'Traffic control')"
+      :desc="$t('optTcDesc', 'Queues packets so games stay responsive under load.')" :ext="$t('optTcExt')" @info="onInfo"></setting-row>
   </div>
 </div>`,
 };

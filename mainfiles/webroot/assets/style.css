@@ -1083,7 +1083,10 @@ html[dir="rtl"] .pp-switch input:checked + .pp-switch-slider::before { right: 22
 html[data-nav="bar"] .nav-icon-wrap { width: 56px; height: 32px; }
 html[data-nav="bar"] .nav-button { gap: 4px; }
 html[data-nav="bar"] .nav-button.active .nav-icon-wrap .pp-icon { font-size: 24px; }
-/* Floating: the app's pill of round tabs, the selected one filled. */
-html[data-nav="floating"] .bottom-navigation { height: 68px; padding: 10px 14px; gap: 6px; background: var(--app-surface); }
-html[data-nav="floating"] .nav-button { background: var(--app-bg); }
-html[data-nav="floating"] .nav-button.active { background: var(--app-primary); }
+
+.check-line { display: flex; gap: 14px; align-items: center; padding: 12px 20px; background: var(--lum-card); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; user-select: text; }
+.check-ok .pp-icon { color: var(--app-primary); }
+.check-warn .pp-icon { color: var(--app-on-surface-variant); }
+.check-fail .pp-icon { color: #ff8a80; }
+.pp-spinner { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; border: 3px solid var(--app-primary); border-top-color: transparent; animation: pp-spin 0.8s linear infinite; }
+@keyframes pp-spin { to { transform: rotate(360deg); } }
